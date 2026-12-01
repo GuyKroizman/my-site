@@ -235,7 +235,9 @@ export class StoreScene extends Phaser.Scene {
         const cursedMark = selected.cursed && (selected.identified || (selected as any).curseScanned) ? ' (cursed)' : '';
         this.text(x + 14, y + mh - 100, `${selected.displayName}${cursedMark} · ${sellPrice(selected)}g each`, 20, mw - 28);
       }
-      this.button(x + 14, y + mh - 54, mw - 28, buttonLabel('Back [Esc]'), () => this.back());
+      // Small X in the corner, not a full-width Back bar: in landscape the
+      // bottom bar covered sellable items. Esc still goes back.
+      this.button(x + mw - 12 - 30, y + 10, 30, buttonLabel('X'), () => this.back(), true, 28, 18);
       return;
     }
     const item = this.detail!;
