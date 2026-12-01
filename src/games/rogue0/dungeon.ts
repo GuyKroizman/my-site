@@ -656,6 +656,12 @@ const dungeon = {
       context.player.inputBuffer = [];
     }
     const tiles = terrainFor(context);
+    // Logic stays synchronous per tile, but the sprite slides visually from
+    // its start tile to where it ends up instead of snapping (teleporting).
+    const sprite = target.sprite;
+    const spriteStartX = sprite?.x;
+    const spriteStartY = sprite?.y;
+    let movedTiles = 0;
     for (let step = 0; step < distance; step++) {
       const x: number = target.x! + dx;
       const y: number = target.y! + dy;
@@ -667,9 +673,10 @@ const dungeon = {
           applyEffect(target, createStunnedEffect(3));
           this.wallImpact(context, target);
         }
-        return;
+        break;
       }
       this.moveEntityTo(context, target, x, y, true, true);
+      movedTiles++;
       if (target.healthPoints <= 0 || !context.entities.includes(target)) return;
       const falling = !target.isFlying && [...footprintTiles(actorFootprint(target), target.x!, target.y!)]
         .some(([tx, ty]) => tiles.getFeature(tx, ty) === "chasm");
@@ -680,6 +687,25 @@ const dungeon = {
       }
       // A teleport/geyser owns the rest of its displacement, not this ray.
       if (target.x !== x || target.y !== y || target.moving || context.pendingFall) return;
+    }
+    const scene = context.scene;
+    if (scene && sprite && spriteStartX !== undefined && spriteStartY !== undefined && movedTiles > 0 &&
+        context.entities.includes(target) && target.healthPoints > 0 && !target.moving && !context.pendingFall) {
+      const endX = sprite.x;
+      const endY = sprite.y;
+      if (endX !== spriteStartX || endY !== spriteStartY) {
+        scene.tweens.killTweensOf(sprite);
+        sprite.setPosition(spriteStartX, spriteStartY);
+        target.moving = true;
+        scene.tweens.add({
+          targets: sprite,
+          x: endX,
+          y: endY,
+          ease: "Linear",
+          duration: Math.max(100, movedTiles * 60),
+          onComplete: () => { target.moving = false; },
+        });
+      }
     }
   },
 
