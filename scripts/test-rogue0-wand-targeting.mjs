@@ -52,11 +52,13 @@ const dungeon = {
   firstActorInPath: () => undefined,
   entityAtTile: () => undefined,
   procWandCurse: () => false,
+  applyHitEffects: () => {},
 };
 const { Entity } = load('entity');
 const Wand = load('items/wand', { Entity, dungeon, identify: () => {} }).default;
 const fov = load('fov');
 let attackResult = { hit: false, damage: 0, damageType: 'fire', appliedEffects: [] };
+const floatingTexts = [];
 const Hero = load('classes/basicHero', {
   Entity, Wand, dungeon, ...fov,
   // A zap must never consult optical sight.
@@ -64,6 +66,7 @@ const Hero = load('classes/basicHero', {
   isGrassConcealed: () => false,
   resolveAttack: () => attackResult,
   terrainFor: () => terrain,
+  spawnEntityFloatingText: (entity, text, color) => floatingTexts.push({ entity, text, color }),
 }).default;
 
 function fixture() {
@@ -146,6 +149,43 @@ function fixture() {
       'the hidden monster name never appears in the log');
     assert.equal(messages.some(message => message.includes('4')), false,
       'the exact damage number does not leak');
+  } finally {
+    dungeon.firstActorInPath = firstActorInPath;
+    attackResult = { hit: false, damage: 0, damageType: 'fire', appliedEffects: [] };
+  }
+}
+
+// A wand hit shows the damage number next to the monster, like a melee blow.
+{
+  const { context, hero } = fixture();
+  const skeleton = Object.assign(Object.create(Entity.prototype), {
+    type: 'enemy', name: 'Skeleton', x: 18, y: 2, healthPoints: 10,
+    effects: [], resistance: {}, vulnerability: {},
+    takeDamage(amount) { this.healthPoints -= amount; },
+  });
+  context.entities.push(skeleton);
+  context.visibleTiles.add('18,2');
+  const firstActorInPath = dungeon.firstActorInPath;
+  dungeon.firstActorInPath = () => skeleton;
+  attackResult = { hit: true, damage: 4, damageType: 'fire', appliedEffects: [] };
+  floatingTexts.length = 0;
+  try {
+    hero.throwAt(18, 2);
+    assert.equal(floatingTexts.length, 1, 'a damaging wand hit pops one floating number');
+    assert.equal(floatingTexts[0].entity, skeleton, 'the number appears on the struck monster');
+    assert.equal(floatingTexts[0].text, '-4', 'the number is the damage dealt, like melee');
+  } finally {
+    dungeon.firstActorInPath = firstActorInPath;
+    attackResult = { hit: false, damage: 0, damageType: 'fire', appliedEffects: [] };
+  }
+
+  // No damage, no number.
+  floatingTexts.length = 0;
+  dungeon.firstActorInPath = () => skeleton;
+  attackResult = { hit: true, damage: 0, damageType: 'fire', appliedEffects: [] };
+  try {
+    hero.throwAt(18, 2);
+    assert.equal(floatingTexts.length, 0, 'a zero-damage wand hit pops no number');
   } finally {
     dungeon.firstActorInPath = firstActorInPath;
     attackResult = { hit: false, damage: 0, damageType: 'fire', appliedEffects: [] };

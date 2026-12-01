@@ -691,6 +691,8 @@ export default class BasicHero extends Entity implements HeroControlHost {
               ? (target, damage) => dungeon.conductShockAdjacent(context, target, damage)
               : undefined,
             onHit: () => {
+              // Wand hits show damage next to the monster like a melee blow.
+              if (result.damage > 0) spawnEntityFloatingText(enemy, `-${result.damage}`);
               announceHit(context, enemy,
                 `${item.displayName}: ${result.surprise ? "surprise, " : ""}${result.crit ? "critical, " : ""}${result.damage} damage.`,
                 result.damage > 0);
