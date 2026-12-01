@@ -235,6 +235,12 @@ body {
   padding: 30px 34px 32px;
 }
 
+/* Intro screen: no bounding box; content sits directly on the panel. */
+.rogue0-panel.rogue0-intro {
+  border: none;
+  box-shadow: none;
+}
+
 .rogue0-title {
   font-family: 'Press Start 2P', monospace;
   font-size: clamp(1.5rem, 5vw, 2.4rem);

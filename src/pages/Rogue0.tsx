@@ -415,7 +415,7 @@ export default function Rogue0() {
     }
     return (
       <div className="rogue0-shell">
-        <div className="rogue0-panel">
+        <div className="rogue0-panel rogue0-intro">
           <h1 className="rogue0-title">Rogue0</h1>
           <p className="rogue0-subtitle">{saveInfo.save && !choosingNew ? 'Your adventure awaits' : 'New Game'}</p>
           {saveInfo.error && <p className="rogue0-foot" role="alert">{saveInfo.error}</p>}
