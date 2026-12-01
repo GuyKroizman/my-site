@@ -9,7 +9,7 @@ export default class WandOfLightning extends Wand {
       context,
       {
         name: "Wand of Lightning",
-        description: "Zaps its target with lightning, weakening their blows. Arcs deal 150% damage to adjacent creatures, including you. Water carries shock through the connected pool. Bottled lightning does not spare its caster.",
+        description: "Unleashes a crackling bolt of lightning that leaps between nearby foes.",
         attackTile: 1,
         projectileTexture: SHOCKBOLT_TEXTURE,
         damageType: "shock",
