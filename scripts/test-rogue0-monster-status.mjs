@@ -101,8 +101,8 @@ try {
   assert.equal(wash.tint, 0x65baff, 'frozen blue takes priority over green');
   monster.effects.push(effect('stunned'));
   update();
-  assert.equal(wash.tint, 0xffffff, 'stun is a visible white wash, not a neutral multiplicative tint');
-  assert.equal(wash.alpha, sprite.alpha * 0.65);
+  assert.equal(wash.tint, 0x65baff, 'stunned does not alter appearance; frozen tint remains');
+  assert.equal(wash.alpha, sprite.alpha * 0.45);
   monster.effects = [effect('frozen')];
   update();
   assert.equal(fire.destroyed, true); assert.equal(swirl.destroyed, true);
@@ -198,4 +198,4 @@ const ui = fs.readFileSync('src/games/rogue0/ui.ts', 'utf8');
 assert.match(ui, /new MonsterInspectStatuses\(this, root\)/);
 assert.match(ui, /this\.context\.inspectedEntity\?\.type === 'enemy'/);
 assert.match(ui, /this\.inspectStatuses\?\.setY\(contentBottom \+ 6\)/, 'inspection badges sit after description');
-console.log('Rogue0 monster statuses: body flames, rotating confusion spiral, green/blue/white silhouette washes, visibility/cleanup, and paginated inspection badges passed');
+console.log('Rogue0 monster statuses: body flames, rotating confusion spiral, green/blue silhouette washes, visibility/cleanup, and paginated inspection badges passed');

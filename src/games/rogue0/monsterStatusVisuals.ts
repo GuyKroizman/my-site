@@ -59,8 +59,8 @@ export function updateMonsterStatusVisuals(scene: Phaser.Scene, entities: Entity
     const ids = new Set(entity.effects.map(effect => effect.id));
     // One body wash at a time: disabling effects take priority over poison.
     // Inspection still lists every active effect, and flames/swirl can coexist.
-    const color = ids.has('stunned') ? 0xffffff : ids.has('frozen') ? 0x65baff :
-      ids.has('poisoned') ? 0x65d64b : undefined;
+    // Stunned does not alter appearance; only frozen/poisoned tint the body.
+    const color = ids.has('frozen') ? 0x65baff : ids.has('poisoned') ? 0x65d64b : undefined;
     if (!ids.has('burning') && !ids.has('confused') && color === undefined) continue;
     active.add(entity);
     let visuals = entries.get(entity);
@@ -91,7 +91,7 @@ export function updateMonsterStatusVisuals(scene: Phaser.Scene, entities: Entity
         .setPosition(sprite.x, sprite.y).setOrigin(sprite.originX, sprite.originY)
         .setScale(sprite.scaleX, sprite.scaleY).setRotation(sprite.rotation)
         .setFlip(sprite.flipX, sprite.flipY).setTint(color).setTintMode(Phaser.TintModes.FILL)
-        .setAlpha(sprite.alpha * (ids.has('stunned') ? 0.65 : 0.45))
+        .setAlpha(sprite.alpha * 0.45)
         .setDepth(Math.min(99, sprite.depth + 0.05));
     } else {
       visuals.wash?.destroy();
