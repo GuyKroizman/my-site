@@ -235,10 +235,116 @@ body {
   padding: 30px 34px 32px;
 }
 
-/* Intro screen: no bounding box; content sits directly on the panel. */
+/* Intro screen: no bounding box; content sits directly on the scene. */
 .rogue0-panel.rogue0-intro {
   border: none;
   box-shadow: none;
+  background: transparent;
+  position: relative;
+  z-index: 1;
+}
+
+/* Intro shell: night scene + dark vignette pulling the eye to the center. */
+.rogue0-shell.rogue0-intro-shell {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--r0-bg);
+  background-image: radial-gradient(ellipse at 50% 38%, #1c1726 0%, var(--r0-bg) 78%);
+  box-shadow: inset 0 0 220px rgba(0, 0, 0, 0.7);
+}
+
+.rogue0-night {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.rogue0-night-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.rogue0-night .rogue0-moon {
+  filter: drop-shadow(0 0 10px rgba(236, 228, 212, 0.45));
+}
+
+.rogue0-night .rogue0-cloud {
+  transform-box: fill-box;
+}
+
+.rogue0-cloud-a { animation: rogue0-cloud-drift-a 126s linear infinite; }
+.rogue0-cloud-b { animation: rogue0-cloud-drift-b 165s linear infinite; }
+.rogue0-cloud-c { animation: rogue0-cloud-drift-c 192s linear infinite; }
+.rogue0-cloud-d { animation: rogue0-cloud-drift-d 144s linear infinite; }
+
+@keyframes rogue0-cloud-drift-a {
+  from { transform: translateX(0); }
+  to { transform: translateX(340px); }
+}
+@keyframes rogue0-cloud-drift-b {
+  from { transform: translateX(0); }
+  to { transform: translateX(-340px); }
+}
+@keyframes rogue0-cloud-drift-c {
+  from { transform: translateX(0); }
+  to { transform: translateX(340px); }
+}
+@keyframes rogue0-cloud-drift-d {
+  from { transform: translateX(0); }
+  to { transform: translateX(-340px); }
+}
+
+/* Slow pulse of the gold glow on the title. */
+.rogue0-intro-shell .rogue0-title {
+  animation: rogue0-title-glow 4s ease-in-out infinite;
+}
+
+@keyframes rogue0-title-glow {
+  0%, 100% {
+    text-shadow: 0 0 14px rgba(240, 180, 41, 0.35), 3px 3px 0 rgba(0, 0, 0, 0.65);
+  }
+  50% {
+    text-shadow: 0 0 24px rgba(240, 180, 41, 0.55), 3px 3px 0 rgba(0, 0, 0, 0.65);
+  }
+}
+
+/* Primary intro action: gold fill so Start/Continue reads first. */
+.rogue0-intro-shell .rogue0-btn.rogue0-btn-primary {
+  color: #14100a;
+  background: linear-gradient(180deg, #f5c34a, var(--r0-gold) 55%, #c48c1d);
+  border-color: #ffd97a;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5), 0 0 16px rgba(240, 180, 41, 0.35);
+}
+
+.rogue0-intro-shell .rogue0-btn.rogue0-btn-primary .rogue0-btn-name { color: #14100a; }
+.rogue0-intro-shell .rogue0-btn.rogue0-btn-primary .rogue0-btn-desc { color: #4a3a1e; }
+
+.rogue0-intro-shell .rogue0-btn.rogue0-btn-primary:hover,
+.rogue0-intro-shell .rogue0-btn.rogue0-btn-primary:focus-visible {
+  color: #14100a;
+  background: linear-gradient(180deg, #ffd878, var(--r0-gold) 55%, #d9a531);
+  border-color: #ffe9a8;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5), 0 0 24px rgba(240, 180, 41, 0.55);
+}
+
+.rogue0-intro-shell .rogue0-btn.rogue0-btn-primary:hover .rogue0-btn-name,
+.rogue0-intro-shell .rogue0-btn.rogue0-btn-primary:focus-visible .rogue0-btn-name {
+  color: #14100a;
+}
+
+.rogue0-intro-shell .rogue0-btn.rogue0-btn-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 0 16px rgba(240, 180, 41, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rogue0-intro-shell .rogue0-title,
+  .rogue0-night .rogue0-cloud {
+    animation: none;
+  }
 }
 
 .rogue0-title {

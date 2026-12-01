@@ -22,6 +22,7 @@ import { DEFAULT_HERO_CLASS } from '../games/rogue0/classes'
 import { isLocalViteDev } from '../utils/runtime'
 import { isTouchFirstDevice } from '../games/rogue0/uiLabels'
 import ScenarioSetupPanel from '../components/rogue0/ScenarioSetupPanel'
+import NightScene from '../components/rogue0/NightScene'
 import { readScenarioDraft, writeScenarioDraft, type Scenario } from '../games/rogue0/scenario'
 
 // Module scope on purpose: the dev-only scenario panel is gated on this, and a
@@ -414,7 +415,8 @@ export default function Rogue0() {
       )
     }
     return (
-      <div className="rogue0-shell">
+      <div className="rogue0-shell rogue0-intro-shell">
+        <NightScene />
         <div className="rogue0-panel rogue0-intro">
           <h1 className="rogue0-title">Rogue0</h1>
           <p className="rogue0-subtitle">{saveInfo.save && !choosingNew ? 'Your adventure awaits' : 'New Game'}</p>
@@ -422,7 +424,7 @@ export default function Rogue0() {
           {musicError && <p className="rogue0-foot" role="alert">{musicError}</p>}
           {saveInfo.save && !choosingNew && (
             <div className="rogue0-actions">
-              <button className="rogue0-btn" onClick={continueGame}>
+              <button className="rogue0-btn rogue0-btn-primary" onClick={continueGame}>
                 <span className="rogue0-btn-name">Continue</span>
                 <span className="rogue0-btn-desc">Floor {saveInfo.save.floor}</span>
               </button>
@@ -443,7 +445,7 @@ export default function Rogue0() {
 
           {(!saveInfo.save || choosingNew) && (
             <div className="rogue0-actions">
-              <button className="rogue0-btn" onClick={startGame}>
+              <button className="rogue0-btn rogue0-btn-primary" onClick={startGame}>
                 <span className="rogue0-btn-name">Start</span>
                 <span className="rogue0-btn-desc">enter the dungeon</span>
               </button>
