@@ -235,3 +235,26 @@ assert.equal(appliedEffects.length, 1, 'falling into the abyss applies no wound'
   assert.equal(summoner.summonFromTrap(2, 2), true, 'water is safe for grounded summons');
 }
 console.log('Rogue0 floor snapshots, exploration, terrain, safe trap summons, entity retention, stair travel and damaging falls passed');
+// Going down a floor resets the camera onto the player, clearing any free pan.
+{
+  const scene = Object.create(exports.Scene0.prototype);
+  const sprite = { x: 5, y: 5 };
+  const hero = { x: 5, y: 5, sprite, canAct: () => true, getAllItems: () => [],
+    healthPoints: 30, maxHealthPoints: 30, effects: [], inputBuffer: [], walkPath: [],
+    cancelThrow() {}, refreshUI() {} };
+  scene.context = { floor: 1, maxFloor: 5, player: hero, entities: [hero], panning: true };
+  scene.floors = new Map();
+  scene.ended = false;
+  scene.panning = true;
+  scene.saveFloor = () => {};
+  scene.generateLevel = () => ({ levelArray: map, spawn: { x: 5, y: 5 }, stairs: { x: 1, y: 1 } });
+  scene.setupFloor = () => {};
+  dungeon.initialize = () => {};
+  const calls = [];
+  scene.cameras = { main: { startFollow(target) { calls.push(target); } } };
+  scene.descend();
+  assert.equal(calls.length, 1, 'camera re-follows the player on descend');
+  assert.equal(calls[0], sprite, 'camera targets the player sprite');
+  assert.equal(scene.panning, false, 'free pan cleared on floor change');
+  assert.equal(scene.context.panning, false, 'context pan flag cleared on floor change');
+}

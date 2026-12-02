@@ -1199,6 +1199,7 @@ export class Scene0 extends Phaser.Scene {
     const saved = this.floors.get(next);
     if (saved) {
       this.restoreFloor(next, saved, saved.up);
+      this.resetCameraToPlayer();
       sfx.stairs();
       dungeon.log(this.context, `You descend to floor ${next}.`);
       return;
@@ -1211,8 +1212,20 @@ export class Scene0 extends Phaser.Scene {
     this.context.floor = next;
     dungeon.initialize(this.context, levelArray);
     this.setupFloor(next, levelArray, spawn, stairs);
+    this.resetCameraToPlayer();
     sfx.stairs();
     dungeon.log(this.context, `You descend to floor ${next}.`);
+  }
+
+  // A new floor resets any free camera pan from the previous floor and snaps
+  // the camera back to follow the player.
+  private resetCameraToPlayer(): void {
+    const camera = this.cameras?.main;
+    const sprite = this.context.player?.sprite;
+    if (!camera || !sprite) return;
+    this.panning = false;
+    this.context.panning = false;
+    camera.startFollow(sprite);
   }
 
   private summonFromTrap(x: number, y: number): boolean {
