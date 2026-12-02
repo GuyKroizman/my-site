@@ -8,7 +8,7 @@ import { QuickslotPane } from "./quickslotPane";
 import { attachTooltip } from "./tooltip";
 import { onTap } from "./tapGuard";
 import { describeEffect } from "./effects";
-import { heroHudView, heroPortrait, statusDurationLabel } from './heroViewModel';
+import { heroHudView, heroPortrait, heroStatRows, statusDurationLabel } from './heroViewModel';
 import {
   STATUS_ICON_SIZE,
   STATUS_ICON_TEXTURE,
@@ -30,6 +30,12 @@ const STATUS_ICON_SLOTS = 16;
 
 const FONT_PIXEL = "Press Start 2P";
 const FONT_MONO = "VT323";
+
+// Hero stat grid inside the character modal: 3 rows × 2 columns, icon + value.
+const HERO_STATS_TOP = 26;
+const HERO_STAT_ROWS = 3;
+const HERO_STAT_ROW_H = 24;
+const HERO_STAT_ICON_W = 22;
 // Number of inspect entries shown per page (one row per line).
 const INSPECT_CHOICE_PAGE_SIZE = 3;
 
@@ -74,6 +80,8 @@ export class UI extends Phaser.Scene {
   private heroModal: Phaser.GameObjects.Container | undefined;
   private heroModalBg: Phaser.GameObjects.Rectangle | undefined;
   private heroModalText: Phaser.GameObjects.Text | undefined;
+  private heroStatsGrid: Phaser.GameObjects.Container | undefined;
+  private heroStatsCells: Phaser.GameObjects.Text[] = [];
   private heroModalOpen = false;
   private talentButton?: Phaser.GameObjects.Text;
   private heroCloseBtn: Phaser.GameObjects.Text | undefined;
@@ -125,6 +133,8 @@ export class UI extends Phaser.Scene {
     this.inventoryWindow = undefined;
     this.heroModal = undefined;
     this.heroModalText = undefined;
+    this.heroStatsGrid = undefined;
+    this.heroStatsCells = [];
     this.heroBackdrop = undefined;
     this.inspectModal = undefined;
     this.inspectModalText = undefined;
@@ -438,7 +448,11 @@ export class UI extends Phaser.Scene {
         fontFamily: `"${FONT_PIXEL}", monospace`, fontSize: 8, color: COL.gold
       })
     );
-    this.heroModalText = this.add.text(10, 26, "", {
+    // Stats sit in a fixed two-column grid: icon cell + value cell, so glyph
+    // width differences in the pixel font never break column alignment.
+    this.heroStatsGrid = this.add.container(10, HERO_STATS_TOP);
+    root.add(this.heroStatsGrid);
+    this.heroModalText = this.add.text(10, HERO_STATS_TOP + HERO_STAT_ROWS * HERO_STAT_ROW_H + 8, "", {
       fontFamily: `${FONT_MONO}, monospace`,
       fontSize: 17,
       color: COL.text,
@@ -706,12 +720,14 @@ export class UI extends Phaser.Scene {
     if (!p) return;
 
     this.talentButton?.setText(`Talents (${p.talentPoints}) →`);
-    let text = p.statsText();
+    this.renderHeroStatGrid(p);
+    let text = "";
     if (p.talentPoints > 0) {
-      text += `\n\nUnspent talent points: ${p.talentPoints} — open Talents to spend.`;
+      text += `Unspent talent points: ${p.talentPoints} — open Talents to spend.`;
     }
     if (p.effects.length) {
-      text += "\n\nEffects:";
+      if (text) text += "\n\n";
+      text += "Effects:";
       for (const e of p.effects) {
         const duration = statusDurationLabel(e);
         const detail = describeEffect(e);
@@ -721,6 +737,30 @@ export class UI extends Phaser.Scene {
       }
     }
     this.heroModalText.setText(text);
+  }
+
+  /** Fills the two-column stat grid: one icon cell + one value cell per stat. */
+  private renderHeroStatGrid(p: NonNullable<GameContext["player"]>) {
+    const grid = this.heroStatsGrid;
+    if (!grid) return;
+    for (const cell of this.heroStatsCells ?? []) cell.destroy();
+    this.heroStatsCells = [];
+    const w = this.heroModalBg?.width ?? 320;
+    const colWidth = Math.floor((w - 20) / 2);
+    const font = { fontFamily: `${FONT_MONO}, monospace`, fontSize: 17, color: COL.text };
+    const addCell = (x: number, y: number, text: string) => {
+      const cell = this.add.text(x, y, text, font);
+      grid.add(cell);
+      this.heroStatsCells.push(cell);
+    };
+    heroStatRows(p).forEach((row, rowIndex) => {
+      const y = rowIndex * HERO_STAT_ROW_H;
+      row.forEach((cell, colIndex) => {
+        const x = colIndex * colWidth;
+        addCell(x, y, cell.icon);
+        addCell(x + HERO_STAT_ICON_W, y, cell.value);
+      });
+    });
   }
 
   private renderInspectChoices() {

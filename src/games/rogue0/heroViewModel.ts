@@ -4,11 +4,44 @@ type HeroStats = Pick<BasicHero, 'level' | 'xp' | 'strength' | 'healthPoints' |
   'maxHealthPoints' | 'hunger' | 'maxHunger' | 'hungerState' | 'gold' |
   'xpForNextLevel'>;
 
+// Property names are replaced with icons; values read in a two-column grid.
+export const STAT_ICONS = {
+  strength: '⚔',
+  level: '★',
+  xp: '✦',
+  hp: '♥',
+  food: '☕',
+  gold: '$',
+} as const;
+
+export type HeroStatCell = { icon: string; value: string };
+
+/** Three rows of two cells: (Str | Hp), (Lv | Xp), (Food | Gold). */
+export function heroStatRows(hero: HeroStats): HeroStatCell[][] {
+  return [
+    [
+      { icon: STAT_ICONS.strength, value: `${hero.strength}` },
+      { icon: STAT_ICONS.hp, value: `${hero.healthPoints}/${hero.maxHealthPoints}` },
+    ],
+    [
+      { icon: STAT_ICONS.level, value: `${hero.level}` },
+      { icon: STAT_ICONS.xp, value: `${hero.xp}/${hero.xpForNextLevel()}` },
+    ],
+    [
+      { icon: STAT_ICONS.food, value: `${Math.ceil(hero.hunger)}/${hero.maxHunger} (${hero.hungerState})` },
+      { icon: STAT_ICONS.gold, value: `${hero.gold}` },
+    ],
+  ];
+}
+
 // Read-only presentation: no Phaser objects or simulation mutations on heroes.
 export function heroStatsText(hero: HeroStats): string {
-  let text = `Lv ${hero.level}  Xp ${hero.xp}/${hero.xpForNextLevel()}  Str ${hero.strength}\nHp: ${hero.healthPoints}/${hero.maxHealthPoints}`;
-  text += `\nFood: ${Math.ceil(hero.hunger)}/${hero.maxHunger} (${hero.hungerState})  Gold: ${hero.gold}`;
-  return text;
+  const rows = heroStatRows(hero);
+  const leftWidth = Math.max(...rows.map(([left]) => left.icon.length + 1 + left.value.length));
+  const format = (cell: HeroStatCell) => `${cell.icon} ${cell.value}`;
+  return rows
+    .map(([left, right]) => `${format(left).padEnd(leftWidth + 2)}${format(right)}`)
+    .join('\n');
 }
 
 export function heroHudView(hero: Pick<HeroStats, 'healthPoints' | 'maxHealthPoints' | 'level' | 'hunger' | 'hungerState'>, floor: number) {
