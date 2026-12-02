@@ -46,20 +46,20 @@ export const STAT_ICON_PALETTES: Record<StatIconId, StatIconPalette> = {
 // '#' main ink, '+' highlight, '-' shade, '.' transparent. Every row is
 // exactly twelve characters.
 const GLYPHS: Record<StatIconId, readonly string[]> = {
-  // Dumbbell.
+  // Flexed arm: bicep bulging, fist up.
   strength: [
-    '....#..#....',
-    '....#..#....',
-    '...##..##...',
-    '.###....###.',
-    '############',
-    '.###....###.',
-    '...##..##...',
-    '....#..#....',
-    '....#..#....',
-    '............',
-    '............',
-    '............',
+    '....##......',
+    '...####.....',
+    '...####.....',
+    '..######....',
+    '..######....',
+    '.########...',
+    '.########...',
+    '.########...',
+    '..######....',
+    '..##..##....',
+    '.##....##...',
+    '.##....##...',
   ],
   // Five-point star.
   level: [

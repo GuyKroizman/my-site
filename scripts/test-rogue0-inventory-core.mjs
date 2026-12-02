@@ -379,7 +379,7 @@ for (const slot of ['weapon', 'armor', 'ring', 'artifact']) {
   const hero = Object.freeze({ level: 3, xp: 5, strength: 12, healthPoints: 24, maxHealthPoints: 30,
     hunger: 29.25, maxHunger: 100, hungerState: 'Hungry', gold: 77,
     xpForNextLevel: () => 24 });
-  assert.equal(heroStatsText(hero), '⚔ 12               ♥ 24/30\n★ 3                ✦ 5/24\n☕ 30/100 (Hungry)  $ 77');
+  assert.equal(heroStatsText(hero), '⚔ Str 12                ♥ Hp 24/30\n★ Lv 3                  ✦ Xp 5/24\n☕ Food 30/100 (Hungry)  $ Gold 77');
   assert.deepEqual(heroHudView(hero, 6), { healthFraction: 0.8, healthText: '24/30',
     heroStatus: 'Lv 3 · Food 30 · Hungry', floorStatus: 'Floor 6' });
   assert.doesNotMatch(heroStatsText(hero), /\[f\]|recharg|Power Strike/);

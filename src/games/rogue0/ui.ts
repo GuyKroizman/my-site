@@ -44,7 +44,14 @@ const FONT_MONO = "VT323";
 const HERO_STATS_TOP = 26;
 const HERO_STAT_ROWS = 3;
 const HERO_STAT_ROW_H = 24;
-const HERO_STAT_ICON_W = 22;
+const HERO_STAT_ICON_W = 18;
+
+/** Which texture draws a stat icon: game sprite for gold/food, generated otherwise. */
+function statIconArt(id: StatIconId): { key: string; frame: number | undefined; size: number } {
+  if (id === 'gold') return { key: 'gold-pile', frame: undefined, size: 16 };
+  if (id === 'food') return { key: 'ration', frame: undefined, size: 16 };
+  return { key: STAT_ICON_TEXTURE, frame: statIconFrame(id), size: STAT_ICON_SIZE };
+}
 // Number of inspect entries shown per page (one row per line).
 const INSPECT_CHOICE_PAGE_SIZE = 3;
 
@@ -441,7 +448,7 @@ export class UI extends Phaser.Scene {
   }
 
   private buildHeroModal() {
-    const w = 320;
+    const w = 360;
     const h = 360;
     this.heroBackdrop = this.add
       .rectangle(0, 0, 1, 1, 0x000000, 0.5)
@@ -616,7 +623,7 @@ export class UI extends Phaser.Scene {
     this.knowledgeWindow?.layout();
 
     // Hero modal: clamp to the viewport and center it.
-    const heroW = Math.min(320, w - 16);
+    const heroW = Math.min(360, w - 16);
     const heroH = 360;
     this.heroModalBg?.setSize(heroW, heroH);
     this.heroModalText?.setWordWrapWidth(heroW - 20);
@@ -763,7 +770,6 @@ export class UI extends Phaser.Scene {
     const w = this.heroModalBg?.width ?? 320;
     const colWidth = Math.floor((w - 20) / 2);
     const font = { fontFamily: `${FONT_MONO}, monospace`, fontSize: 17, color: COL.text };
-    const iconScale = 18 / STAT_ICON_SIZE;
     const gridOriginX = grid.x;
     const gridOriginY = grid.y;
     heroStatRows(p).forEach((row, rowIndex) => {
@@ -771,13 +777,14 @@ export class UI extends Phaser.Scene {
       row.forEach((cell, colIndex) => {
         const x = colIndex * colWidth;
         const iconX = x + 1;
-        // Drawn pixel icon replaces the property name; click it for a popup.
-        const icon = this.add.image(iconX, y + 1, STAT_ICON_TEXTURE, statIconFrame(cell.icon))
-          .setOrigin(0).setScale(iconScale).setInteractive({ useHandCursor: true });
+        // Drawn pixel icon + label + value; click the icon for a popup.
+        const art = statIconArt(cell.icon);
+        const icon = this.add.image(iconX, y + 1, art.key, art.frame)
+          .setOrigin(0).setScale(HERO_STAT_ICON_W / art.size).setInteractive({ useHandCursor: true });
         onTap(this.context, icon, () => this.toggleStatPopup(cell.icon, gridOriginX + iconX + 20, gridOriginY + y));
         grid.add(icon);
         this.heroStatsCells.push(icon);
-        const value = this.add.text(x + HERO_STAT_ICON_W, y, cell.value, font);
+        const value = this.add.text(x + HERO_STAT_ICON_W, y, `${cell.label} ${cell.value}`, font);
         grid.add(value);
         this.heroStatsCells.push(value);
       });

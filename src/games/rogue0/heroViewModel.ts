@@ -17,22 +17,34 @@ export const STAT_ICONS: Record<StatIconId, string> = {
   gold: '$',
 };
 
-export type HeroStatCell = { icon: StatIconId; value: string };
+export type HeroStatCell = { icon: StatIconId; label: string; value: string };
+
+/** Short property name shown next to each icon. */
+export const STAT_CELL_LABELS: Record<StatIconId, string> = {
+  strength: 'Str',
+  level: 'Lv',
+  xp: 'Xp',
+  hp: 'Hp',
+  food: 'Food',
+  gold: 'Gold',
+};
 
 /** Three rows of two cells: (Str | Hp), (Lv | Xp), (Food | Gold). */
 export function heroStatRows(hero: HeroStats): HeroStatCell[][] {
+  const cell = (icon: StatIconId, value: string): HeroStatCell =>
+    ({ icon, label: STAT_CELL_LABELS[icon], value });
   return [
     [
-      { icon: 'strength', value: `${hero.strength}` },
-      { icon: 'hp', value: `${hero.healthPoints}/${hero.maxHealthPoints}` },
+      cell('strength', `${hero.strength}`),
+      cell('hp', `${hero.healthPoints}/${hero.maxHealthPoints}`),
     ],
     [
-      { icon: 'level', value: `${hero.level}` },
-      { icon: 'xp', value: `${hero.xp}/${hero.xpForNextLevel()}` },
+      cell('level', `${hero.level}`),
+      cell('xp', `${hero.xp}/${hero.xpForNextLevel()}`),
     ],
     [
-      { icon: 'food', value: `${Math.ceil(hero.hunger)}/${hero.maxHunger} (${hero.hungerState})` },
-      { icon: 'gold', value: `${hero.gold}` },
+      cell('food', `${Math.ceil(hero.hunger)}/${hero.maxHunger} (${hero.hungerState})`),
+      cell('gold', `${hero.gold}`),
     ],
   ];
 }
@@ -40,7 +52,7 @@ export function heroStatRows(hero: HeroStats): HeroStatCell[][] {
 // Read-only presentation: no Phaser objects or simulation mutations on heroes.
 export function heroStatsText(hero: HeroStats): string {
   const rows = heroStatRows(hero);
-  const glyph = (cell: HeroStatCell) => `${STAT_ICONS[cell.icon]} ${cell.value}`;
+  const glyph = (cell: HeroStatCell) => `${STAT_ICONS[cell.icon]} ${cell.label} ${cell.value}`;
   const leftWidth = Math.max(...rows.map(([left]) => glyph(left).length));
   return rows
     .map(([left, right]) => `${glyph(left).padEnd(leftWidth + 2)}${glyph(right)}`)
