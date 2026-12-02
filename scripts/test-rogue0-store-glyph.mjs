@@ -95,8 +95,8 @@ try {
 }
 assert.equal(weapon.glyph, 'push');
 assert.equal(weapon.identified, false, 'infusion does not identify hidden gear');
-assert.ok(!player.backpack.includes(charm), 'the charm is spent');
-assert.ok(!context.entities.includes(charm));
+assert.ok(player.backpack.includes(charm), 'the charm is not spent');
+assert.ok(context.entities.includes(charm));
 assert.deepEqual(buffered, ['use']);
 
 // Stacked charms sell and split correctly; the shelf price is per unit.

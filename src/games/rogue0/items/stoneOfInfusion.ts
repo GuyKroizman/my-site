@@ -1,6 +1,6 @@
 import GlyphStone from "./glyphStone";
 import { GLYPH_STONE_TEXTURES } from "../glyphStoneTextures";
-import { removeEntity } from "../entity";
+import { identify } from "../entity";
 import { rollRandomGlyph, equipmentGlyphName } from "../equipmentGlyphs";
 import dungeon from "../dungeon";
 import type { Entity } from "../entity";
@@ -27,6 +27,17 @@ export default class StoneOfInfusion extends GlyphStone {
     this.context.onChooseItemTarget?.(this);
   }
 
+  // The infuse stone is reusable: opening its target picker never spends it,
+  // matching useOnItem which never removes it. It is still identified on use.
+  spendForTargetPicker(): boolean {
+    const player = this.context?.player;
+    if (!player?.getAllItems().includes(this)) return false;
+    this.targetPickerSpent = false;
+    if (!this.identified) identify(this);
+    this.targetPickerSpent = true;
+    return true;
+  }
+
   // Only physical weapons/armor without a glyph are valid. The infuse stone
   // never overwrites an existing glyph.
   canTargetItem(target: Entity): boolean {
@@ -45,11 +56,8 @@ export default class StoneOfInfusion extends GlyphStone {
     if (!glyph) return false;
     target.glyph = glyph;
 
-    if (this.settleTargetPickerSpend()) {
-      const lastStone = this.count === 1;
-      player.removeItem(this);
-      if (lastStone) removeEntity(this.context, this);
-    }
+    // Reusable: clear the picker spend flag but never remove the stone.
+    this.settleTargetPickerSpend();
     player.spendTurn("use");
 
     dungeon.log(this.context,

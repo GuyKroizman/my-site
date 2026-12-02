@@ -466,16 +466,14 @@ function infuseScene() {
   assert.match(weapon.displayName, /\[Fire\]/);
   assert.match(dungeon.logs.at(-1), /Fire glyph/);
   assert.deepEqual(player.actions, ['use']);
-  assert.equal(player.backpack.includes(stone), false, 'the stone is consumed');
-  assert.equal(ctx.entities.includes(stone), false);
+  assert.equal(player.backpack.includes(stone), true, 'the stone is not consumed');
+  assert.equal(ctx.entities.includes(stone), true);
   assert.equal(stone.canTargetItem(weapon), false, 'an infused item cannot be infused again');
 
-  const secondStone = new StoneOfInfusion(ctx);
-  ctx.entities.push(secondStone);
-  player.backpack.push(secondStone);
+  // Reusable: the same stone can infuse another item.
   Math.random = () => 0;
   try {
-    assert.equal(secondStone.useOnItem(armor), true);
+    assert.equal(stone.useOnItem(armor), true, 'the same stone can be used again');
   } finally {
     Math.random = originalRandom;
   }
