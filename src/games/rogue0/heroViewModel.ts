@@ -1,35 +1,38 @@
 import type BasicHero from './classes/basicHero';
+import type { StatIconId } from './statIconTextures';
 
 type HeroStats = Pick<BasicHero, 'level' | 'xp' | 'strength' | 'healthPoints' |
   'maxHealthPoints' | 'hunger' | 'maxHunger' | 'hungerState' | 'gold' |
   'xpForNextLevel'>;
 
 // Property names are replaced with icons; values read in a two-column grid.
-export const STAT_ICONS = {
+// The hero modal draws pixel icons (see statIconTextures); this Unicode map is
+// for the plain-string form used by statsText().
+export const STAT_ICONS: Record<StatIconId, string> = {
   strength: '⚔',
   level: '★',
   xp: '✦',
   hp: '♥',
   food: '☕',
   gold: '$',
-} as const;
+};
 
-export type HeroStatCell = { icon: string; value: string };
+export type HeroStatCell = { icon: StatIconId; value: string };
 
 /** Three rows of two cells: (Str | Hp), (Lv | Xp), (Food | Gold). */
 export function heroStatRows(hero: HeroStats): HeroStatCell[][] {
   return [
     [
-      { icon: STAT_ICONS.strength, value: `${hero.strength}` },
-      { icon: STAT_ICONS.hp, value: `${hero.healthPoints}/${hero.maxHealthPoints}` },
+      { icon: 'strength', value: `${hero.strength}` },
+      { icon: 'hp', value: `${hero.healthPoints}/${hero.maxHealthPoints}` },
     ],
     [
-      { icon: STAT_ICONS.level, value: `${hero.level}` },
-      { icon: STAT_ICONS.xp, value: `${hero.xp}/${hero.xpForNextLevel()}` },
+      { icon: 'level', value: `${hero.level}` },
+      { icon: 'xp', value: `${hero.xp}/${hero.xpForNextLevel()}` },
     ],
     [
-      { icon: STAT_ICONS.food, value: `${Math.ceil(hero.hunger)}/${hero.maxHunger} (${hero.hungerState})` },
-      { icon: STAT_ICONS.gold, value: `${hero.gold}` },
+      { icon: 'food', value: `${Math.ceil(hero.hunger)}/${hero.maxHunger} (${hero.hungerState})` },
+      { icon: 'gold', value: `${hero.gold}` },
     ],
   ];
 }
@@ -37,10 +40,10 @@ export function heroStatRows(hero: HeroStats): HeroStatCell[][] {
 // Read-only presentation: no Phaser objects or simulation mutations on heroes.
 export function heroStatsText(hero: HeroStats): string {
   const rows = heroStatRows(hero);
-  const leftWidth = Math.max(...rows.map(([left]) => left.icon.length + 1 + left.value.length));
-  const format = (cell: HeroStatCell) => `${cell.icon} ${cell.value}`;
+  const glyph = (cell: HeroStatCell) => `${STAT_ICONS[cell.icon]} ${cell.value}`;
+  const leftWidth = Math.max(...rows.map(([left]) => glyph(left).length));
   return rows
-    .map(([left, right]) => `${format(left).padEnd(leftWidth + 2)}${format(right)}`)
+    .map(([left, right]) => `${glyph(left).padEnd(leftWidth + 2)}${glyph(right)}`)
     .join('\n');
 }
 

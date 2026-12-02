@@ -85,7 +85,7 @@ foreign.talentRanks.grace = 2; assert.equal(foreign.talentRank('grace'), 0);
 const { UI } = load('ui', { Phaser: { Scene: class {} } });
 function widget() {
   return { events: {}, text: '', visible: true,
-    setDepth() { return this; }, setOrigin() { return this; },
+    setDepth() { return this; }, setOrigin() { return this; }, setScale() { return this; },
     setStrokeStyle() { return this; }, setInteractive() { return this; },
     setColor() { return this; }, add() { return this; },
     setVisible(value) { this.visible = value; return this; },
@@ -98,7 +98,7 @@ const choosing = hero('Warrior'); choosing.level = 2; choosing.effects = [];
 choosing.statsText = () => 'Hero stats';
 let opened = 0;
 ui.context = { player: choosing, simulationTime: 12.5, onOpenTalentTree: () => { opened += 1; } };
-ui.add = { container: widget, rectangle: widget, text: widget };
+ui.add = { container: widget, rectangle: widget, text: widget, image: widget };
 ui.buildHeroModal(); ui.heroModalOpen = true;
 ui.updateHeroModal();
 assert.match(ui.talentButton.text, /Talents \(1\)/);

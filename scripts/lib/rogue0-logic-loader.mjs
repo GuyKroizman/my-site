@@ -20,6 +20,8 @@ import * as tilePresentation from '../../src/games/rogue0/tiles.ts';
 import { retireGemsFromSave } from '../../src/games/rogue0/saveRetiredGems.ts';
 // Plain key constants; the module only imports Phaser as a type.
 import * as projectileTextures from '../../src/games/rogue0/projectileTextures.ts';
+import * as statIconTextures from '../../src/games/rogue0/statIconTextures.ts';
+import { onTap } from '../../src/games/rogue0/tapGuard.ts';
 import * as sight from '../../src/games/rogue0/fov.ts';
 import { bossArenaLayout } from '../../src/games/rogue0/bossArenas.ts';
 import { playMonsterDeath } from '../../src/games/rogue0/monsters/monsterDeathVisuals.ts';
@@ -82,7 +84,7 @@ export function loadLogic(path, bindings = {}) {
   // Legacy fixtures may inject the real fusion module; otherwise a harmless
   // no-op keeps their isolated source evaluator loadable.
   const tryFuseWands = (...args) => bindings.tryFuseWands?.(...args);
-  const dependencies = { log: logStatusEffect, removeStatusEffect, tickStatusEffects, ...monsterBalance, xpForHeroLevel, retireGemsFromSave, ...talentTree, ...projectileTextures, ...sight, applyAttackResult, heroInventory, heroControlsFor: () => heroControls, isHostile, hostileAtTile,
+  const dependencies = { log: logStatusEffect, removeStatusEffect, tickStatusEffects, ...monsterBalance, xpForHeroLevel, retireGemsFromSave, ...talentTree, ...projectileTextures, ...statIconTextures, onTap, ...sight, applyAttackResult, heroInventory, heroControlsFor: () => heroControls, isHostile, hostileAtTile,
     terrainFor: () => bindings.tiles ?? bindings, ...tilePresentation, ...actorBodies, ...footprint, ...placement, ...combatFeedback,
     forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, bossArenaLayout, playMonsterDeath, ...equipmentGlyphs, tryReviveHero: () => false,
     // Headless fixtures have no Phaser scene; real floating text is a visual no-op.

@@ -15,6 +15,15 @@ import {
   generateStatusIconTextures,
   statusIconFrame
 } from './statusIconTextures';
+import {
+  STAT_ICON_SIZE,
+  STAT_ICON_TEXTURE,
+  STAT_EXPLANATIONS,
+  STAT_LABELS,
+  generateStatIconTextures,
+  statIconFrame,
+  type StatIconId
+} from './statIconTextures';
 import { LOG_STRIP_GAP, LOG_STRIP_HEIGHT, statusIconLayout } from './statusHudLayout';
 import { MonsterInspectStatuses } from './monsterInspectStatuses';
 import { buttonLabel, throwTargetHint } from './uiLabels';
@@ -81,7 +90,9 @@ export class UI extends Phaser.Scene {
   private heroModalBg: Phaser.GameObjects.Rectangle | undefined;
   private heroModalText: Phaser.GameObjects.Text | undefined;
   private heroStatsGrid: Phaser.GameObjects.Container | undefined;
-  private heroStatsCells: Phaser.GameObjects.Text[] = [];
+  private heroStatsCells: Phaser.GameObjects.GameObject[] = [];
+  private statPopup: Phaser.GameObjects.Container | undefined;
+  private openStatPopupId: StatIconId | undefined;
   private heroModalOpen = false;
   private talentButton?: Phaser.GameObjects.Text;
   private heroCloseBtn: Phaser.GameObjects.Text | undefined;
@@ -135,6 +146,8 @@ export class UI extends Phaser.Scene {
     this.heroModalText = undefined;
     this.heroStatsGrid = undefined;
     this.heroStatsCells = [];
+    this.statPopup = undefined;
+    this.openStatPopupId = undefined;
     this.heroBackdrop = undefined;
     this.inspectModal = undefined;
     this.inspectModalText = undefined;
@@ -208,6 +221,7 @@ export class UI extends Phaser.Scene {
 
   buildHUD() {
     generateStatusIconTextures(this);
+    generateStatIconTextures(this);
     generateBootRitualIllustration(this);
     this.buildToolbar();
     this.buildStatusIcons();
@@ -670,6 +684,7 @@ export class UI extends Phaser.Scene {
     this.context.heroModalOpen = false;
     this.heroModal?.setVisible(false);
     this.heroBackdrop?.setVisible(false);
+    this.hideStatPopup();
   }
 
   /** The strip is a fixed window over the message text; scrolling history lives
@@ -748,19 +763,63 @@ export class UI extends Phaser.Scene {
     const w = this.heroModalBg?.width ?? 320;
     const colWidth = Math.floor((w - 20) / 2);
     const font = { fontFamily: `${FONT_MONO}, monospace`, fontSize: 17, color: COL.text };
-    const addCell = (x: number, y: number, text: string) => {
-      const cell = this.add.text(x, y, text, font);
-      grid.add(cell);
-      this.heroStatsCells.push(cell);
-    };
+    const iconScale = 18 / STAT_ICON_SIZE;
+    const gridOriginX = grid.x;
+    const gridOriginY = grid.y;
     heroStatRows(p).forEach((row, rowIndex) => {
       const y = rowIndex * HERO_STAT_ROW_H;
       row.forEach((cell, colIndex) => {
         const x = colIndex * colWidth;
-        addCell(x, y, cell.icon);
-        addCell(x + HERO_STAT_ICON_W, y, cell.value);
+        const iconX = x + 1;
+        // Drawn pixel icon replaces the property name; click it for a popup.
+        const icon = this.add.image(iconX, y + 1, STAT_ICON_TEXTURE, statIconFrame(cell.icon))
+          .setOrigin(0).setScale(iconScale).setInteractive({ useHandCursor: true });
+        onTap(this.context, icon, () => this.toggleStatPopup(cell.icon, gridOriginX + iconX + 20, gridOriginY + y));
+        grid.add(icon);
+        this.heroStatsCells.push(icon);
+        const value = this.add.text(x + HERO_STAT_ICON_W, y, cell.value, font);
+        grid.add(value);
+        this.heroStatsCells.push(value);
       });
     });
+  }
+
+  /** Click-popup explaining one stat icon; clicking it again closes it. */
+  private toggleStatPopup(id: StatIconId, anchorX: number, anchorY: number) {
+    if (this.openStatPopupId === id) { this.hideStatPopup(); return; }
+    this.hideStatPopup();
+    const parent = this.heroModal;
+    if (!parent) return;
+    const padX = 10;
+    const padY = 8;
+    const width = Math.min(240, (this.heroModalBg?.width ?? 320) - 8);
+    const title = this.add.text(padX, padY, STAT_LABELS[id], {
+      fontFamily: `${FONT_MONO}, monospace`, fontSize: 18, color: COL.gold
+    });
+    const body = this.add.text(padX, padY + title.height + 4, STAT_EXPLANATIONS[id], {
+      fontFamily: `${FONT_MONO}, monospace`, fontSize: 16, color: COL.text,
+      wordWrap: { width: width - padX * 2 }, lineSpacing: 2
+    });
+    const height = padY + title.height + 4 + body.height + padY;
+    const bg = this.add.rectangle(0, 0, width, height, C.panel, 0.99)
+      .setOrigin(0).setStrokeStyle(1, C.borderStrong).setInteractive();
+    bg.on('pointerup', () => this.hideStatPopup());
+    const popup = this.add.container(anchorX, anchorY, [bg, title, body]);
+    // Keep the popup inside the modal panel.
+    const modalW = this.heroModalBg?.width ?? 320;
+    const modalH = this.heroModalBg?.height ?? 360;
+    popup.setX(Phaser.Math.Clamp(anchorX, 4, Math.max(4, modalW - width - 4)));
+    popup.setY(Phaser.Math.Clamp(anchorY, 4, Math.max(4, modalH - height - 4)));
+    parent.add(popup);
+    popup.setDepth(100);
+    this.statPopup = popup;
+    this.openStatPopupId = id;
+  }
+
+  private hideStatPopup() {
+    this.statPopup?.destroy();
+    this.statPopup = undefined;
+    this.openStatPopupId = undefined;
   }
 
   private renderInspectChoices() {
