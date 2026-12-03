@@ -16,7 +16,7 @@ const SIZE = 16;
 // Palette taken from the dungeon tilesheet (stone/iron/gold) with warmer,
 // browner wood tones than the tilesheet's salmon, plus one darker-than-outline
 // maw colour so the open mouth still separates from the sprite's own dark edge.
-const PALETTE: Record<string, number> = {
+export const CHEST_PALETTE: Record<string, number> = {
   o: 0x24161f, // outline
   w: 0x92602f, // wood
   h: 0xb37f4a, // lit wood
@@ -31,7 +31,7 @@ const PALETTE: Record<string, number> = {
 };
 
 // Closed chest: domed lid, iron rim, corner straps, gold clasp with a keyhole.
-const CHEST_ROWS: readonly string[] = [
+export const CHEST_ROWS: readonly string[] = [
   '................',
   '.oooooooooooooo.',
   'ohhhhhhhhhhhhhho',
@@ -52,7 +52,7 @@ const CHEST_ROWS: readonly string[] = [
 
 // Provoked mimic: the lid is the upper jaw, the body the lower one. Gold eyes
 // sit where the treasure would be, so the reveal still reads as a chest.
-const MIMIC_ROWS: readonly string[] = [
+export const MIMIC_ROWS: readonly string[] = [
   '................',
   '.oooooooooooooo.',
   'ohhhhhhhhhhhhhho',
@@ -76,7 +76,7 @@ function paint(scene: Phaser.Scene, key: string, rows: readonly string[]): void 
   const graphics = scene.make.graphics(undefined, false);
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
-      const color = PALETTE[row[x]];
+      const color = CHEST_PALETTE[row[x]];
       if (color === undefined) continue;
       graphics.fillStyle(color, 1);
       graphics.fillRect(x, y, 1, 1);

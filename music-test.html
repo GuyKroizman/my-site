@@ -25,6 +25,8 @@
         border-radius: 6px; padding: 0.45rem 0.5rem; font-size: 0.95rem; min-width: 12rem;
       }
       input[type='number'] { min-width: 7rem; }
+      input[type='checkbox'] { min-width: auto; width: auto; }
+      .panel label.inline { flex-direction: row; align-items: center; gap: 0.4rem; }
       button {
         background: #6d4bd6; color: #fff; border: 0; border-radius: 6px;
         padding: 0.55rem 1.4rem; font-size: 0.95rem; cursor: pointer;
@@ -80,6 +82,14 @@
       .note-row::before { content: ' '; display: inline-block; width: 0.8rem; }
       .note-row.current::before { content: '▶'; color: #cbb8ff; }
       .key.current.white { background: #d8c7ff; }
+
+      /* Monster picker with per-monster art */
+      .monster-list { display: flex; flex-direction: column; gap: 2px; min-width: 14rem; max-height: 260px; overflow-y: auto; border: 1px solid #433a5c; border-radius: 6px; padding: 4px; background: #241f33; }
+      .monster-choice { display: flex; align-items: center; gap: 0.55rem; width: 100%; text-align: left; background: transparent; color: #e8e4f0; border: 1px solid transparent; border-radius: 5px; padding: 0.3rem 0.4rem; font-size: 0.9rem; cursor: pointer; }
+      .monster-choice:hover { background: #2f2848; }
+      .monster-choice.selected { background: #3a2d6b; border-color: #8b6ef0; }
+      .monster-art { width: 24px; height: 24px; image-rendering: pixelated; flex: 0 0 auto; border-radius: 3px; background: #14121c; }
+      .key.current.white { background: #d8c7ff; }
       .key.current.black { background: #6d4bd6; }
     </style>
   </head>
@@ -96,13 +106,17 @@
         <input id="gain" type="number" min="0" max="1" step="0.01" value="0.5" />
       </label>
       <button id="play" type="button">Play selected note</button>
+      <button id="stopNote" type="button">Stop</button>
     </div>
     <div class="panel" id="monsterPanel" style="margin-bottom:1.5rem">
-      <label>
-        Monster
-        <select id="monster"></select>
+      <label>Monster</label>
+      <div id="monsterList" class="monster-list" role="listbox" aria-label="Monster"></div>
+      <label class="inline">
+        <input id="motifOnly" type="checkbox" />
+        Without basic music line
       </label>
       <button id="playMonster" type="button">Play</button>
+      <button id="stopMonster" type="button">Stop</button>
     </div>
     <div id="monsterNotes" class="monster-notes" aria-label="Notes for the selected monster" aria-live="polite"></div>
     <div class="keyboard-wrap">

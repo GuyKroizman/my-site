@@ -6,9 +6,24 @@
 // Note length = how long the key is held. On press we remember the start time;
 // on release we trigger the note with `duration` equal to the hold length.
 
-import { loadInstruments, playNote, ensureInstrumentLoaded, type MusicInstrument } from './musicInstruments.ts';
+import { loadInstruments, playNote, ensureInstrumentLoaded, stopAllInstruments, type MusicInstrument } from './musicInstruments.ts';
 import { musicProvider, resetMusicComposer, setMusicState, type MusicNoteEvent } from './musicComposer.ts';
 import type { MusicCue } from './musicState.ts';
+import { WRAITH_PIXELS, WRAITH_PALETTE } from './monsters/wraithTexture.ts';
+import { DEADLY_FROG_PIXELS, DEADLY_FROG_PALETTE } from './monsters/deadlyFrogTexture.ts';
+import { FLY_PIXELS, FLY_PALETTE, FLY_POSITIONS } from './monsters/flySwarmTexture.ts';
+import { FIRE_ELEMENTAL_PIXELS, FIRE_ELEMENTAL_PALETTE } from './monsters/fireElementalTexture.ts';
+import { FIRE_POTION_THROWER_PIXELS, FIRE_POTION_THROWER_PALETTE } from './monsters/firePotionThrowerTexture.ts';
+import { ICE_ELEMENTAL_PIXELS, ICE_ELEMENTAL_PALETTE } from './monsters/iceElementalTexture.ts';
+import { LIGHTNING_ELEMENTAL_PIXELS, LIGHTNING_ELEMENTAL_PALETTE } from './monsters/lightningElementalTexture.ts';
+import { BOSS_PIXELS, BOSS_PALETTE } from './monsters/bossTexture.ts';
+import { CHEST_ROWS, CHEST_PALETTE } from './chestTextures.ts';
+import goblinImg from './assets/monsters/goblin.png';
+import skeletonImg from './assets/monsters/skeleton.png';
+import ghoulImg from './assets/monsters/ghoul.png';
+import bruteImg from './assets/monsters/brute.png';
+import cultistImg from './assets/monsters/cultist.png';
+import quloptshImg from './assets/monsters/quloptsh.png';
 
 const ORGAN = '__organ_synth__';
 
@@ -61,6 +76,10 @@ function isWhite(midi: number): boolean {
   return WHITE_PITCHES.has(midi % 12);
 }
 
+// Page output level. The page has no reverb bus like the game's `audio.ts`,
+// and `musicComposer` note gains are ~0.2-0.4, so 0.3 master was inaudibly quiet.
+const MASTER_GAIN = 1.0;
+
 // Note length tied to key hold.
 const MIN_DURATION = 0.02;
 const DEFAULT_DURATION = 0.8; // for the "Play selected note" button
@@ -75,7 +94,7 @@ async function ensureAudio(): Promise<void> {
   if (!ctx || !master) {
     ctx = new AudioContext();
     master = ctx.createGain();
-    master.gain.value = 0.3;
+    master.gain.value = MASTER_GAIN;
     master.connect(ctx.destination);
   }
   await ctx.resume();
@@ -116,6 +135,8 @@ function playOrgan(midi: number, duration: number, gain: number): void {
     partialGain.connect(noteGain);
     osc.start(now);
     osc.stop(stopTime + release + 0.02);
+    activeOscillators.add(osc);
+    osc.onended = () => activeOscillators.delete(osc);
   }
 }
 
@@ -255,16 +276,118 @@ const MONSTERS: { label: string; cue: MusicCue }[] = [
   { label: 'The Writhing Maw', cue: 'boss' },
 ];
 
+// ---- Per-monster art ------------------------------------------------------
+// Six cued monsters ship real PNG sprites; the rest use Rogue0's generated
+// 16x16 pixel art (`*_PIXELS` + `*_PALETTE`) or the disguised-chest art for
+// Mimic, rendered to a small canvas. Matches in-game `textureKey` sources.
+type PixelArt = {
+  pixels: readonly string[];
+  palette: Record<string, number>;
+  width?: number;
+  height?: number;
+  positions?: readonly (readonly [number, number])[];
+};
+type MonsterArt = { image: string } | PixelArt;
+
+const MONSTER_ART: Partial<Record<MusicCue, MonsterArt>> = {
+  goblin: { image: goblinImg },
+  skeleton: { image: skeletonImg },
+  ghoul: { image: ghoulImg },
+  brute: { image: bruteImg },
+  cultist: { image: cultistImg },
+  quloptsh: { image: quloptshImg },
+  wraith: { pixels: WRAITH_PIXELS, palette: WRAITH_PALETTE },
+  mimic: { pixels: CHEST_ROWS, palette: CHEST_PALETTE }, // disguised as a chest in-game
+  deadlyFrog: { pixels: DEADLY_FROG_PIXELS, palette: DEADLY_FROG_PALETTE },
+  swarmOfFlies: { pixels: FLY_PIXELS, palette: FLY_PALETTE, width: 16, height: 16, positions: FLY_POSITIONS },
+  fireElemental: { pixels: FIRE_ELEMENTAL_PIXELS, palette: FIRE_ELEMENTAL_PALETTE },
+  firePotionThrower: { pixels: FIRE_POTION_THROWER_PIXELS, palette: FIRE_POTION_THROWER_PALETTE },
+  iceElemental: { pixels: ICE_ELEMENTAL_PIXELS, palette: ICE_ELEMENTAL_PALETTE },
+  lightningElemental: { pixels: LIGHTNING_ELEMENTAL_PIXELS, palette: LIGHTNING_ELEMENTAL_PALETTE },
+  boss: { pixels: BOSS_PIXELS, palette: BOSS_PALETTE },
+};
+
+function hexColor(color: number): string {
+  return `#${color.toString(16).padStart(6, '0')}`;
+}
+
+function paintPixels(canvas: HTMLCanvasElement, art: PixelArt): void {
+  const width = art.width ?? 16;
+  const height = art.height ?? 16;
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext('2d');
+  if (!g) return;
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, width, height);
+  const stamp = (ox: number, oy: number) => {
+    art.pixels.forEach((row, y) => {
+      [...row].forEach((px, x) => {
+        const color = art.palette[px];
+        if (color === undefined) return;
+        g.fillStyle = hexColor(color);
+        g.fillRect(ox + x, oy + y, 1, 1);
+      });
+    });
+  };
+  if (art.positions) {
+    for (const [ox, oy] of art.positions) stamp(ox, oy);
+  } else {
+    stamp(0, 0);
+  }
+}
+
+function renderMonsterArt(cue: MusicCue): HTMLElement {
+  const art = MONSTER_ART[cue];
+  if (art && 'image' in art) {
+    const img = document.createElement('img');
+    img.className = 'monster-art';
+    img.src = art.image;
+    img.alt = '';
+    img.width = 24;
+    img.height = 24;
+    return img;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.className = 'monster-art';
+  if (art) paintPixels(canvas, art);
+  return canvas;
+}
+
 const MONSTER_BARS = 4; // one full i-VI-III-VII chord cycle
 
+let selectedCue: MusicCue = MONSTERS[0].cue;
+
 function populateMonsters(): void {
-  const sel = mustGet<HTMLSelectElement>('monster');
+  const list = mustGet<HTMLDivElement>('monsterList');
+  list.innerHTML = '';
   for (const { label, cue } of MONSTERS) {
-    const opt = document.createElement('option');
-    opt.value = cue;
-    opt.textContent = label;
-    sel.appendChild(opt);
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'monster-choice';
+    choice.setAttribute('role', 'option');
+    choice.dataset.cue = cue;
+    choice.appendChild(renderMonsterArt(cue));
+    const name = document.createElement('span');
+    name.className = 'monster-name';
+    name.textContent = label;
+    choice.appendChild(name);
+    choice.addEventListener('click', () => {
+      selectedCue = cue;
+      syncSelectedMonster();
+    });
+    list.appendChild(choice);
   }
+  syncSelectedMonster();
+}
+
+function syncSelectedMonster(): void {
+  const list = mustGet<HTMLDivElement>('monsterList');
+  list.querySelectorAll<HTMLElement>('.monster-choice').forEach((el) => {
+    const on = el.dataset.cue === selectedCue;
+    el.classList.toggle('selected', on);
+    el.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
 }
 
 function monsterLabel(cue: MusicCue): string {
@@ -272,7 +395,7 @@ function monsterLabel(cue: MusicCue): string {
 }
 
 async function playMonster(): Promise<void> {
-  const cue = mustGet<HTMLSelectElement>('monster').value as MusicCue;
+  const cue = selectedCue;
   const button = mustGet<HTMLButtonElement>('playMonster');
   button.disabled = true;
   try {
@@ -286,7 +409,14 @@ async function playMonster(): Promise<void> {
     });
     const start = (ctx as AudioContext).currentTime + 0.05;
     // Generate 4 bars (=16 eighth-note steps/bar x 4); `musicProvider` caps at 64.
-    const events = musicProvider(start, start + 1_000_000);
+    const generated = musicProvider(start, start + 1_000_000);
+    // "Without basic music line": drop the string-ensemble bed + low string
+    // pedal (`strings` layer, instrument `string_ensemble_1`); keep the
+    // monster's own motif (and percussion, if any).
+    const withoutBasicLine = mustGet<HTMLInputElement>('motifOnly').checked;
+    const events = withoutBasicLine
+      ? generated.filter((e) => e.instrument !== 'string_ensemble_1')
+      : generated;
     const instruments = [...new Set(events.map((e) => e.instrument))];
     await Promise.all(instruments.map((i) => ensureInstrumentLoaded(i)));
 
@@ -297,7 +427,7 @@ async function playMonster(): Promise<void> {
       playNote(e.instrument, e.note, e.time, { duration: e.duration, gain: e.gain });
     }
     const totalMs = events.reduce((end, e) => Math.max(end, (e.time + e.duration - start) * 1000), 0);
-    window.setTimeout(stopMonsterPointer, totalMs + 150);
+    monsterTimeout = window.setTimeout(stopMonsterPointer, totalMs + 150);
     setStatus(`Playing ${monsterLabel(cue)} motif — ${events.length} notes, ${MONSTER_BARS} bars…`);
   } catch (error) {
     setStatus(`ERROR: ${(error as Error)?.message ?? String(error)}`);
@@ -309,6 +439,8 @@ async function playMonster(): Promise<void> {
 // ---- Monster note list + current-note pointer -----------------------------
 
 let monsterRaf = 0;
+let monsterTimeout = 0;
+const activeOscillators = new Set<OscillatorNode>();
 
 function noteNameMidi(midi: number): string {
   return noteName(midi);
@@ -380,3 +512,21 @@ populateMonsters();
 buildKeyboard();
 mustGet<HTMLButtonElement>('play').addEventListener('click', () => { void play(selectedNote, DEFAULT_DURATION); });
 mustGet<HTMLButtonElement>('playMonster').addEventListener('click', () => { void playMonster(); });
+mustGet<HTMLButtonElement>('stopMonster').addEventListener('click', stopMonster);
+mustGet<HTMLButtonElement>('stopNote').addEventListener('click', stopMonster);
+
+
+// Stop everything on the page: silence samples + halt the current-note pointer.
+function stopMonster(): void {
+  stopAllInstruments(); // also clears `musicInstruments` ctx/destination + players
+  samplesLoaded = false; // re-preload core instruments on next Play
+  if (monsterTimeout) window.clearTimeout(monsterTimeout);
+  monsterTimeout = 0;
+  // Silence any in-flight synthesized organ notes (not soundfont players).
+  for (const osc of activeOscillators) {
+    try { osc.stop(0); } catch { /* already stopped */ }
+  }
+  activeOscillators.clear();
+  stopMonsterPointer();
+  setStatus('Stopped.');
+}
