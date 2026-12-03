@@ -1,0 +1,114 @@
+<!doctype html>
+<!--
+  Public, unlisted music test page for Rogue0.
+  Shipped in the production build but nothing links to it: reach it by typing
+  the URL (`/music-test.html`). Standalone page — it does not load the game.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Rogue0 music test</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0; padding: 2rem; font-family: system-ui, sans-serif;
+        background: #14121c; color: #e8e4f0;
+      }
+      h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+      .hint { color: #9a93ab; font-size: 0.9rem; margin: 0 0 1.5rem; }
+      .panel { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin-bottom: 1.5rem; }
+      label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: #c9c3d8; }
+      select, input {
+        background: #241f33; color: #e8e4f0; border: 1px solid #433a5c;
+        border-radius: 6px; padding: 0.45rem 0.5rem; font-size: 0.95rem; min-width: 12rem;
+      }
+      input[type='number'] { min-width: 7rem; }
+      button {
+        background: #6d4bd6; color: #fff; border: 0; border-radius: 6px;
+        padding: 0.55rem 1.4rem; font-size: 0.95rem; cursor: pointer;
+      }
+      button:hover { background: #7d5ce6; }
+      button:disabled { opacity: 0.5; cursor: default; }
+
+      /* Piano keyboard */
+      .keyboard-wrap { overflow-x: auto; padding-bottom: 0.5rem; }
+      .keyboard {
+        position: relative; display: flex; height: 180px; user-select: none;
+        border-left: 1px solid #2a2440; border-radius: 0 0 6px 6px; touch-action: none;
+      }
+      .key { position: relative; border: 0; padding: 0; cursor: pointer; font-size: 0.62rem; }
+      .key.white {
+        flex: 0 0 auto; width: 40px; height: 180px; background: #f4f1fa;
+        border: 1px solid #2a2440; border-top: 0; border-radius: 0 0 5px 5px;
+        color: #4a4260; display: flex; align-items: flex-end; justify-content: center;
+        padding-bottom: 6px; box-sizing: border-box;
+      }
+      .key.white:hover { background: #e7e1f5; }
+      .key.black {
+        position: absolute; top: 0; width: 26px; height: 112px; background: #181325;
+        border: 1px solid #0b0814; border-top: 0; border-radius: 0 0 4px 4px; color: #c9c3d8;
+        z-index: 2; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px;
+        box-sizing: border-box;
+      }
+      .key.black:hover { background: #241c38; }
+      .key.active.white { background: #cdbdf3; }
+      .key.active.black { background: #5b46a8; }
+      .key.selected { outline: 2px solid #8b6ef0; outline-offset: -2px; }
+      .key-label { pointer-events: none; }
+      .status { margin-top: 1.25rem; font-size: 0.9rem; color: #9a93ab; min-height: 1.2em; }
+
+      /* Monster note list + current-note pointer */
+      .monster-notes {
+        margin-bottom: 1.5rem; max-height: 240px; overflow-y: auto;
+        border: 1px solid #2a2440; border-radius: 6px; background: #100d18;
+      }
+      .monster-notes:empty { display: none; }
+      .note-row {
+        display: flex; gap: 0.75rem; align-items: baseline;
+        padding: 0.2rem 0.6rem; font-size: 0.78rem; font-family: ui-monospace, monospace;
+        color: #c9c3d8; border-bottom: 1px solid #1d1830; white-space: nowrap;
+      }
+      .note-row:last-child { border-bottom: 0; }
+      .note-row .nr-time { color: #9a93ab; width: 4.5rem; }
+      .note-row .nr-note { color: #e8e4f0; width: 4rem; font-weight: 600; }
+      .note-row .nr-instr { color: #9a93ab; }
+      .note-row .nr-dur { color: #9a93ab; margin-left: auto; }
+      .note-row.current { background: #3a2d6b; color: #fff; }
+      .note-row.current .nr-note { color: #fff; }
+      .note-row::before { content: ' '; display: inline-block; width: 0.8rem; }
+      .note-row.current::before { content: '▶'; color: #cbb8ff; }
+      .key.current.white { background: #d8c7ff; }
+      .key.current.black { background: #6d4bd6; }
+    </style>
+  </head>
+  <body>
+    <h1>Rogue0 music test</h1>
+    <p class="hint">Pick an instrument, then hold a piano key — note length matches how long you hold it. Not linked from anywhere; reach this page by typing its URL.</p>
+    <div class="panel">
+      <label>
+        Instrument / tool
+        <select id="instrument"></select>
+      </label>
+      <label>
+        Gain
+        <input id="gain" type="number" min="0" max="1" step="0.01" value="0.5" />
+      </label>
+      <button id="play" type="button">Play selected note</button>
+    </div>
+    <div class="panel" id="monsterPanel" style="margin-bottom:1.5rem">
+      <label>
+        Monster
+        <select id="monster"></select>
+      </label>
+      <button id="playMonster" type="button">Play</button>
+    </div>
+    <div id="monsterNotes" class="monster-notes" aria-label="Notes for the selected monster" aria-live="polite"></div>
+    <div class="keyboard-wrap">
+      <div id="keyboard" class="keyboard" aria-label="Piano keyboard"></div>
+    </div>
+    <div id="status" class="status" role="status">Pick an instrument and hold a key. Note length = key hold time. Audio starts on your first click.</div>
+    <script type="module" src="/src/games/rogue0/musicTestPage.ts"></script>
+  </body>
+</html>

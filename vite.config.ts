@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -8,6 +9,12 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     rollupOptions: {
+      // Multi-page build. `music-test.html` is shipped but unlisted (no links;
+      // reachable by typing `/music-test.html`).
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        musicTest: fileURLToPath(new URL('./music-test.html', import.meta.url)),
+      },
       output: {
         manualChunks: (id) => {
           // Separate vendor libraries into their own chunks

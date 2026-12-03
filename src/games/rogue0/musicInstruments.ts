@@ -165,6 +165,24 @@ export function loadedNoteCounts(): Record<string, number> {
   );
 }
 
+/**
+ * Load one instrument (core or not) and resolve once it is ready to `playNote`.
+ * Unlike `playNote`, this does not skip a note while the instrument downloads;
+ * `playNote` can then be called safely afterwards.
+ */
+export async function ensureInstrumentLoaded(instrument: MusicInstrument): Promise<void> {
+  if (!ctx || !destination) throw new Error('Instruments are not loaded.');
+  if (players?.[instrument]) return;
+  const startedAt = generation;
+  const decoded = await decode(instrument);
+  if (startedAt !== generation) {
+    decoded.stop();
+    return;
+  }
+  players ??= {};
+  players[instrument] = decoded;
+}
+
 /** Play one note, fetching a non-core instrument on first use. */
 export function playNote(
   instrument: MusicInstrument,
