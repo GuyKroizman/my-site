@@ -133,9 +133,9 @@ function stepDuration(): number {
 export function setMusicState(state: MusicState): void {
   intensity = state.intensity;
   const boss = state.intensity === 'boss';
-  target.strings = boss ? 0
-    : state.intensity === 'calm' ? 0.22
-    : state.intensity === 'uneasy' ? 0.245 : 0.27;
+  // Uniform 0.5 layer gain for strings, monster motifs, boss horn, and timpani.
+  // (`cue.level` still selects whether a monster layer is active; it no longer scales its gain.)
+  target.strings = boss ? 0 : 0.5;
 
   for (const layer of LAYERS) {
     if (layer === 'strings' || layer === 'horn' || layer === 'timpani') continue;
@@ -143,11 +143,10 @@ export function setMusicState(state: MusicState): void {
   }
   for (const cue of state.cues) {
     const layer = CUE_LAYER[cue.cue];
-    if (layer) target[layer] = Math.max(target[layer], 0.3 * cue.level);
+    if (layer) target[layer] = Math.max(target[layer], 0.5);
   }
-  target.horn = boss ? 0.4 : 0;
-  const loudest = Math.max(0, ...state.cues.map((cue) => cue.level));
-  target.timpani = boss ? 0.38 : state.intensity === 'combat' ? 0.245 * loudest : 0;
+  target.horn = boss ? 0.5 : 0;
+  target.timpani = boss ? 0.5 : state.intensity === 'combat' ? 0.5 : 0;
 }
 
 export function resetMusicComposer(): void {
@@ -221,7 +220,7 @@ export function musicProvider(from: number, to: number): MusicNoteEvent[] {
     if (current.strings > 0.01 && step % 4 === 0) {
       events.push({
         instrument: INSTRUMENT.strings, note: clamp(62 + root - 12), time,
-        duration: duration * 3.5, gain: current.strings * 0.7,
+        duration: duration * 3.5, gain: current.strings, // low pedal: 0.5 like the string bed
       });
     }
 
