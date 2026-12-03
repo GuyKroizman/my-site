@@ -80,9 +80,11 @@ function isWhite(midi: number): boolean {
 // and `musicComposer` note gains are ~0.2-0.4, so 0.3 master was inaudibly quiet.
 const MASTER_GAIN = 1.0;
 
+// Note length tied to key hold; fixed note gain (no user gain control).
+const KEY_GAIN = 0.5;
+
 // Note length tied to key hold.
 const MIN_DURATION = 0.02;
-const DEFAULT_DURATION = 0.8; // for the "Play selected note" button
 const holds = new Map<number, number>(); // midi -> press timestamp (ms)
 
 let ctx: AudioContext | undefined;
@@ -154,14 +156,10 @@ function noteName(midi: number): string {
   return NOTE_NAMES[midi - MIDI_MIN] ?? String(midi);
 }
 
-function currentGain(): number {
-  return Math.min(1, Math.max(0, Number(mustGet<HTMLInputElement>('gain').value)));
-}
-
 async function play(midi: number, duration: number): Promise<void> {
   const instrument = mustGet<HTMLSelectElement>('instrument').value;
   const length = Math.max(MIN_DURATION, duration);
-  const gain = currentGain();
+  const gain = KEY_GAIN;
 
   await ensureAudio();
   try {
@@ -510,10 +508,8 @@ function clearMonsterPointer(): void {
 populateInstruments();
 populateMonsters();
 buildKeyboard();
-mustGet<HTMLButtonElement>('play').addEventListener('click', () => { void play(selectedNote, DEFAULT_DURATION); });
 mustGet<HTMLButtonElement>('playMonster').addEventListener('click', () => { void playMonster(); });
 mustGet<HTMLButtonElement>('stopMonster').addEventListener('click', stopMonster);
-mustGet<HTMLButtonElement>('stopNote').addEventListener('click', stopMonster);
 
 
 // Stop everything on the page: silence samples + halt the current-note pointer.
