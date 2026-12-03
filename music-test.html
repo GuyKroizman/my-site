@@ -38,9 +38,9 @@
       .keyboard-wrap { overflow-x: auto; padding-bottom: 0.5rem; }
       .keyboard {
         position: relative; display: flex; height: 180px; user-select: none;
-        border-left: 1px solid #2a2440; border-radius: 0 0 6px 6px; touch-action: none;
+        border-left: 1px solid #2a2440; border-radius: 0 0 6px 6px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
       }
-      .key { position: relative; border: 0; padding: 0; cursor: pointer; font-size: 0.62rem; }
+      .key { position: relative; border: 0; padding: 0; cursor: pointer; font-size: 0.62rem; touch-action: none; -webkit-user-select: none; user-select: none; }
       .key.white {
         flex: 0 0 auto; width: 40px; height: 180px; background: #f4f1fa;
         border: 1px solid #2a2440; border-top: 0; border-radius: 0 0 5px 5px;
@@ -95,7 +95,7 @@
   </head>
   <body>
     <h1>Rogue0 music test</h1>
-    <p class="hint">Pick an instrument, then hold a piano key — it sounds while you hold it and stops on release. Not linked from anywhere; reach this page by typing its URL.</p>
+    <p class="hint">Pick an instrument, then press and hold a piano key — it sounds while you hold it and stops on release. Not linked from anywhere; reach this page by typing its URL.</p>
     <div class="panel">
       <label>
         Instrument / tool

@@ -231,22 +231,30 @@ function buildKeyboard(): void {
 
     key.appendChild(label);
 
-    key.addEventListener('mousedown', (event) => {
+    key.addEventListener('pointerdown', (event: PointerEvent) => {
       event.preventDefault();
       if (held.has(midi)) return; // already down
+      // Capture so `pointerup` is delivered to this key even if the finger
+      // slides off, and so mobile browsers don't cancel the hold / fire
+      // synthetic mouse events after release.
+      try { key.setPointerCapture(event.pointerId); } catch { /* noop */ }
       selectedNote = midi;
       syncSelected();
       key.classList.add('active');
       void noteOn(midi);
     });
 
-    const release = () => {
+    const release = (event?: PointerEvent) => {
       if (!held.has(midi)) return; // not held
       key.classList.remove('active');
+      if (event) {
+        try { key.releasePointerCapture(event.pointerId); } catch { /* noop */ }
+      }
       noteOff(midi);
     };
-    key.addEventListener('mouseup', release);
-    key.addEventListener('mouseleave', release);
+    key.addEventListener('pointerup', release);
+    key.addEventListener('pointercancel', release);
+    key.addEventListener('lostpointercapture', () => release());
 
     keyboard.appendChild(key);
   }
