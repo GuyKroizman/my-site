@@ -97,6 +97,9 @@ export class StoreScene extends Phaser.Scene {
     this.children.removeAll(true);
     this.slotBorders = [];
     const { width: w, height: h } = this.scale;
+    // This scene fills the screen, including after rotation or reopening it.
+    // Do not rely on Phaser's conditional auto-resize of an old viewport.
+    this.cameras.main.setViewport(0, 0, w, h);
     const panLayout = isPanoramaView(w, h, isTouchFirstDevice()) ? storePanLayout(w, h) : undefined;
     const layout = panLayout ?? storeLayout(w, h);
     const panorama = panLayout !== undefined;
@@ -213,13 +216,17 @@ export class StoreScene extends Phaser.Scene {
     const x = (w - mw) / 2, y = (h - mh) / 2;
     this.add.rectangle(x, y, mw, mh, 0x221a29).setOrigin(0).setStrokeStyle(2, 0xaa8864).setInteractive();
     if (this.mode === 'sell') {
-      this.text(x + 14, y + 12, 'SELL · UNEQUIPPED ITEMS', 23).setColor(GOLD);
+      this.text(x + 14, y + 12, 'SELL · UNEQUIPPED', 20).setColor(GOLD);
       const items = sellableItems(this.context.player!);
       this.sellSelected = Math.max(0, Math.min(this.sellSelected, items.length - 1));
-      const cell = (mw - 28) / 5;
+      // Fit every backpack row between the header and the selected-item label.
+      // Width-only sizing lets the lower rows run outside short viewports.
+      const rows = Math.max(1, Math.ceil(items.length / 5));
+      const cell = Math.min((mw - 28) / 5, (mh - 118) / rows);
+      const gridX = x + (mw - cell * 5) / 2;
       if (!items.length) this.text(x + 14, y + 70, 'You have nothing to sell.', 22);
       items.forEach((item, i) => {
-        const cx = x + 14 + i % 5 * cell, cy = y + 50 + Math.floor(i / 5) * cell;
+        const cx = gridX + i % 5 * cell, cy = y + 50 + Math.floor(i / 5) * cell;
         this.add.rectangle(cx, cy, cell - 4, cell - 4, 0x382d3d).setOrigin(0)
           .setStrokeStyle(i === this.sellSelected ? 2 : 1, i === this.sellSelected ? 0xf0c477 : 0x66566d)
           .setInteractive({ useHandCursor: true }).on('pointerup', () => {
@@ -233,10 +240,10 @@ export class StoreScene extends Phaser.Scene {
       const selected = items[this.sellSelected];
       if (selected) {
         const cursedMark = selected.cursed && (selected.identified || (selected as any).curseScanned) ? ' (cursed)' : '';
-        this.text(x + 14, y + mh - 100, `${selected.displayName}${cursedMark} · ${sellPrice(selected)}g each`, 20, mw - 28);
+        this.text(x + 14, y + mh - 60, `${selected.displayName}${cursedMark} · ${sellPrice(selected)}g each`, 20, mw - 28)
+          .setCrop(0, 0, mw - 28, 48);
       }
-      // Small X in the corner, not a full-width Back bar: in landscape the
-      // bottom bar covered sellable items. Esc still goes back.
+      // Keep the close control outside the grid. Esc still goes back.
       this.button(x + mw - 12 - 30, y + 10, 30, buttonLabel('X'), () => this.back(), true, 28, 18);
       return;
     }

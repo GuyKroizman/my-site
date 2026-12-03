@@ -2,6 +2,10 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('store-detail');
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { loadLogic } from './lib/rogue0-logic-loader.mjs';
+import * as layout from '../src/games/rogue0/store/storeLayout.ts';
+import * as gestures from '../src/games/rogue0/store/storePanGesture.ts';
+import { sellableItems } from '../src/games/rogue0/store/shopModel.ts';
 
 // StoreScene is a Phaser scene, so guard the rendered text the same way the
 // button-hints suite does: read the real source, not a copy of the label.
@@ -24,4 +28,76 @@ assert.match(detailBlock, /'Sell all \[A\]'[^\n]*this\.trade\(item\.count\)/,
 assert.match(source, /`×\$\{slot\.item\.count\}`/, 'shelves keep their stack badge');
 assert.match(source, /String\(item\.count\), 16\)\.setOrigin\(1\)/, 'sell grid keeps its stack count');
 
-console.log('Store detail: item-detail modals state the stack count in both buy and sell states');
+// Execute the real scene rendering/navigation with a recording Phaser boundary.
+// Unlike source checks, this catches rows that exist but are offscreen or covered
+// by the footer, and a stale camera viewport after an orientation change.
+const { StoreScene } = loadLogic('src/games/rogue0/store/StoreScene.ts', {
+  Phaser: { Scene: class {} }, ...layout, ...gestures, sellableItems,
+  sellPrice: () => 5, buttonLabel: label => label, isTouchFirstDevice: () => true,
+});
+const items = Array.from({ length: 20 }, (_, i) => ({
+  type: 'item', count: 2, displayName: `Item ${i}`, spriteTextureKey: 'item',
+}));
+const context = { storeOpen: true, player: { backpack: items, gold: 0 },
+  shop: { stock: Array.from({ length: 15 }, () => ({})) } };
+const scene = new StoreScene(context);
+let drawn = [];
+function object(kind, x, y, width, height, value) {
+  const result = { kind, x, y, width, height, value, handlers: {},
+    setOrigin() { return this; }, setStrokeStyle() { return this; },
+    setInteractive() { return this; }, setScale() { return this; },
+    setColor() { return this; }, setCrop() { return this; },
+    setX(x) { this.x = x; return this; }, add() { return this; },
+    on(name, action) { this.handlers[name] = action; return this; },
+  };
+  drawn.push(result);
+  return result;
+}
+scene.add = {
+  rectangle: (x, y, w, h, color) => object('rect', x, y, w, h, color),
+  image: (x, y) => object('image', x, y),
+  container: (x, y) => object('container', x, y),
+};
+scene.text = (x, y, value) => object('text', x, y, 0, 0, value);
+scene.icon = (_item, x, y, size) => object('icon', x, y, size, size);
+scene.children = { removeAll() { drawn = []; } };
+scene.cameras = { main: {
+  width: 1280, height: 800,
+  setViewport(x, y, width, height) { Object.assign(this, { x, y, width, height }); },
+} };
+scene.mode = 'sell';
+// Portrait, landscape, tall screens and repeated rotation in the same scene.
+for (const [width, height] of [[360, 640], [640, 360], [390, 844], [844, 390],
+  [320, 568], [568, 320], [1080, 1920], [1920, 1080], [360, 640]]) {
+  scene.scale = { width, height };
+  scene.renderStore();
+  assert.equal(scene.cameras.main.width, width, 'camera follows viewport width');
+  assert.equal(scene.cameras.main.height, height, 'camera follows viewport height');
+  const cells = drawn.filter(o => o.kind === 'rect' && o.value === 0x382d3d);
+  assert.equal(cells.length, 20, 'all four backpack rows are rendered');
+  const footer = drawn.find(o => o.kind === 'text' && o.value.includes('g each'));
+  for (const cell of cells) {
+    assert.ok(cell.x >= 0 && cell.x + cell.width <= width, 'cell fits horizontally');
+    assert.ok(cell.y >= 0 && cell.y + cell.height <= height, 'cell fits vertically');
+    assert.ok(cell.y + cell.height < footer.y, 'footer never covers a sell target');
+    assert.ok(cell.width >= 40, 'normal phone sizes retain tappable cells');
+  }
+  cells[19].handlers.pointerup();
+  assert.equal(scene.mode, 'sell-detail', 'bottom row is tappable');
+  assert.equal(scene.detail, items[19], 'bottom-right tap opens the correct item');
+  scene.back();
+  assert.equal(scene.mode, 'sell');
+  assert.equal(scene.sellSelected, 19, 'returning from detail preserves selection');
+}
+scene.sellSelected = 0;
+for (let row = 0; row < 3; row++) scene.key({ key: 'ArrowDown', preventDefault() {} });
+assert.equal(scene.sellSelected, 15, 'keyboard can reach the fourth row');
+scene.key({ key: 'Enter', preventDefault() {} });
+assert.equal(scene.detail, items[15]);
+scene.back();
+context.player.backpack = [];
+scene.renderStore();
+assert.equal(scene.sellSelected, 0);
+assert.ok(drawn.some(o => o.value === 'You have nothing to sell.'));
+
+console.log('Store detail: stack counts, full sell-grid bounds, camera resizing, bottom-row taps and keyboard navigation passed');
