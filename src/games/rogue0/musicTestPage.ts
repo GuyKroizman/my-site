@@ -81,7 +81,7 @@ function isWhite(midi: number): boolean {
 const MASTER_GAIN = 1.0;
 
 // Fixed note gain (no user gain control). Notes sound while a key is held.
-const KEY_GAIN = 0.5;
+const KEY_GAIN = 0.75;
 const held = new Set<number>(); // midi keys currently down
 const activeNotes = new Map<number, NoteHandle>(); // midi -> per-note stop handle
 
