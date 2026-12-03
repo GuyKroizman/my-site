@@ -6,7 +6,7 @@
 // Note length = how long the key is held. On press we remember the start time;
 // on release we trigger the note with `duration` equal to the hold length.
 
-import { loadInstruments, playNote, ensureInstrumentLoaded, stopAllInstruments, type MusicInstrument } from './musicInstruments.ts';
+import { loadInstruments, playNote, ensureInstrumentLoaded, stopAllInstruments, startNote, type MusicInstrument, type NoteHandle } from './musicInstruments.ts';
 import { musicProvider, resetMusicComposer, setMusicState, type MusicNoteEvent } from './musicComposer.ts';
 import type { MusicCue } from './musicState.ts';
 import { WRAITH_PIXELS, WRAITH_PALETTE } from './monsters/wraithTexture.ts';
@@ -80,12 +80,10 @@ function isWhite(midi: number): boolean {
 // and `musicComposer` note gains are ~0.2-0.4, so 0.3 master was inaudibly quiet.
 const MASTER_GAIN = 1.0;
 
-// Note length tied to key hold; fixed note gain (no user gain control).
+// Fixed note gain (no user gain control). Notes sound while a key is held.
 const KEY_GAIN = 0.5;
-
-// Note length tied to key hold.
-const MIN_DURATION = 0.02;
-const holds = new Map<number, number>(); // midi -> press timestamp (ms)
+const held = new Set<number>(); // midi keys currently down
+const activeNotes = new Map<number, NoteHandle>(); // midi -> per-note stop handle
 
 let ctx: AudioContext | undefined;
 let master: GainNode | undefined;
@@ -110,23 +108,21 @@ async function ensureSamplesLoaded(): Promise<void> {
   }
 }
 
-function playOrgan(midi: number, duration: number, gain: number): void {
-  if (!ctx || !master) return;
+function organNoteOn(midi: number, gain: number): NoteHandle {
+  if (!ctx || !master) return { stop: () => undefined };
   const audio = ctx;
   const out = master;
   const freq = 440 * Math.pow(2, (midi - 69) / 12);
   const now = audio.currentTime + 0.02;
   const attack = 0.01;
   const release = 0.08;
-  const stopTime = now + Math.max(MIN_DURATION, duration);
 
   const noteGain = audio.createGain();
   noteGain.gain.setValueAtTime(0, now);
   noteGain.gain.linearRampToValueAtTime(gain, now + attack);
-  noteGain.gain.setValueAtTime(gain, Math.max(now + attack, stopTime - release));
-  noteGain.gain.linearRampToValueAtTime(0, stopTime + release);
   noteGain.connect(out);
 
+  const oscs: OscillatorNode[] = [];
   for (const { ratio, level } of ORGAN_PARTIALS) {
     const osc = audio.createOscillator();
     osc.type = 'sine';
@@ -136,10 +132,23 @@ function playOrgan(midi: number, duration: number, gain: number): void {
     osc.connect(partialGain);
     partialGain.connect(noteGain);
     osc.start(now);
-    osc.stop(stopTime + release + 0.02);
-    activeOscillators.add(osc);
-    osc.onended = () => activeOscillators.delete(osc);
+    oscs.push(osc);
   }
+
+  let stopped = false;
+  return {
+    stop: (at?: number) => {
+      if (stopped) return;
+      stopped = true;
+      const t = at ?? audio.currentTime;
+      try {
+        noteGain.gain.cancelScheduledValues(t);
+        noteGain.gain.setValueAtTime(noteGain.gain.value, t);
+        noteGain.gain.linearRampToValueAtTime(0, t + release);
+        for (const osc of oscs) osc.stop(t + release + 0.02);
+      } catch { /* already stopped */ }
+    },
+  };
 }
 
 function mustGet<T extends HTMLElement>(id: string): T {
@@ -156,24 +165,35 @@ function noteName(midi: number): string {
   return NOTE_NAMES[midi - MIDI_MIN] ?? String(midi);
 }
 
-async function play(midi: number, duration: number): Promise<void> {
+async function noteOn(midi: number): Promise<void> {
   const instrument = mustGet<HTMLSelectElement>('instrument').value;
-  const length = Math.max(MIN_DURATION, duration);
-  const gain = KEY_GAIN;
-
+  held.add(midi);
   await ensureAudio();
   try {
+    let handle: NoteHandle | undefined;
     if (instrument === ORGAN) {
-      playOrgan(midi, length, gain);
-      setStatus(`Organ: ${noteName(midi)}, ${length.toFixed(2)}s, gain ${gain}`);
+      handle = organNoteOn(midi, KEY_GAIN);
+      setStatus(`Organ: ${noteName(midi)}, holding…`);
     } else {
       setStatus('Loading instrument…');
       await ensureSamplesLoaded();
-      playNote(instrument as MusicInstrument, midi, (ctx as AudioContext).currentTime + 0.03, { duration: length, gain });
-      setStatus(`Played ${instrument}: ${noteName(midi)}, ${length.toFixed(2)}s, gain ${gain}`);
+      handle = await startNote(instrument as MusicInstrument, midi, (ctx as AudioContext).currentTime + 0.01, { gain: KEY_GAIN, loop: true });
+      setStatus(`Holding ${instrument}: ${noteName(midi)}…`);
     }
+    if (!handle) return;
+    if (!held.has(midi)) { handle.stop(); return; } // released before load finished
+    activeNotes.set(midi, handle);
   } catch (error) {
     setStatus(`ERROR: ${(error as Error)?.message ?? String(error)}`);
+  }
+}
+
+function noteOff(midi: number): void {
+  held.delete(midi);
+  const handle = activeNotes.get(midi);
+  if (handle) {
+    activeNotes.delete(midi);
+    handle.stop((ctx?.currentTime ?? 0) + 0.01);
   }
 }
 
@@ -213,19 +233,17 @@ function buildKeyboard(): void {
 
     key.addEventListener('mousedown', (event) => {
       event.preventDefault();
-      holds.set(midi, performance.now());
+      if (held.has(midi)) return; // already down
       selectedNote = midi;
       syncSelected();
       key.classList.add('active');
+      void noteOn(midi);
     });
 
     const release = () => {
-      const start = holds.get(midi);
-      if (start === undefined) return; // not held
-      holds.delete(midi);
+      if (!held.has(midi)) return; // not held
       key.classList.remove('active');
-      const heldSeconds = (performance.now() - start) / 1000;
-      void play(midi, heldSeconds);
+      noteOff(midi);
     };
     key.addEventListener('mouseup', release);
     key.addEventListener('mouseleave', release);
@@ -438,7 +456,6 @@ async function playMonster(): Promise<void> {
 
 let monsterRaf = 0;
 let monsterTimeout = 0;
-const activeOscillators = new Set<OscillatorNode>();
 
 function noteNameMidi(midi: number): string {
   return noteName(midi);
@@ -518,11 +535,11 @@ function stopMonster(): void {
   samplesLoaded = false; // re-preload core instruments on next Play
   if (monsterTimeout) window.clearTimeout(monsterTimeout);
   monsterTimeout = 0;
-  // Silence any in-flight synthesized organ notes (not soundfont players).
-  for (const osc of activeOscillators) {
-    try { osc.stop(0); } catch { /* already stopped */ }
-  }
-  activeOscillators.clear();
+  // Silence any held piano notes (samples + synthesized organ).
+  for (const [, handle] of activeNotes) { try { handle.stop(0); } catch { /* noop */ } }
+  activeNotes.clear();
+  held.clear();
+  document.querySelectorAll('.key.active').forEach((k) => k.classList.remove('active'));
   stopMonsterPointer();
   setStatus('Stopped.');
 }

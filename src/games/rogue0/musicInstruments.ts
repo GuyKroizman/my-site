@@ -34,6 +34,7 @@ type Player = {
       sustain?: number;
       release?: number;
       adsr?: [number, number, number, number];
+      loop?: boolean;
     }
   ): Player;
   stop(when?: number): unknown[];
@@ -181,6 +182,42 @@ export async function ensureInstrumentLoaded(instrument: MusicInstrument): Promi
   }
   players ??= {};
   players[instrument] = decoded;
+}
+
+export type NoteHandle = { stop(when?: number): void };
+
+/**
+ * Start a sustained note (no scheduled `duration`; `loop` keeps it sounding).
+ * Returns a per-note handle; `stop(when)` releases just this note. soundfont-
+ * player `Player.play` returns a per-note `node` with `stop` at runtime even
+ * though it is typed as `Player`.
+ */
+export async function startNote(
+  instrument: MusicInstrument,
+  note: string | number,
+  when: number,
+  options: { gain?: number; attack?: number; release?: number; loop?: boolean; duration?: number } = {}
+): Promise<NoteHandle | undefined> {
+  if (!ctx || !destination) throw new Error('Instruments are not loaded.');
+  await ensureInstrumentLoaded(instrument);
+  const player = players?.[instrument];
+  if (!player) return undefined;
+  const started = player.play(note, when, {
+    gain: options.gain,
+    attack: options.attack,
+    release: options.release,
+    duration: options.duration,
+    loop: options.loop ?? true,
+  }) as unknown as { stop(when?: number): void } | undefined;
+  if (!started) return undefined;
+  let stopped = false;
+  return {
+    stop: (at?: number) => {
+      if (stopped) return;
+      stopped = true;
+      try { started.stop(at ?? ctx?.currentTime ?? 0); } catch { /* already stopped */ }
+    },
+  };
 }
 
 /** Play one note, fetching a non-core instrument on first use. */
