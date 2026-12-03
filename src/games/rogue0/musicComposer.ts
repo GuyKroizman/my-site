@@ -133,7 +133,7 @@ function stepDuration(): number {
 export function setMusicState(state: MusicState): void {
   intensity = state.intensity;
   const boss = state.intensity === 'boss';
-  // Uniform 0.75 layer gain for strings, monster motifs, boss horn, and timpani.
+  // 0.75 for strings and timpani; monster motifs (and boss horn) at 1.
   // (`cue.level` still selects whether a monster layer is active; it no longer scales its gain.)
   target.strings = boss ? 0 : 0.75;
 
@@ -143,9 +143,9 @@ export function setMusicState(state: MusicState): void {
   }
   for (const cue of state.cues) {
     const layer = CUE_LAYER[cue.cue];
-    if (layer) target[layer] = Math.max(target[layer], 0.75);
+    if (layer) target[layer] = Math.max(target[layer], 1);
   }
-  target.horn = boss ? 0.75 : 0;
+  target.horn = boss ? 1 : 0;
   target.timpani = boss ? 0.75 : state.intensity === 'combat' ? 0.75 : 0;
 }
 
