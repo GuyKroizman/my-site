@@ -9,6 +9,7 @@ import { actionCost } from '../src/games/rogue0/timing.ts';
 import { TurnManager } from '../src/games/rogue0/turnManager.ts';
 import { encodeGraph, decodeGraph } from '../src/games/rogue0/saveCodec.ts';
 import * as fov from '../src/games/rogue0/fov.ts';
+import { resolveEntityVisibility } from '../src/games/rogue0/actorVisibility.ts';
 
 const load = (name, bindings = {}) => loadLogic(`src/games/rogue0/${name}.ts`, bindings);
 const sfx = { step() {}, death() {} };
@@ -83,6 +84,127 @@ function fixture(enemyX = 5, enemyY = 5, width = 14, height = 12) {
   assert.equal(f.enemy.healthPoints, 10);
   assert.equal(f.enemy.nextActionTime, 0, 'push does not spend victim actions');
   assert.equal(f.enemy.sleeping, false);
+}
+
+// Keep the actual Maw's 3x3 flying body visible along the slide, not at its
+// already-reserved destination. Deferred tweens catch bugs hidden by the
+// usual headless fixture's immediate onComplete callback.
+for (const blocked of [false, true]) {
+  const f = fixture(5, 5, 24);
+  const Boss = load('monsters/boss', { Monster, PotionOfHealing: Loot,
+    BOSS_TEXTURE: 'boss', generateBossTexture() {},
+  }).default;
+  const boss = new Boss(f.context);
+  Object.assign(boss, { x: 5, y: 5 });
+  f.context.entities = [f.hero, boss];
+  const sprite = boss.sprite = {
+    x: 80, y: 80,
+    setPosition(x, y) { Object.assign(this, { x, y }); return this; },
+  };
+  const tweens = [];
+  f.context.scene.tweens.add = config => { tweens.push(config); };
+  if (blocked) f.level[5][10] = 1;
+  const hp = boss.healthPoints;
+  f.wand.applySpecialImpact(f.hero, boss);
+  const endX = blocked ? 8 : 10;
+  assert.deepEqual([boss.x, boss.y], [endX, 5], 'reserve the full footprint destination');
+  assert.equal(boss.healthPoints, hp - (blocked ? 3 : 0));
+  assert.equal(tweens.length, 1, 'one continuous slide, including a wall-shortened push');
+  const tween = tweens[0];
+  assert.equal(tween.targets, sprite);
+  assert.deepEqual([tween.x, tween.y], [endX * 16, 80]);
+  assert.equal(tween.duration, (endX - 5) * 60);
+  assert.deepEqual([sprite.x, sprite.y], [80, 80], 'do not snap the sprite to the logical destination');
+  assert.equal(boss.moving, true, 'scheduler waits until the slide completes');
+
+  // Only the near edge of the Maw is in view. Its final footprint is out of
+  // sight; rendering must not hide the entire animation at impact time.
+  const view = { visibleTiles: new Set(['4,5', '5,5']), isSeen: () => true,
+    isGrassConcealed: () => false, foreground: new Set([boss]) };
+  assert.equal(resolveEntityVisibility(boss, view).rendered, true,
+    'Maw stays visible at the start of knockback even when its destination is unseen');
+  const destinationView = { ...view, visibleTiles: new Set([`${endX},5`]) };
+  assert.equal(resolveEntityVisibility(boss, destinationView).rendered, false,
+    'a visible destination must not reveal a sprite still outside sight');
+  assert.equal(resolveEntityVisibility(boss, { ...view,
+    isGrassConcealed: (x) => x <= 6 }).rendered, false,
+  'concealment is checked at the animated footprint, not the destination');
+  sprite.x = 6 * 16;
+  assert.equal(resolveEntityVisibility(boss, view).rendered, true,
+    'the trailing footprint edge remains visible during knockback');
+  sprite.x = 7 * 16;
+  assert.equal(resolveEntityVisibility(boss, view).rendered, false,
+    'hide only after the animated body leaves sight');
+  sprite.setPosition(tween.x, tween.y);
+  tween.onComplete();
+  assert.equal(boss.moving, false);
+  assert.equal(resolveEntityVisibility(boss, view).rendered, false);
+  assert.equal(resolveEntityVisibility(boss, destinationView).rendered, true);
+  sprite.x = 80;
+  assert.equal(resolveEntityVisibility(boss, view).rendered, false,
+    'stationary actors use logical positions even if a sprite is stale');
+}
+
+// The visibility fix is shared, not boss-specific. Exercise real grounded,
+// flying and tall/disguised monsters in every blast direction, plus the
+// cardinal one-tile knockback used by geysers and equipment push glyphs.
+const pushMonsters = [
+  load('monsters/goblin', { Monster, generateGoblinArrowTexture() {} }).default,
+  load('monsters/swarmOfFlies', { Monster, FLY_SWARM_TEXTURE: 'flies',
+    generateFlySwarmTexture() {} }).default,
+  load('monsters/mimic', { Monster, CHEST_TEXTURE: 'chest', MIMIC_TEXTURE: 'mimic' }).default,
+];
+const directions = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+for (const Creature of pushMonsters) {
+  for (const [dx, dy] of directions) {
+    for (const mode of ['blast', 'wall', 'knockback']) {
+      if (mode === 'knockback' && dx && dy) continue;
+      const f = fixture(10, 10, 24, 24);
+      const actor = new Creature(f.context);
+      Object.assign(actor, { x: 10, y: 10 });
+      f.context.entities = [f.hero, actor];
+      const sprite = actor.sprite = {
+        x: 160, y: 160,
+        setPosition(x, y) { Object.assign(this, { x, y }); return this; },
+        setTexture() { return this; },
+      };
+      const tweens = [];
+      f.context.scene.tweens.add = config => { tweens.push(config); };
+      if (mode === 'wall') f.level[10 + dy * 4][10 + dx * 4] = 1;
+      if (actor.isFlying) {
+        f.tiles.setFeature(10 + dx, 10 + dy, 'chasm');
+        f.tiles.setFeature(10 + dx * 2, 10 + dy * 2, 'chasm');
+      }
+      const view = { visibleTiles: new Set(['10,10']), isSeen: () => true,
+        isGrassConcealed: () => false, foreground: new Set([actor]) };
+      f.context.visibleTiles = view.visibleTiles;
+      const label = `${actor.name} ${mode} (${dx},${dy})`;
+      if (mode === 'knockback') assert.equal(dungeon.knockback(f.context, actor, dx, dy), true, label);
+      else dungeon.blastPush(f.context, actor, dx, dy, 5);
+      const distance = mode === 'knockback' ? 1 : mode === 'wall' ? 3 : 5;
+      assert.deepEqual([actor.x, actor.y], [10 + dx * distance, 10 + dy * distance], label);
+      assert.equal(tweens.length, 1, `${label}: one movement tween`);
+      const tween = tweens[0];
+      assert.equal(tween.targets, sprite, label);
+      assert.deepEqual([tween.x, tween.y], [actor.x * 16, actor.y * 16], label);
+      assert.deepEqual([sprite.x, sprite.y], [160, 160], `${label}: no initial snap`);
+      assert.equal(actor.moving, true, label);
+      assert.equal(resolveEntityVisibility(actor, view).rendered, true, `${label}: visible at start`);
+      const destinationView = { ...view, visibleTiles: new Set([`${actor.x},${actor.y}`]) };
+      assert.equal(resolveEntityVisibility(actor, destinationView).rendered, false,
+        `${label}: do not reveal the unseen starting sprite from its destination`);
+      assert.equal(resolveEntityVisibility(actor, { ...view, isGrassConcealed: () => true }).rendered,
+        actor.visibleAboveGrass, `${label}: preserve ordinary concealment and the mimic exception`);
+      sprite.setPosition(160 + dx * 4, 160 + dy * 4);
+      assert.equal(resolveEntityVisibility(actor, view).rendered, true, `${label}: still leaving the visible tile`);
+      sprite.setPosition(160 + dx * 12, 160 + dy * 12);
+      assert.equal(resolveEntityVisibility(actor, view).rendered, false, `${label}: now outside sight`);
+      sprite.setPosition(tween.x, tween.y);
+      tween.onComplete();
+      assert.equal(actor.moving, false, label);
+      assert.equal(resolveEntityVisibility(actor, destinationView).rendered, true, `${label}: arrival`);
+    }
+  }
 }
 
 // Upgrades, recharging and save graphs retain the utility wand's prototype.

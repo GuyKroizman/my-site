@@ -55,6 +55,8 @@ export function actorIsVisible(
 
 export type RenderedEntity = Positioned & {
   type: string;
+  moving?: boolean;
+  sprite?: { x: number; y: number };
   // Tall objects: chests and mimics. Getter on Entity, so restored saves keep it.
   visibleAboveGrass?: boolean;
 };
@@ -87,8 +89,18 @@ export function resolveEntityVisibility(
   }
   const concealed: ConcealmentTest = (x, y) =>
     entityIsGrassConcealed(entity, x, y, options.isGrassConcealed);
+  // Movement reserves logical x/y before its tween starts. In particular a
+  // blast can reserve a tile well outside sight while the entire creature is
+  // still on screen. Follow the animated tile anchor for rendering only, so
+  // the body slides out of (or into) view instead of disappearing/popping in
+  // at impact. Combat, targeting and occupancy still use logical coordinates.
+  // Sprite anchors use 16px tiles, including the centre-anchored 3x3 Maw.
+  const body = entity.moving && entity.sprite
+    ? { x: Math.round(entity.sprite.x / 16), y: Math.round(entity.sprite.y / 16),
+      footprint: actorFootprint(entity) }
+    : entity;
   const visible = entity.type === 'enemy'
-    ? actorIsVisible(entity, options.visibleTiles, concealed)
+    ? actorIsVisible(body, options.visibleTiles, concealed)
     : options.visibleTiles.has(`${entity.x},${entity.y}`) && !concealed(entity.x, entity.y);
   const revealed = entity.type === 'enemy'
     ? visible
