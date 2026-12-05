@@ -112,14 +112,16 @@ for (const floor of bossFloors) {
       assert.equal(gap, 10, 'the west pillars stand 10 tiles apart');
     }
     if (layout.id === 'factory') {
-      assert.equal(pillarCount(walls), 4, 'the factory stands four pillars');
-      for (const [px, py] of [[1, 2], [13, 2], [1, 12], [13, 12]]) {
+      assert.equal(pillarCount(walls), 2, 'the factory stands two pillars');
+      for (const [px, py] of [[1, 12], [13, 12]]) {
         assert.equal(at(px, py), 1, `factory pillar at ${px},${py}`);
         assert.equal(at(px + 1, py + 1), 1, 'pillars are 2x2');
       }
+      assert.equal(at(1, 2), 0, 'the north-west pillar is gone');
+      assert.equal(at(13, 2), 0, 'the north-east pillar is gone');
       let gap = 0;
-      for (let x = 3; x < 13; x++) if (at(x, 2) === 0) gap++;
-      assert.equal(gap, 10, 'the factory keeps floor 5’s ten-tile central span');
+      for (let x = 3; x < 13; x++) if (at(x, 12) === 0) gap++;
+      assert.equal(gap, 10, 'the south pillars keep floor 5’s ten-tile central span');
       for (let y = 0; y < arena.h; y++) {
         assert.equal(at(8, y), 0, 'the centre aisle stays clear for the conveyor');
       }

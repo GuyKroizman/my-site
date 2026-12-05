@@ -78,7 +78,7 @@ has been playtested. Checked boxes mean the described implementation exists.
   sanctum, cruciform vault, throne hall), centred in the old footprint: the
   hero enters at the south edge and the stairs sit at the farthest open eastern
   tile. Floor 5's 16x16 rotunda keeps four 2x2 pillars 10 walkable tiles apart;
-  floor 10's 16x16 Wand Factory keeps the same span with offset pillars. Boss
+  floor 10's 16x16 Wand Factory keeps only its two south pillars. Boss
   floors hold no random floor loot, chasm, summon trap or Skeletal Remains pile;
   they keep two treasure chests, one ration and the hidden room's gold.
   `bossEncounters.ts` gives each floor its own identity and win condition:

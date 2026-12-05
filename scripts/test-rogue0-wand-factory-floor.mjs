@@ -37,15 +37,19 @@ assert.deepEqual(bossArenaRoom(80, 50, 10),
 const room = bossArenaRoom(80, 50, 10);
 const walls = bossArenaWallTiles(room, 10);
 const wallTiles = new Set(walls.map(w => `${w.x},${w.y}`));
-for (const [lx, ly] of [[1, 2], [2, 3], [13, 2], [14, 3], [1, 12], [2, 13], [13, 12], [14, 13]]) {
+for (const [lx, ly] of [[1, 12], [2, 13], [13, 12], [14, 13]]) {
   assert.equal(wallTiles.has(`${room.x + lx},${room.y + ly}`), true,
     `factory pillar occupies local ${lx},${ly}`);
 }
+for (const [lx, ly] of [[1, 2], [2, 3], [13, 2], [14, 3]]) {
+  assert.equal(wallTiles.has(`${room.x + lx},${room.y + ly}`), false,
+    `the factory's north side is open at local ${lx},${ly}`);
+}
 let span = 0;
 for (let x = 3; x < 13; x++) {
-  if (!wallTiles.has(`${room.x + x},${room.y + 2}`)) span++;
+  if (!wallTiles.has(`${room.x + x},${room.y + 12}`)) span++;
 }
-assert.equal(span, 10, 'the hall keeps the rotunda’s ten-tile central span');
+assert.equal(span, 10, 'the south pillars keep the rotunda’s ten-tile central span');
 
 const generated = generateMap(10);
 assert.equal(generated.rooms.length, 1, 'the factory is one hall, not a room network');

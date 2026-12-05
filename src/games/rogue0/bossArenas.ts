@@ -59,18 +59,15 @@ export const COLONNADE: BossArenaLayout = {
   ])
 };
 
-// Floor 10 — the Wand Factory. Same 16x16 footprint and ten-tile central
-// span as floor 5, but the pillars sit one row lower on the north side and one
-// row higher on the south side, so the hall reads as a different room and has
-// room for the two machines along the side walls.
+// Floor 10 — the Wand Factory. Same 16x16 footprint as floor 5, with two
+// pillars on the south side instead of four: the north side is left open so
+// the hall reads as a different room and has room for the machines.
 export const WAND_FACTORY_LAYOUT: BossArenaLayout = {
   id: 'factory',
   name: 'Wand Factory',
   width: 16,
   height: 16,
   solid: pillarBlocks([
-    [1, 2],
-    [13, 2],
     [1, 12],
     [13, 12]
   ])

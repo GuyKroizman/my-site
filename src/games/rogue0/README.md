@@ -753,8 +753,8 @@ The Writhing Maw is intended as the floor-5 boss; it remains a placeholder on
 A boss floor is not a room network: map generation carves a single arena hall
 behind solid rock. Each floor builds its own hall (`bossArenas.ts`): a 16x16
 **pillared rotunda** on floor 5 (four 2x2 pillars exactly 10 tiles apart), a
-16x16 **Wand Factory** on floor 10 (four 2x2 pillars, same ten-tile central
-span), an 18x18 **octagonal sanctum** on floor 15, a 20x20 **cruciform vault**
+16x16 **Wand Factory** on floor 10 (two 2x2 pillars on the south side, ten
+tiles apart), an 18x18 **octagonal sanctum** on floor 15, a 20x20 **cruciform vault**
 on floor 20 and a 20x20 **throne hall** ringed by eight piers on floor 25. The
 hero always arrives at the south edge and the sealed stairs sit in the farthest
 eastern corner; every hall keeps its middle, entrance and exit clear. All boss
