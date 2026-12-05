@@ -8,7 +8,7 @@ import { buyPrice } from '../src/games/rogue0/store/shopPricing.ts';
 import { createInventoryActions } from '../src/games/rogue0/inventory.ts';
 import { STORE_SLOTS } from '../src/games/rogue0/store/storeLayout.ts';
 
-const { Entity, removeEntity } = load('src/games/rogue0/entity.ts');
+const { Entity, identify, removeEntity } = load('src/games/rogue0/entity.ts');
 const GLYPH_STONE_TEXTURES = { blink: 'glyph-stone-blink', detectCurse: 'glyph-stone-detect-curse', infuse: 'glyph-stone-infuse' };
 const GlyphStone = load('src/games/rogue0/items/glyphStone.ts', { Entity }).default;
 const StoneOfInfusion = load('src/games/rogue0/items/stoneOfInfusion.ts', {
@@ -136,4 +136,22 @@ assert.equal(shop.stock[4].sold, true, 'floor 6 purchase survives other store vi
 assert.ok(floor21.stock.every(slot => slot.sold), 'sold-out stores stay sold out');
 context.floor = 7;
 assert.throws(() => ensureShopState(context, plan), /Invalid store floor/);
+
+// Shelf stock follows shared identification knowledge instead of being
+// force-identified: a ring kind learned in the dungeon is known in the store,
+// while an unknown kind stays unknown until the hero identifies it.
+{
+  const Ring = load('src/games/rogue0/items/ring.ts', { Entity, identify }).default;
+  const RingOfHaste = load('src/games/rogue0/items/RingOfHaste.ts', { Ring }).default;
+  const RingOfMight = load('src/games/rogue0/items/RingOfMight.ts', { Ring }).default;
+  const ringContext = { floor: 6, messages: [], entities: [] };
+  identify(new RingOfHaste(ringContext));
+  const ringPlan = Array.from({ length: STORE_SLOTS }, () => ({ kind: 'ring-haste', tier: 1, level: 0, count: 1 }));
+  ringPlan[0] = { kind: 'ring-might', tier: 1, level: 0, count: 1 };
+  const ringShop = createShopState(ringPlan, spec => spec.kind === 'ring-might'
+    ? new RingOfMight(ringContext) : new RingOfHaste(ringContext));
+  assert.equal(ringShop.stock[0].item.identified, false, 'unknown ring stays unidentified on the shelf');
+  assert.equal(ringShop.stock[1].item.identified, true, 'identified ring kind is known on the shelf');
+  assert.equal(new RingOfMight(ringContext).identified, false, 'stocking never teaches the hero a ring type');
+}
 console.log('Store glyph: real stock, purchase/use, stacking and independent persistent stores on 6/11/16/21 passed');

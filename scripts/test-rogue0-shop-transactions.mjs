@@ -45,14 +45,19 @@ function fixture() {
 const frozen = owner => JSON.stringify([owner.healthPoints, owner.hunger, owner.effects,
   owner.nextActionTime, owner.context.simulationTime, owner.context.knowledge]);
 
-// Each stock item is local, distinct, identified without teaching global types.
+// Each stock item is local, distinct, and keeps its own identification state
+// without teaching global types.
 {
   const { owner, shop } = fixture();
   assert.equal(shop.stock.length, 15);
   assert.equal(new Set(shop.stock.map(slot => slot.item)).size, 15);
   assert.deepEqual(owner.context.entities, [owner]);
   assert.deepEqual(owner.context.knowledge, { known: ['existing'] });
-  assert.ok(shop.stock.every(slot => slot.item.identified && !slot.item.cursed));
+  assert.ok(shop.stock.every(slot => !slot.item.identified && !slot.item.cursed));
+  // Shelving never strips identification the constructor already granted
+  // (rations, boots and glyph stones are recognizable on sight).
+  const known = createShopState(planShopStock(6, () => 0), () => new Item({ identified: true }));
+  assert.ok(known.stock.every(slot => slot.item.identified));
   assert.throws(() => createShopState([], () => new Item()));
   const shared = new Item();
   assert.throws(() => createShopState(planShopStock(), () => shared), /distinct/);

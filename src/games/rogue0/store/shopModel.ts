@@ -24,7 +24,8 @@ const tradable = (item: Entity) => item.type === 'item' && !item.isContainer &&
 
 // Construction is a runtime boundary: makeItem must return a fresh, unplaced
 // item with its context attached (never push shelf items into world entities).
-// Local identification deliberately does not teach the player all stock types.
+// Stock keeps the item's own identification state: shared potion/scroll/wand/ring
+// knowledge still applies, but stocking a shelf never identifies a new kind.
 export function createShopState(plan: readonly StockSlot[], makeItem: (slot: StockSlot) => Entity,
   floor: number = SHOP_FLOOR): ShopState {
   if (!isShopFloor(floor)) throw new RangeError('Invalid store floor');
@@ -38,7 +39,6 @@ export function createShopState(plan: readonly StockSlot[], makeItem: (slot: Sto
     }
     seen.add(item);
     item.count = spec.count;
-    item.identified = true;
     item.cursed = false;
     item.curseId = '';
     return { item, price: buyPrice(item), sold: false };

@@ -252,6 +252,8 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
       return item;
     }, floor),
   ]));
+  // Simulate a pre-knowledge store save: shelf items were force-identified.
+  shops.get(11).stock[11].item.identified = true;
   const bought = shops.get(6).stock[0].item;
   shops.get(6).stock[0].item = undefined;
   shops.get(6).stock[0].sold = true;
@@ -272,6 +274,7 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     assert.equal(shop.stock.length, 15);
     assert.ok(shop.stock[11].item instanceof TieredWeapon);
     assert.equal(shop.stock[11].item.context, storeContext, 'inactive stock is rehydrated too');
+    assert.equal(shop.stock[11].item.identified, false, 'legacy shelf identification is reopened');
     assert.equal(shop.stock[11].item.tier, Math.floor(floor / 5) + 1);
     assert.equal(shop.stock[11].price, shops.get(floor).stock[11].price);
   }

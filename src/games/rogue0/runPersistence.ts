@@ -281,6 +281,21 @@ export function restoreRunState(context: GameContext, run: RunState): void {
   context.shoeShopFloor = run.shoeShopFloor;
   context.shop = context.shops.get(run.floor);
   context.storeOpen = false;
+  // Store stock saved before identification was knowledge-aware was forced
+  // identified. Reopen it so an old save cannot reveal an unknown kind; shared
+  // knowledge still identifies what the hero has already learned. Rations,
+  // boots and glyph stones are recognizable on sight and keep their own state.
+  for (const shop of context.shops.values()) {
+    for (const slot of shop.stock) {
+      const item = slot.item;
+      if (!item) continue;
+      const knowledgeTracked = item.textureKey?.startsWith('potion-') ||
+        item.textureKey?.startsWith('scroll-') || item.textureKey?.startsWith('wand-') ||
+        item.equipSlot === 'ring' || item.equipSlot === 'weapon' ||
+        item.equipSlot === 'armor' || item.equipSlot === 'artifact';
+      if (knowledgeTracked) item.identified = false;
+    }
+  }
   const items = [...run.player.getAllItems(), ...[...run.floors.values()].flatMap(floor => floor.entities),
     ...(run.chasmFallen ? [...run.chasmFallen.values()].flat() : [])];
   rememberIdentifiedWandTypes(context, items);
