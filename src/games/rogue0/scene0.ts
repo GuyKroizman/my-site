@@ -129,6 +129,18 @@ import {
   generateWandFactoryTextures, createWandFactoryVisuals,
   updateWandFactoryVisuals, clearWandFactoryVisuals
 } from './wandFactoryVisuals';
+import {
+  generateFactoryGateTextures,
+  FACTORY_GATE_TEXTURE, FACTORY_GLYPH_TEXTURE, FACTORY_STATUE_TEXTURE,
+  FACTORY_GATE_MAX_HEIGHT
+} from './factoryGateVisuals';
+import {
+  gateDecaySteps, distillerReadyAt, countLiquidFlameFlasks, stairsAccidentTriggers,
+  LIQUID_FLAME_POTION_NAME, DISTILLER_REFILL_TURNS
+} from './factoryGate';
+import {
+  startDialogue, advanceDialogue, DWIJ_STORY_DIALOG, DWIJ_AWAKENING_DIALOG
+} from './dialogue';
 import { updateTargetTelegraphs, clearTargetTelegraphs, holdTargetTelegraph } from './targetTelegraphVisuals';
 import classes from "./classes";
 import type Monster from "./monsters/monster";
@@ -137,6 +149,7 @@ import { floorMonsterRoster, elementalKindsForFloor } from './monsterBalance';
 import {
   generateMap,
   bossArenaRoom,
+  factoryGeometry,
   findFarthestWalkable,
   randomWalkableTiles,
   floorRollsLevitationLoot,
@@ -145,7 +158,7 @@ import {
 } from "./mapgen";
 import type { ChasmRoom } from "./mapgen";
 import { computeFOV, resolveVision } from "./fov";
-import { applyEffect, createWoundedEffect, hasEffect, removeEffect } from "./effects";
+import { applyEffect, createBurningEffect, createWoundedEffect, hasEffect, removeEffect } from "./effects";
 import { setMusicDucked, sfx, updateMusic } from "./audio";
 import { selectMusicState, sameMusicState, type MusicState } from "./musicState.ts";
 import { generatePotionTextures, generateDoorThresholdTexture, generateUnknownItemTextures } from "./potionTextures";
@@ -323,6 +336,12 @@ export class Scene0 extends Phaser.Scene {
   private lastPinchDist = 0;
   private stairsHinted = false;
   private portalHinted = false;
+  private dialogBubble?: Phaser.GameObjects.Container;
+  private dialogBubbleGraphics?: Phaser.GameObjects.Graphics;
+  private dialogBubbleText?: Phaser.GameObjects.Text;
+  private dialogBubbleHint?: Phaser.GameObjects.Text;
+  private dialogBubbleBounds?: { x: number; y: number; w: number; h: number };
+  private lastDistillerDrip = 0;
   private panStartX = 0;
   private panStartY = 0;
   private panning = false;
@@ -374,6 +393,16 @@ export class Scene0 extends Phaser.Scene {
       clearFirePotionThrows(this);
       clearFireBurstFlames(this);
       clearGasVisuals(this);
+      this.dialogBubble?.destroy();
+      this.dialogBubble = undefined;
+      this.dialogBubbleGraphics = undefined;
+      this.dialogBubbleText = undefined;
+      this.dialogBubbleHint = undefined;
+      this.dialogBubbleBounds = undefined;
+      this.context.dialog = undefined;
+      this.context.onStatueBump = undefined;
+      this.context.onDialogAdvance = undefined;
+      this.context.onDialogSkip = undefined;
       this.context.onGrassBurn = undefined;
       this.context.onWandZap = undefined;
       this.context.onShockArc = undefined;
@@ -419,6 +448,7 @@ export class Scene0 extends Phaser.Scene {
     generateCultistBoltTexture(this);
     generateFirePotionThrowerTexture(this);
     generateWandFactoryTextures(this);
+    generateFactoryGateTextures(this);
     generatePotionTextures(this);
     generateRingTextures(this);
     generateGlyphStoneTextures(this);
@@ -578,6 +608,9 @@ export class Scene0 extends Phaser.Scene {
 
     // Mobile/tap descend hook.
     this.context.onPortalBump = (x, y) => this.tryStoreDoor(x, y);
+    this.context.onStatueBump = (x, y) => this.tryEngageDwij(x, y);
+    this.context.onDialogAdvance = () => this.advanceDwijDialog();
+    this.context.onDialogSkip = () => this.skipDwijDialog();
     this.context.onDescend = () => this.tryDescend();
     this.context.onAscend = () => this.tryAscend();
     this.context.onOpenTalentTree = () => this.openTalentTree();
@@ -589,8 +622,12 @@ export class Scene0 extends Phaser.Scene {
     this.context.onShockWater = (target, damage) => dungeon.conductShock(this.context, target, damage);
     this.context.onCreatePoisonGas = (x, y, source) => createPoisonGas(this.context, dungeon.getCurrentLevel(), x, y, source);
     this.context.onGasContact = actor => exposeToGas(this.context, actor);
-    this.context.nextTerrainEvent = () => nextGasEvent(this.context);
-    this.context.onTerrainEvent = () => tickGas(this.context);
+    this.context.nextTerrainEvent = () => Math.min(
+      nextGasEvent(this.context), this.nextFactoryEvent());
+    this.context.onTerrainEvent = () => {
+      tickGas(this.context);
+      this.tickFactory();
+    };
     // Re-center the camera on the player after a free pan.
     this.context.onResumeFollow = () => this.resumeFollow();
     this.context.onForgetFloorMemory = () => this.forgetFloorMemory();
@@ -623,6 +660,14 @@ export class Scene0 extends Phaser.Scene {
 
     // Pinch zoom + one-finger pan (mobile).
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
+      if (this.context.dialog) {
+        const bounds = this.dialogBubbleBounds;
+        if (bounds && p.worldX >= bounds.x && p.worldX <= bounds.x + bounds.w &&
+            p.worldY >= bounds.y && p.worldY <= bounds.y + bounds.h) {
+          this.advanceDwijDialog();
+        }
+        return;
+      }
       if (isModalOpen(this.context)) return;
       this.activePointers.set(p.id, p);
       if (this.activePointers.size === 1) {
@@ -770,7 +815,8 @@ export class Scene0 extends Phaser.Scene {
     updateWandZaps(this, this.context, this.time.now, isModalOpen(this.context));
     updateGrassBurns(this, this.context, this.time.now, isModalOpen(this.context));
     updateGasVisuals(this, this.context, this.time.now, isModalOpen(this.context));
-    updateWandFactoryVisuals(this, this.time.now, isModalOpen(this.context), this.visible);
+    updateWandFactoryVisuals(this, this.time.now, isModalOpen(this.context), this.visible, this.factoryBottleFill());
+    this.updateDistillerDripSound();
     // Use interpolated sprite positions so walking/lunging actors swap order
     // smoothly, including monsters and items spawned after floor creation.
     // Stacked items are fanned inside their cell, so their depth follows the
@@ -793,6 +839,7 @@ export class Scene0 extends Phaser.Scene {
     this.updateMusicState();
     if (isModalOpen(this.context)) {
       updateMonsterStatusVisuals(this, this.context.entities, this.time.now);
+      this.syncDialogBubble();
       this.autosave();
       if (this.context.player) {
         this.context.player.inputBuffer = [];
@@ -872,7 +919,7 @@ export class Scene0 extends Phaser.Scene {
         chasmFallen: context.chasmFallenItems ?? new Map() }, saveRegistry);
       const serialized = JSON.stringify(graph);
       if (serialized === this.lastSaveGraph) return;
-      if (!writeRunSave({ version: 1, heroClass: context.heroClass, floor: context.floor,
+      if (!writeRunSave({ version: 2, heroClass: context.heroClass, floor: context.floor,
           savedAt: new Date().toISOString(), graph })) throw new Error('Browser storage unavailable');
       this.lastSaveGraph = serialized;
       context.onSaveStatus?.('Progress saved automatically on this browser.');
@@ -1053,15 +1100,14 @@ export class Scene0 extends Phaser.Scene {
 
     // A Maw arena with no Writhing Maw (a legacy save or an authored scenario)
     // was cleared before this rule existed. Never seal it behind an absent
-    // boss. The Wand Factory has no Boss entity on purpose, so it must not
-    // take this path; an empty restored factory is cleared instead.
+    // boss. The Wand Factory has no Boss entity on purpose and no seal at
+    // all; an empty factory simply means Dwij is listening.
     if (isMawFloor(floor) && !this.context.entities.some(entity => entity instanceof Boss)) {
       if (!this.context.bossesSlain) this.context.bossesSlain = new Set();
       this.context.bossesSlain.add(floor);
     }
     if (isWandFactoryFloor(floor) && !hasLivingHostiles(this.context)) {
-      if (!this.context.bossesSlain) this.context.bossesSlain = new Set();
-      this.context.bossesSlain.add(floor);
+      this.wakeDwijToListening();
     }
 
     this.turnManager.reset(this.context.entities, !!restored || floor > 1);
@@ -1129,13 +1175,9 @@ export class Scene0 extends Phaser.Scene {
     player.cancelThrow();
     if (bossSealsFloor(this.context)) {
       player.actionReady = true;
-      dungeon.log(this.context, isWandFactoryFloor(this.context.floor)
-        ? (blinkFall
-          ? "The factory's security grid repels the Stone of Blink."
-          : "The factory's security grid holds you above the abyss.")
-        : (blinkFall
-          ? "The Writhing Maw's seal repels the Stone of Blink."
-          : "The Writhing Maw's seal holds you above the abyss."));
+      dungeon.log(this.context, blinkFall
+        ? "The Writhing Maw's seal repels the Stone of Blink."
+        : "The Writhing Maw's seal holds you above the abyss.");
       return;
     }
     if (this.context.floor >= this.context.maxFloor) {
@@ -1181,11 +1223,9 @@ export class Scene0 extends Phaser.Scene {
     if (this.ended) return;
 
     if (bossSealsFloor(this.context)) {
-      dungeon.log(this.context, isWandFactoryFloor(this.context.floor)
-        ? "The factory's security grid holds the way shut. Clear every enemy."
-        : this.context.floor >= this.context.maxFloor
-          ? "The Writhing Maw still lives. The dungeon will not release you."
-          : "The way down is sealed. Slay the Writhing Maw first.");
+      dungeon.log(this.context, this.context.floor >= this.context.maxFloor
+        ? "The Writhing Maw still lives. The dungeon will not release you."
+        : "The way down is sealed. Slay the Writhing Maw first.");
       return;
     }
 
@@ -1194,6 +1234,7 @@ export class Scene0 extends Phaser.Scene {
       return;
     }
 
+    this.liquidFlameStairsAccident('down');
     this.saveFloor();
     const next = this.context.floor + 1;
     const saved = this.floors.get(next);
@@ -1249,6 +1290,186 @@ export class Scene0 extends Phaser.Scene {
     return false;
   }
 
+  // --- Wand Factory gate decay and distiller production (floor 10) ---
+  // Both run off the shared terrain-event channel with gas: nextFactoryEvent
+  // schedules a light check at least every world-time unit while the gate is
+  // shut, so the distiller notices its tray emptying and a raised gate sinks
+  // on schedule even on turns with no other terrain event due.
+  private factoryState(): {
+    height: number;
+    gateTiles: Array<{ x: number; y: number }>;
+    gateGlyph?: { x: number; y: number; nextDecayAt?: number };
+    tray?: { x: number; y: number; bottleEmptySince?: number; bottleReadyAt?: number };
+    statue?: { x: number; y: number; stage: number };
+  } | undefined {
+    if (this.context.floor !== 10) return undefined;
+    const tiles = terrainFor(this.context);
+    const state = {
+      height: 0,
+      gateTiles: [] as Array<{ x: number; y: number }>,
+      gateGlyph: undefined as { x: number; y: number; nextDecayAt?: number } | undefined,
+      tray: undefined as { x: number; y: number; bottleEmptySince?: number; bottleReadyAt?: number } | undefined,
+      statue: undefined as { x: number; y: number; stage: number } | undefined
+    };
+    tiles.forEachFeature((x, y, tile) => {
+      if (tile.feature === 'gate') {
+        state.height = Math.max(state.height, tile.gateHeight ?? 0);
+        state.gateTiles.push({ x, y });
+      } else if (tile.feature === 'glyph' && tile.glyphKind === 'gate') {
+        state.gateGlyph = { x, y, nextDecayAt: tile.nextDecayAt };
+      } else if (tile.feature === 'distillerTray') {
+        state.tray = { x, y, bottleEmptySince: tile.bottleEmptySince, bottleReadyAt: tile.bottleReadyAt };
+      } else if (tile.feature === 'statue') {
+        state.statue = { x, y, stage: tile.statueState ?? 0 };
+      }
+    });
+    return state.gateTiles.length || state.statue ? state : undefined;
+  }
+
+  private nextFactoryEvent(): number {
+    const state = this.factoryState();
+    if (!state) return Infinity;
+    // A departing Dwij keeps stepping once per world-time unit even after
+    // the gate has locked open and everything else factory-side is done.
+    if (state.statue?.stage === 4) return Math.floor(this.context.simulationTime ?? 0) + 1;
+    if (state.height >= FACTORY_GATE_MAX_HEIGHT) return Infinity;
+    const now = this.context.simulationTime ?? 0;
+    let next = Math.floor(now) + 1;
+    if (state.height > 0 && state.gateGlyph?.nextDecayAt !== undefined) {
+      next = Math.min(next, state.gateGlyph.nextDecayAt);
+    }
+    if (state.tray?.bottleReadyAt !== undefined) {
+      next = Math.min(next, state.tray.bottleReadyAt);
+    }
+    return next;
+  }
+
+  // How full the distiller's picture bottle looks: full while a flask waits
+  // in the tray, rising over the refill wait while it stands empty, and
+  // empty forever once the gate has locked open.
+  private factoryBottleFill(): number | undefined {
+    const state = this.factoryState();
+    if (!state?.tray) return undefined;
+    if (state.height >= FACTORY_GATE_MAX_HEIGHT) return 0;
+    const hasFlask = this.context.entities.some(entity =>
+      entity.name === LIQUID_FLAME_POTION_NAME && entity.x === state.tray!.x && entity.y === state.tray!.y);
+    if (hasFlask) return 1;
+    if (state.tray.bottleEmptySince === undefined) return 0;
+    const progress = ((this.context.simulationTime ?? 0) - state.tray.bottleEmptySince) / DISTILLER_REFILL_TURNS;
+    return Math.max(0, Math.min(1, progress));
+  }
+
+  // A soft drip every so often while a bottle is filling in sight.
+  private updateDistillerDripSound(): void {
+    if (isModalOpen(this.context)) return;
+    const state = this.factoryState();
+    if (!state?.tray || state.height >= FACTORY_GATE_MAX_HEIGHT) return;
+    if (state.tray.bottleEmptySince === undefined) return;
+    if (!this.context.visibleTiles.has(`${state.tray.x},${state.tray.y}`)) return;
+    const now = this.time.now;
+    if (now - this.lastDistillerDrip < 1400) return;
+    this.lastDistillerDrip = now;
+    sfx.distillerDrip();
+  }
+
+  private tickFactory(): void {
+    const state = this.factoryState();
+    if (!state) return;
+    const context = this.context;
+    const tiles = terrainFor(context);
+    const now = context.simulationTime ?? 0;
+    let height = state.height;
+
+    if (state.statue?.stage === 4) {
+      this.tickDwijDeparture(state.statue);
+    }
+
+    if (height >= FACTORY_GATE_MAX_HEIGHT) {
+      // Production is over for good once the gate locks open.
+      if (state.tray && (state.tray.bottleEmptySince !== undefined || state.tray.bottleReadyAt !== undefined)) {
+        tiles.setFeature(state.tray.x, state.tray.y, 'distillerTray', {});
+      }
+      if (state.gateGlyph?.nextDecayAt !== undefined) {
+        tiles.setFeature(state.gateGlyph.x, state.gateGlyph.y, 'glyph', { glyphKind: 'gate' });
+      }
+      return;
+    }
+
+    // A raised gate sinks one step per world-time unit the glyph goes unhit,
+    // catching up on any steps that fell due while the hero was elsewhere.
+    if (height > 0 && state.gateGlyph?.nextDecayAt !== undefined && now >= state.gateGlyph.nextDecayAt) {
+      const steps = gateDecaySteps(now, state.gateGlyph.nextDecayAt, height);
+      if (steps > 0) {
+        height = Math.max(0, height - steps);
+        for (const tile of state.gateTiles) {
+          tiles.setFeature(tile.x, tile.y, 'gate', { gateHeight: height });
+        }
+        tiles.setFeature(state.gateGlyph.x, state.gateGlyph.y, 'glyph', {
+          glyphKind: 'gate',
+          nextDecayAt: height === 0 ? undefined : state.gateGlyph.nextDecayAt + steps
+        });
+        sfx.gateSink();
+        dungeon.onTerrainChanged?.();
+      }
+    }
+
+    // The distiller: a flask in the tray waits; an empty tray starts a
+    // ten-turn bottle, whatever became of the previous flask.
+    if (!state.tray) return;
+    const tray = tiles.getTileState(state.tray.x, state.tray.y);
+    if (!tray || tray.feature !== 'distillerTray') return;
+    const hasFlask = context.entities.some(entity =>
+      entity.name === LIQUID_FLAME_POTION_NAME && entity.x === state.tray!.x && entity.y === state.tray!.y);
+    if (hasFlask) {
+      if (tray.bottleEmptySince !== undefined || tray.bottleReadyAt !== undefined) {
+        tiles.setFeature(state.tray.x, state.tray.y, 'distillerTray', {});
+      }
+      return;
+    }
+    if (tray.bottleEmptySince === undefined) {
+      tiles.setFeature(state.tray.x, state.tray.y, 'distillerTray', {
+        bottleEmptySince: now,
+        bottleReadyAt: distillerReadyAt(now)
+      });
+      return;
+    }
+    if (tray.bottleReadyAt !== undefined && now >= tray.bottleReadyAt) {
+      const occupied = context.entities.some(entity =>
+        entity.type !== 'item' && (entity.healthPoints ?? 0) > 0 &&
+        entity.x !== undefined && entity.y !== undefined &&
+        footprintContains(actorFootprint(entity), entity.x, entity.y, state.tray!.x, state.tray!.y));
+      if (occupied) return;
+      context.entities.push(new PotionOfLiquidFlame(context, state.tray.x, state.tray.y));
+      tiles.setFeature(state.tray.x, state.tray.y, 'distillerTray', {});
+      if (context.visibleTiles.has(`${state.tray.x},${state.tray.y}`)) {
+        sfx.flaskReady();
+        dungeon.log(context, 'A flask of liquid flame stands in the distiller tray.');
+      }
+    }
+  }
+
+  // Crossing floor 10's stairs in either direction while carrying a pile of
+  // liquid flame flasks ends in a tumble: every carried flask shatters and
+  // the hero catches fire. Six or fewer crosses safely.
+  private liquidFlameStairsAccident(direction: 'down' | 'up'): void {
+    const floor = this.context.floor;
+    const crossesFactory = direction === 'down'
+      ? floor === 10 || floor + 1 === 10
+      : floor === 10 || floor - 1 === 10;
+    const player = this.context.player;
+    if (!crossesFactory || this.ended || !player) return;
+    if (!stairsAccidentTriggers(countLiquidFlameFlasks(player.getAllItems()))) return;
+    for (const item of player.getAllItems().filter(candidate => candidate.name === LIQUID_FLAME_POTION_NAME)) {
+      while (player.getAllItems().includes(item)) player.removeItem(item);
+      removeEntity(this.context, item);
+    }
+    applyEffect(player, createBurningEffect(12));
+    sfx.stairsCrash();
+    dungeon.log(this.context, direction === 'down'
+      ? 'Going down the stairs, a flask of liquid flame falls from your backpack. You fall down the stairs, shattering your liquid flame flasks!'
+      : 'Going up the stairs, a flask of liquid flame falls from your backpack. You tumble on the steps, shattering your liquid flame flasks!');
+  }
+
   private reinforcementActor(kind: ReinforcementKind, x: number, y: number): Monster {
     const context = this.context;
     switch (kind) {
@@ -1275,21 +1496,29 @@ export class Scene0 extends Phaser.Scene {
 
   private handleMonsterRemoved(entity: Entity, reinforce: boolean): void {
     if (entity instanceof Boss) this.markBossSlain();
-    else if (isWandFactoryFloor(this.context.floor) &&
-             !(this.context.bossesSlain?.has(this.context.floor) ?? false) &&
-             !hasLivingHostiles(this.context)) {
-      this.markFactoryCleared();
+    else if (isWandFactoryFloor(this.context.floor) && !hasLivingHostiles(this.context)) {
+      // No seal to lift on the factory floor; the last death only wakes Dwij
+      // to listening (and the gate, not this, locks the way down).
+      this.wakeDwijToListening();
     }
     if (reinforce && !this.ended) this.reinforceEmptyFloor();
   }
 
-  private markFactoryCleared(): void {
-    const context = this.context;
-    if (!context.bossesSlain) context.bossesSlain = new Set();
-    context.bossesSlain.add(context.floor);
-    dungeon.log(context, "The factory's security grid powers down. The way down is open.");
-    if (context.stairsX !== undefined && context.stairsY !== undefined) {
-      this.renderStairs(context.stairsX, context.stairsY);
+  // With the last hostile dead the stone shifts: Dwij is listening, and his
+  // glyph will wake him once he has spoken. Heard across the hall.
+  private wakeDwijToListening(): void {
+    const tiles = terrainFor(this.context);
+    let woke = false;
+    tiles.forEachFeature((x, y, tile) => {
+      if (tile.feature === 'statue' && (tile.statueState ?? 0) === 0) {
+        tiles.setFeature(x, y, 'statue', { statueState: 1 });
+        woke = true;
+      }
+    });
+    if (woke) {
+      this.syncFeatures();
+      sfx.stoneGrind();
+      dungeon.log(this.context, 'Somewhere in the south-west of the hall, stone grinds against stone.');
     }
   }
 
@@ -1420,6 +1649,207 @@ export class Scene0 extends Phaser.Scene {
     return true;
   }
 
+  // Dwij engages only when the hero tries to move onto his tile: the attempt
+  // is consumed (the hero stays on his neighbouring tile) and, when Dwij has
+  // something to say, his speech bubble opens. No turn is spent talking.
+  private tryEngageDwij(x: number, y: number): boolean {
+    const context = this.context;
+    const tile = terrainFor(context).getTileState(x, y);
+    if (tile?.feature !== 'statue') return false;
+    const player = context.player;
+    const adjacent = player !== undefined && player.x !== undefined && player.y !== undefined &&
+      Math.max(Math.abs(player.x - x), Math.abs(player.y - y)) === 1;
+    if (this.ended || context.dialog || isModalOpen(context) || !player?.canAct() || !adjacent ||
+        context.pendingFall || (context.pendingTrapArrows ?? 0) > 0 ||
+        context.entities.some(entity => entity.moving)) return true;
+    player.inputBuffer = []; player.walkPath = []; player.walkTargetEntity = undefined;
+    const stage = tile.statueState ?? 0;
+    if (stage === 1) {
+      context.dialog = startDialogue(DWIJ_STORY_DIALOG);
+      sfx.dialogPop();
+      this.syncDialogBubble();
+    } else if (stage === 3) {
+      context.dialog = startDialogue(DWIJ_AWAKENING_DIALOG);
+      sfx.dialogPop();
+      this.syncDialogBubble();
+    } else if (stage === 0) {
+      sfx.stoneBump();
+    }
+    return true;
+  }
+
+  private advanceDwijDialog(): void {
+    const dialog = this.context.dialog;
+    if (!dialog) return;
+    const result = advanceDialogue(dialog);
+    if (result.completed) {
+      this.context.dialog = undefined;
+      this.finishDwijDialog(dialog.scriptId);
+    } else {
+      this.context.dialog = result.dialog;
+      sfx.dialogTick();
+    }
+    this.syncDialogBubble();
+  }
+
+  private skipDwijDialog(): void {
+    const dialog = this.context.dialog;
+    if (!dialog) return;
+    this.context.dialog = undefined;
+    this.finishDwijDialog(dialog.scriptId);
+    this.syncDialogBubble();
+  }
+
+  // Finishing (or skipping) Dwij's story leaves him spoken-to and his glyph
+  // ready; finishing the awakening talk sets him walking to the upstairs.
+  private finishDwijDialog(scriptId: string): void {
+    const tiles = terrainFor(this.context);
+    let statue: { x: number; y: number; stage: number } | undefined;
+    tiles.forEachFeature((x, y, tile) => {
+      if (tile.feature === 'statue') statue = { x, y, stage: tile.statueState ?? 0 };
+    });
+    if (!statue) return;
+    if (scriptId === DWIJ_STORY_DIALOG.id && statue.stage === 1) {
+      tiles.setFeature(statue.x, statue.y, 'statue', { statueState: 2 });
+      this.syncFeatures();
+    } else if (scriptId === DWIJ_AWAKENING_DIALOG.id && statue.stage === 3) {
+      tiles.setFeature(statue.x, statue.y, 'statue', { statueState: 4 });
+      this.syncFeatures();
+    }
+  }
+
+  // The speech bubble floats beside Dwij's head, wherever he stands, and
+  // follows the current line. It is world art in this scene (not the HUD
+  // scene) so it can anchor to his tile; the UI scene only forwards keys.
+  private syncDialogBubble(): void {
+    const context = this.context;
+    const dialog = context.dialog;
+    const map = context.map;
+    if (!dialog || !map) {
+      this.dialogBubble?.setVisible(false);
+      this.dialogBubbleBounds = undefined;
+      return;
+    }
+    let statue: { x: number; y: number } | undefined;
+    terrainFor(context).forEachFeature((x, y, tile) => {
+      if (tile.feature === 'statue') statue = { x, y };
+    });
+    const line = dialog.lines[dialog.index];
+    if (!statue || !line) {
+      this.dialogBubble?.setVisible(false);
+      this.dialogBubbleBounds = undefined;
+      return;
+    }
+    if (!this.dialogBubble) {
+      const container = this.add.container(0, 0).setDepth(290);
+      const graphics = this.add.graphics();
+      const text = this.add.text(0, 0, '', {
+        fontFamily: 'monospace', fontSize: '12px', color: '#f2ead8',
+        wordWrap: { width: 216 }
+      });
+      const hint = this.add.text(0, 0, '▸', {
+        fontFamily: 'monospace', fontSize: '12px', color: '#e3b969'
+      });
+      container.add([graphics, text, hint]);
+      this.dialogBubble = container;
+      this.dialogBubbleGraphics = graphics;
+      this.dialogBubbleText = text;
+      this.dialogBubbleHint = hint;
+    }
+    const text = this.dialogBubbleText!;
+    text.setText(`${line.speaker}\n${line.text}`);
+    const w = Math.min(232, text.width + 16);
+    const h = text.height + 16;
+    const tileX = map.tileToWorldX(statue.x)!;
+    const tileY = map.tileToWorldY(statue.y)!;
+    const view = this.cameras.main.worldView;
+    const bx = Math.max(view.x + 4, Math.min(tileX + 8 - w / 2, view.x + view.width - w - 4));
+    let by = tileY - h - 10;
+    let tailBelow = true;
+    if (by < view.y + 4) {
+      by = tileY + 18;
+      tailBelow = false;
+    }
+    const g = this.dialogBubbleGraphics!;
+    g.clear();
+    g.fillStyle(0x181923, 0.94);
+    g.lineStyle(2, 0xe3b969, 1);
+    if (tailBelow) {
+      g.fillTriangle(w / 2 - 6, h - 1, w / 2 + 6, h - 1, w / 2, h + 8);
+    } else {
+      g.fillTriangle(w / 2 - 6, 1, w / 2 + 6, 1, w / 2, -8);
+    }
+    g.fillRoundedRect(0, 0, w, h, 6);
+    g.strokeRoundedRect(0, 0, w, h, 6);
+    text.setPosition(8, 8);
+    // The hint marks the bubble itself as the tap target (there is no Enter
+    // key on a phone); on the last line the same tap closes instead.
+    const hint = this.dialogBubbleHint;
+    if (hint) {
+      hint.setText(dialog.index >= dialog.lines.length - 1 ? '▸ tap' : '▸');
+      hint.setPosition(w - hint.width - 8, h - hint.height - 6);
+    }
+    this.dialogBubble.setPosition(bx, by);
+    this.dialogBubble.setVisible(true);
+    this.dialogBubbleBounds = { x: bx, y: by, w, h };
+  }
+
+  // Dwij's departure: one tile per factory tick along a shortest open route
+  // to the upstairs tile. Arriving there he disappears, as if climbing up.
+  // A blocked next tile (often the player following him) makes him wait.
+  private tickDwijDeparture(statue: { x: number; y: number }): void {
+    const context = this.context;
+    const tiles = terrainFor(context);
+    const targetX = context.upstairsX, targetY = context.upstairsY;
+    if (targetX === undefined || targetY === undefined) return;
+    const level = context.currentLevel ?? dungeon.getCurrentLevel();
+    if (!level?.length) return;
+    const occupied = (x: number, y: number): boolean => context.entities.some(entity =>
+      entity.type !== 'item' && (entity.healthPoints ?? 0) > 0 &&
+      entity.x !== undefined && entity.y !== undefined &&
+      footprintContains(actorFootprint(entity), entity.x, entity.y, x, y));
+    const passable = (x: number, y: number): boolean =>
+      level[y]?.[x] === 0 && !tiles.isBlocking(x, y) && !occupied(x, y);
+    const cameFrom = new Map<string, string>();
+    const queue = [{ x: statue.x, y: statue.y }];
+    cameFrom.set(`${statue.x},${statue.y}`, '');
+    let found = false;
+    while (queue.length && !found) {
+      const current = queue.shift()!;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = current.x + dx, ny = current.y + dy;
+        const key = `${nx},${ny}`;
+        if (cameFrom.has(key)) continue;
+        if (nx === targetX && ny === targetY) {
+          if (occupied(nx, ny)) continue;
+        } else if (!passable(nx, ny)) {
+          continue;
+        }
+        cameFrom.set(key, `${current.x},${current.y}`);
+        if (nx === targetX && ny === targetY) { found = true; break; }
+        queue.push({ x: nx, y: ny });
+      }
+    }
+    if (!found) return;
+    // Reconstruct only the first step out of Dwij's tile.
+    let stepKey = `${targetX},${targetY}`;
+    let previous = cameFrom.get(stepKey);
+    while (previous && previous !== `${statue.x},${statue.y}`) {
+      stepKey = previous;
+      previous = cameFrom.get(stepKey);
+    }
+    if (!previous) return;
+    const [stepX, stepY] = stepKey.split(',').map(Number);
+    tiles.clearFeature(statue.x, statue.y);
+    if (stepX === targetX && stepY === targetY) {
+      sfx.departUp();
+    } else {
+      tiles.setFeature(stepX, stepY, 'statue', { statueState: 4 });
+      sfx.step();
+    }
+    this.syncFeatures();
+  }
+
   // Fullscreen talents: same hard pause as the store (Phase 18). No world
   // action occurs, so opening the tree never spends a turn.
   private openTalentTree(): void {
@@ -1454,6 +1884,7 @@ export class Scene0 extends Phaser.Scene {
       dungeon.log(this.context, 'The entrance is sealed. Find the exit below.');
       return;
     }
+    this.liquidFlameStairsAccident('up');
     this.saveFloor();
     this.restoreFloor(previous, saved, saved.down);
     sfx.stairs();
@@ -1472,9 +1903,7 @@ export class Scene0 extends Phaser.Scene {
         dungeon.log(
           this.context,
           bossSealsFloor(this.context)
-            ? (isWandFactoryFloor(this.context.floor)
-              ? "You stand on sealed stairs. Clear every enemy to unlock the factory."
-              : "You stand on sealed stairs. The Writhing Maw still lives.")
+            ? "You stand on sealed stairs. The Writhing Maw still lives."
             : stairsHint(isExit)
         );
       }
@@ -1725,6 +2154,31 @@ export class Scene0 extends Phaser.Scene {
       case "chasm":
         // Rim, cliff face and floor shadow atlas; the cell interior stays void.
         return { textureKey: CHASM_TEXTURE };
+      case "gate": {
+        const height = Math.max(0, Math.min(FACTORY_GATE_MAX_HEIGHT, Math.floor(state.gateHeight ?? 0)));
+        return { textureKey: FACTORY_GATE_TEXTURE, frame: height };
+      }
+      case "glyph": {
+        // Glow follows progress: the gate glyph brightens with gate height,
+        // the statue glyph lights once Dwij has spoken (stage 2 or later).
+        let frame = state.glyphKind === 'statue' ? FACTORY_GATE_MAX_HEIGHT + 1 : 0;
+        const tiles = terrainFor(this.context);
+        tiles.forEachFeature((_x, _y, other) => {
+          if (state.glyphKind === 'statue' && other.feature === 'statue' &&
+              (other.statueState ?? 0) >= 2 && (other.statueState ?? 0) < 5) {
+            frame = FACTORY_GATE_MAX_HEIGHT + 2;
+          }
+          if (state.glyphKind !== 'statue' && other.feature === 'gate') {
+            frame = Math.max(frame, Math.min(FACTORY_GATE_MAX_HEIGHT, Math.floor(other.gateHeight ?? 0)));
+          }
+        });
+        return { textureKey: FACTORY_GLYPH_TEXTURE, frame };
+      }
+      case "statue":
+        return {
+          textureKey: FACTORY_STATUE_TEXTURE,
+          frame: (state.statueState ?? 0) >= 3 && (state.statueState ?? 0) < 5 ? 1 : 0
+        };
       case "trap":
         // One shared pressure plate; the glyph and its accent colour say which
         // kind it is, and a spent plate keeps the same silhouette drained of
@@ -1809,8 +2263,9 @@ export class Scene0 extends Phaser.Scene {
 
     tiles.forEachFeature((x, y, state) => {
       // A secret door is hidden by definition: walls draw the disguise, so no
-      // feature sprite is needed (and none can borrow atlas art).
-      if (state.feature === 'secretDoor') return;
+      // feature sprite is needed (and none can borrow atlas art). The
+      // distiller tray is likewise only bookkeeping under the real flask.
+      if (state.feature === 'secretDoor' || state.feature === 'distillerTray') return;
       const key = `${x},${y}`;
       seen.add(key);
 
@@ -1820,7 +2275,10 @@ export class Scene0 extends Phaser.Scene {
         ? { textureKey: state.door === 'open' ? doorKeys.thresholdSide : doorKeys.side }
         : this.featureVisual(state, y);
       const visible = state.feature !== "trap" || state.trap !== "hidden";
-      const upright = state.feature === 'portal' || state.feature === 'grass' || (state.feature === 'door' && state.door !== 'open');
+      const upright = state.feature === 'portal' || state.feature === 'grass' || (state.feature === 'door' && state.door !== 'open')
+        || (state.feature === 'gate' && (state.gateHeight ?? 0) < FACTORY_GATE_MAX_HEIGHT)
+        || state.feature === 'glyph'
+        || (state.feature === 'statue' && (state.statueState ?? 0) < 5);
       // Stable visual variation without consuming gameplay randomness.
       const texKey = state.feature === 'grass' ? `tall-grass-${(x * 7 + y * 11) % 3}`
         : visual.textureKey!;
@@ -2150,7 +2608,33 @@ export class Scene0 extends Phaser.Scene {
     const mawFloor = isMawFloor(floor);
     const factoryFloor = isWandFactoryFloor(floor);
     if (factoryFloor) {
-      dungeon.log(context, "The wand factory's security grid is active. Clear every enemy to unlock the stairs.");
+      dungeon.log(context, "The factory hums around you. A wide corridor heads north, shut behind an iron gate.");
+      // The factory's authored contents: the distiller's first flask waits in
+      // its tray, and the assembler's crate always holds two plain fire wands
+      // side by side, whatever the hero arrived with. Their tiles are
+      // reserved so no random content lands on them.
+      const factory = factoryGeometry(bossArenaRoom(
+        levelArray[0]?.length ?? 80, levelArray.length ?? 50, floor));
+      exclude.add(`${factory.distillerTray.x},${factory.distillerTray.y}`);
+      for (const tile of factory.crateTiles) exclude.add(`${tile.x},${tile.y}`);
+      // Nothing random ever spawns in the north extension either: the whole
+      // corridor, gate row, glyph alcove and stairs chamber stay empty.
+      for (let y = factory.corridor.y0; y <= factory.corridor.y1; y++) {
+        for (let x = factory.corridor.x0; x <= factory.corridor.x1; x++) exclude.add(`${x},${y}`);
+      }
+      for (let y = factory.stairsChamber.y; y < factory.stairsChamber.y + factory.stairsChamber.h; y++) {
+        for (let x = factory.stairsChamber.x; x < factory.stairsChamber.x + factory.stairsChamber.w; x++) {
+          exclude.add(`${x},${y}`);
+        }
+      }
+      for (const tile of [...factory.gateTiles, factory.gateGlyph, ...factory.glyphApproach,
+        factory.statue, factory.statueGlyph]) {
+        exclude.add(`${tile.x},${tile.y}`);
+      }
+      context.entities.push(new PotionOfLiquidFlame(context, factory.distillerTray.x, factory.distillerTray.y));
+      for (const tile of factory.crateTiles) {
+        context.entities.push(new WandOfFirebolt(context, tile.x, tile.y));
+      }
     }
     const roster = floorMonsterRoster(floor);
     const skeletonCount = roster.skeleton;

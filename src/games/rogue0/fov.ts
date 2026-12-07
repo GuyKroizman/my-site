@@ -30,7 +30,10 @@ export function blocksSight(map: number[][], x: number, y: number, terrain?: Sig
   if (map[y]?.[x] === undefined) return true;
   const state = terrain?.getTileState(x, y);
   if (state?.blocksSight !== undefined) return state.blocksSight;
-  return map[y][x] === 1 || terrain?.getDoorState(x, y) === "closed" || state?.feature === "grass";
+  const factorySolid = state?.feature === 'glyph'
+    || (state?.feature === 'statue' && (state.statueState ?? 0) < 5)
+    || (state?.feature === 'gate' && (state.gateHeight ?? 0) < 6);
+  return map[y][x] === 1 || terrain?.getDoorState(x, y) === "closed" || state?.feature === "grass" || factorySolid;
 }
 
 export function bresenhamLine(
@@ -79,7 +82,11 @@ export function blocksProjectile(
   if (map[y]?.[x] === undefined) return true;
   if (map[y][x] === 1) return true;
   const state = terrain?.getTileState?.(x, y);
-  return state?.feature === 'secretDoor' || terrain?.getDoorState?.(x, y) === 'closed';
+  // The factory portcullis (while down) and Dwij's statue stop bolts, but the
+  // glyph stones themselves are the target, so bolts may land on them.
+  const factoryGate = state?.feature === 'gate' && (state.gateHeight ?? 0) < 6;
+  const factoryStatue = state?.feature === 'statue' && (state.statueState ?? 0) < 5;
+  return state?.feature === 'secretDoor' || terrain?.getDoorState?.(x, y) === 'closed' || factoryGate || factoryStatue;
 }
 
 // A wand bolt travels in a straight line regardless of the current field of

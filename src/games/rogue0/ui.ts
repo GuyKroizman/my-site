@@ -192,6 +192,13 @@ export class UI extends Phaser.Scene {
         if (key === "Escape") this.knowledgeWindow?.close();
         return;
       }
+      if (this.context.dialog) {
+        // Speech bubble dialogue: Enter/Space advances a line, Esc skips the
+        // rest. The game scene owns the bubble and its consequences.
+        if (key === "Escape") this.context.onDialogSkip?.();
+        else if (key === "Enter" || key === " " || key === "Spacebar") this.context.onDialogAdvance?.();
+        return;
+      }
       // Pick from the shared-tile inspect list; taps work too.
       const choices = this.context.inspectChoices;
       if (choices?.length) {

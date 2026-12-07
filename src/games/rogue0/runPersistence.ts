@@ -178,7 +178,7 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
   });
   const Hero = Object.prototype.hasOwnProperty.call(classes, save.heroClass)
     ? classes[save.heroClass as keyof typeof classes] : undefined;
-  if (save.version !== 1 || !Hero || !run || !(run.player instanceof Hero) || run.player.healthPoints <= 0 ||
+  if (save.version !== 2 || !Hero || !run || !(run.player instanceof Hero) || run.player.healthPoints <= 0 ||
       !(run.floors instanceof Map) || !run.floors.has(save.floor) || run.floor !== save.floor ||
       !Number.isFinite(run.time) || run.time < 0 || !Number.isFinite(run.nextTick) ||
       !Array.isArray(run.messages) || !Array.isArray(run.knowledge?.appearances) ||
@@ -212,19 +212,6 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
       if (entity instanceof IceElemental && entity.textureKey !== ICE_ELEMENTAL_TEXTURE) {
         entity.textureKey = ICE_ELEMENTAL_TEXTURE;
       }
-    }
-  }
-  // Old saves still put the Writhing Maw on floor 10. That floor is now the
-  // Wand Factory, which has no Boss entity; retire the legacy occupant and
-  // treat a floor with no hostiles as already cleared.
-  const legacyFactory = run.floors.get(10);
-  if (legacyFactory) {
-    legacyFactory.entities = legacyFactory.entities.filter(
-      (entity) => entity.name !== 'The Writhing Maw');
-    if (!legacyFactory.entities.some((entity) =>
-      entity.type === 'enemy' && (entity.healthPoints ?? 0) > 0 && !entity.isDecoy)) {
-      run.bossesSlain ??= new Set();
-      run.bossesSlain.add(10);
     }
   }
   // Pending chasm drops are optional: saves written before the chasm chute

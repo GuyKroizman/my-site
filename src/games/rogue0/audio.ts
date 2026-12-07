@@ -179,6 +179,78 @@ export const sfx = {
   levelUp(): void {
     [440, 554, 659, 880].forEach((f, i) => tone(f, 0.12, 'square', 0.09, i * 0.09));
   },
+  // --- Wand Factory gate, distiller, stairs accident and Dwij (plan §8) ---
+  gateRise(): void {
+    tone(110, 0.18, 'square', 0.09, 0, 55);
+    noise(0.12, 0.08);
+    tone(392, 0.05, 'square', 0.04, 0.05);
+    tone(294, 0.05, 'square', 0.035, 0.11);
+  },
+  gateSink(): void {
+    tone(85, 0.14, 'sawtooth', 0.055, 0, 45);
+    noise(0.08, 0.045);
+  },
+  gateLock(): void {
+    tone(90, 0.25, 'square', 0.1, 0, 40);
+    noise(0.2, 0.12);
+    [0.08, 0.17, 0.26].forEach((delay) => tone(660, 0.05, 'square', 0.05, delay));
+    tone(523, 0.2, 'sine', 0.055, 0.24, 784);
+  },
+  gateThud(): void {
+    tone(140, 0.09, 'square', 0.07, 0, 70);
+    noise(0.05, 0.055);
+  },
+  gatePing(): void {
+    tone(1568, 0.08, 'square', 0.045);
+    tone(2093, 0.05, 'square', 0.035, 0.03);
+    noise(0.03, 0.025);
+  },
+  distillerDrip(): void {
+    tone(880, 0.09, 'sine', 0.04, 0, 320);
+  },
+  flaskReady(): void {
+    tone(1568, 0.05, 'sine', 0.055);
+    tone(2093, 0.08, 'sine', 0.045, 0.05);
+    noise(0.03, 0.025);
+  },
+  steamSigh(): void {
+    noise(0.5, 0.04);
+    tone(240, 0.4, 'sawtooth', 0.022, 0, 80);
+  },
+  stairsCrash(): void {
+    tone(1200, 0.12, 'square', 0.065, 0, 300);
+    noise(0.35, 0.15);
+    tone(900, 0.18, 'square', 0.055, 0.08, 200);
+    noise(0.25, 0.09, 0.12);
+    tone(180, 0.3, 'sawtooth', 0.065, 0.05, 60);
+  },
+  stoneGrind(): void {
+    tone(55, 0.5, 'sawtooth', 0.065, 0, 38);
+    noise(0.45, 0.045, 0.05);
+  },
+  stoneBump(): void {
+    tone(110, 0.08, 'square', 0.055, 0, 60);
+    noise(0.04, 0.035);
+  },
+  glyphSizzle(): void {
+    noise(0.16, 0.065);
+    tone(2400, 0.12, 'square', 0.022, 0, 1600);
+  },
+  dialogPop(): void {
+    tone(700, 0.05, 'sine', 0.045);
+  },
+  dialogTick(): void {
+    tone(1200, 0.03, 'sine', 0.028);
+  },
+  wakeStone(): void {
+    noise(0.2, 0.11);
+    tone(300, 0.25, 'sawtooth', 0.065, 0, 70);
+    [784, 1046, 1318].forEach((freq, i) => tone(freq, 0.12, 'sine', 0.05, 0.1 + i * 0.07));
+  },
+  departUp(): void {
+    tone(392, 0.12, 'sine', 0.055, 0, 523);
+    tone(659, 0.18, 'sine', 0.045, 0.1, 880);
+  },
   // Spending a talent point is a small, bright sparkle climbing a scale,
   // deliberately lighter than the level-up fanfare it is often heard beside.
   talent(): void {

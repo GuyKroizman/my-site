@@ -1,8 +1,8 @@
 import type { SavedGraph } from './saveCodec';
 
-export const SAVE_KEY = 'rogue0.run.v1';
+export const SAVE_KEY = 'rogue0.run.v2';
 export type RunSave = {
-  version: 1;
+  version: 2;
   heroClass: string;
   floor: number;
   savedAt: string;
@@ -16,7 +16,7 @@ export function readRunSave(): SaveInfo {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return {};
     const save = JSON.parse(raw) as RunSave;
-    if (save.version !== 1 || !HEROES.includes(save.heroClass) ||
+    if (save.version !== 2 || !HEROES.includes(save.heroClass) ||
         !Number.isInteger(save.floor) || save.floor < 1 || save.floor > 25 ||
         !save.graph || !Array.isArray(save.graph.nodes)) throw new Error('Invalid save');
     return { save };

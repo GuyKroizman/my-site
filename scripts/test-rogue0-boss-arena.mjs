@@ -3,7 +3,7 @@ recordTestRun('boss-arena');
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
-import { generateMap, floorIsBossArena, bossArenaRoom, bossArenaWallTiles, findFarthestWalkable } from '../src/games/rogue0/mapgen.ts';
+import { generateMap, floorIsBossArena, bossArenaRoom, bossArenaWallTiles, factoryGeometry, findFarthestWalkable } from '../src/games/rogue0/mapgen.ts';
 import { BOSS_ARENA_LAYOUTS, bossArenaLayout } from '../src/games/rogue0/bossArenas.ts';
 import {
   BOSS_TEXTURE, BOSS_PIXELS, BOSS_BODY_PIXELS, BOSS_PALETTE, BOSS_TEXTURE_SIZE,
@@ -196,25 +196,58 @@ for (const floor of bossFloors) {
       }
     }
 
-    // The exit is the farthest open tile from the entrance in the eastern half:
-    // across the hall, inside it, and clear of the hidden branch.
-    assert.ok(Math.hypot(stairs.x - spawn.x, stairs.y - spawn.y) >= 12,
-      'the sealed stairs sit across the hall');
-    assert.notDeepEqual(stairs, bossArena, 'the stairs never share the Writhing Maw tile');
-    assert.equal(map[stairs.y][stairs.x], 0, 'the exit is a floor tile');
-    assert.ok(stairs.x >= arena.x && stairs.x < arena.x + arena.w &&
-      stairs.y >= arena.y && stairs.y < arena.y + arena.h, 'the exit is inside the arena');
-    assert.ok(seen.has(`${stairs.x},${stairs.y}`), 'the exit is reachable from the entrance');
-    assert.ok(stairs.x >= arena.cx, 'the exit stays in the eastern half');
-    assert.ok(secretRoom.x > stairs.x + 2 || stairs.y > secretRoom.y + 2,
-      'the exit never lands beside the hidden branch');
-    // The generic search still only finds the concealed stub above the wall.
-    const branchX = map[arena.y].indexOf(0);
-    const naive = findFarthestWalkable(map, spawn.x, spawn.y, 80);
-    assert.deepEqual({ x: naive.x, y: naive.y }, { x: branchX, y: arena.y - 2 },
-      'the arena overrides the generic exit search');
-    assert.notDeepEqual({ x: naive.x, y: naive.y }, stairs,
-      'the stated exit is never the concealed stub');
+    if (layout.id === 'factory') {
+      // The factory exit is different: a wide stairs chamber at the far end
+      // of the 20-tile north corridor, behind the portcullis gate.
+      const factory = factoryGeometry(arena);
+      assert.deepEqual(stairs, factory.stairs, 'the factory stairs sit in the chamber behind the gate');
+      assert.notDeepEqual(stairs, bossArena, 'the stairs never share the factory centre tile');
+      assert.equal(map[stairs.y][stairs.x], 0, 'the exit is a floor tile');
+      assert.ok(stairs.y < arena.y, 'the exit lies up the north corridor, outside the hall');
+      // Reachable on the base map from the entrance through the corridor.
+      const wholeSeen = new Set([`${spawn.x},${spawn.y}`]);
+      const wholeQueue = [spawn];
+      while (wholeQueue.length) {
+        const { x, y } = wholeQueue.shift();
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (map[ny]?.[nx] !== 0 || wholeSeen.has(`${nx},${ny}`)) continue;
+          wholeSeen.add(`${nx},${ny}`);
+          wholeQueue.push({ x: nx, y: ny });
+        }
+      }
+      assert.ok(wholeSeen.has(`${stairs.x},${stairs.y}`), 'the exit is reachable through the corridor');
+      for (let y = factory.corridor.y0; y <= factory.corridor.y1; y++) {
+        for (let x = factory.corridor.x0; x <= factory.corridor.x1; x++) {
+          assert.equal(map[y][x], 0, `factory corridor tile ${x},${y} is carved`);
+        }
+      }
+      const naive = findFarthestWalkable(map, spawn.x, spawn.y, 80);
+      assert.ok(naive.y <= factory.stairsChamber.y + factory.stairsChamber.h - 1 && naive.y >= factory.stairsChamber.y,
+        'the generic search now ends in the factory stairs chamber');
+      assert.notDeepEqual({ x: naive.x, y: naive.y }, stairs,
+        'the stated exit is the chamber centre, never the generic farthest tile');
+    } else {
+      // The exit is the farthest open tile from the entrance in the eastern half:
+      // across the hall, inside it, and clear of the hidden branch.
+      assert.ok(Math.hypot(stairs.x - spawn.x, stairs.y - spawn.y) >= 12,
+        'the sealed stairs sit across the hall');
+      assert.notDeepEqual(stairs, bossArena, 'the stairs never share the Writhing Maw tile');
+      assert.equal(map[stairs.y][stairs.x], 0, 'the exit is a floor tile');
+      assert.ok(stairs.x >= arena.x && stairs.x < arena.x + arena.w &&
+        stairs.y >= arena.y && stairs.y < arena.y + arena.h, 'the exit is inside the arena');
+      assert.ok(seen.has(`${stairs.x},${stairs.y}`), 'the exit is reachable from the entrance');
+      assert.ok(stairs.x >= arena.cx, 'the exit stays in the eastern half');
+      assert.ok(secretRoom.x > stairs.x + 2 || stairs.y > secretRoom.y + 2,
+        'the exit never lands beside the hidden branch');
+      // The generic search still only finds the concealed stub above the wall.
+      const branchX = map[arena.y].indexOf(0);
+      const naive = findFarthestWalkable(map, spawn.x, spawn.y, 80);
+      assert.deepEqual({ x: naive.x, y: naive.y }, { x: branchX, y: arena.y - 2 },
+        'the arena overrides the generic exit search');
+      assert.notDeepEqual({ x: naive.x, y: naive.y }, stairs,
+        'the stated exit is never the concealed stub');
+    }
 
     // The hidden gem branch still hangs above each hall's north wall.
     assert.ok(secretRoom, 'a boss floor keeps its hidden gem room');

@@ -1,5 +1,6 @@
 import type { Entity } from "./entity";
 import type BasicHero from "./classes/basicHero";
+import type { ActiveDialog } from "./dialogue";
 
 export type EndResult = {
   victory: boolean;
@@ -43,9 +44,9 @@ export type GameContext = {
   // Discrete-event clock, in normal-action units (not wall-clock seconds).
   simulationTime?: number;
   floor: number;
-  // Boss floors whose own win condition is satisfied (the Writhing Maw slain
-  // on its floors, every hostile cleared in the Wand Factory). Stairs and
-  // other routes down stay sealed until the current floor is in this set.
+  // Maw boss floors whose Writhing Maw has been slain. Stairs and other
+  // routes down those floors stay sealed until the floor is in this set.
+  // (The Wand Factory on floor 10 has no seal and never records here.)
   bossesSlain?: Set<number>;
   // The one floor this run gives its chasm room to, rolled at run start from
   // mapgen's CHASM_ROOM_FLOORS and persisted in the run save. Shallower floors
@@ -119,6 +120,13 @@ export type GameContext = {
   onOpenTalentTree?: () => void;
   portal?: import('./store/portal').StorePortal;
   onPortalBump?: (x: number, y: number) => boolean;
+  // Walking into Dwij's tile engages him without entering it. Runtime-only.
+  onStatueBump?: (x: number, y: number) => boolean;
+  // The conversation currently showing as a speech bubble, if any.
+  // Runtime-only, never serialized: reloading mid-talk restarts the talk.
+  dialog?: ActiveDialog;
+  onDialogAdvance?: () => void;
+  onDialogSkip?: () => void;
   onStoreOpenChange?: (open: boolean) => void;
   inventoryOpen?: boolean;
   // Set by the UI scene so world interactions (e.g. recovering a dropped
@@ -194,7 +202,7 @@ export type GameContext = {
 
 export function isModalOpen(context: GameContext): boolean {
   return !!(context.storeOpen || context.talentTreeOpen || context.inventoryOpen || context.heroModalOpen || context.logModalOpen || context.confirmationOpen || context.helpOpen ||
-    context.knowledgeOpen ||
+    context.knowledgeOpen || context.dialog ||
     context.inspectChoices?.length || context.inspectedEntity || context.inspectedTerrain);
 }
 

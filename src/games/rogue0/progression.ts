@@ -1,4 +1,4 @@
-import { bossEncounter, hasLivingHostiles } from './bossEncounters.ts';
+import { bossEncounter } from './bossEncounters.ts';
 
 // Five-floor regions establish progression pacing, not themed regions yet.
 export const REGION_SIZE = 5;
@@ -42,12 +42,10 @@ export function bossSealsFloor(
 ): boolean {
   const encounter = bossEncounter(context.floor);
   if (!encounter) return false;
+  // The Wand Factory's gate is physical, not a seal: nothing here locks its
+  // stairs, with or without hostiles alive.
+  if (encounter.win === 'factory-gate') return false;
   const cleared = context.bossesSlain?.has(context.floor) ?? false;
-  if (encounter.win === 'all-hostiles-cleared') {
-    // Both checks: a stale "cleared" flag cannot open a floor that still has
-    // live enemies, and an uncleared save with none is treated as open.
-    return !cleared || hasLivingHostiles(context);
-  }
   return !cleared;
 }
 

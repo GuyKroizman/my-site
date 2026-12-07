@@ -12,6 +12,32 @@ import {
 import {
   telegraphTiles, updateTargetTelegraphs, clearTargetTelegraphs, TARGET_BORDER_COLOR
 } from '../src/games/rogue0/targetTelegraphVisuals.ts';
+import {
+  generateFactoryGateTextures, factoryGatePixels, factoryGlyphPixels, factoryStatuePixels,
+  FACTORY_GATE_TEXTURE, FACTORY_GLYPH_TEXTURE, FACTORY_STATUE_TEXTURE, FACTORY_GATE_MAX_HEIGHT
+} from '../src/games/rogue0/factoryGateVisuals.ts';
+
+// Gate, glyph and statue pixels: one portcullis frame per raised step.
+{
+  const gateFrames = Array.from({ length: FACTORY_GATE_MAX_HEIGHT + 1 }, (_, h) => factoryGatePixels(h));
+  assert.ok(gateFrames.every(rows => rows.length === 16 && rows.every(row => row.length === 16)));
+  assert.equal(new Set(gateFrames.map(f => JSON.stringify(f))).size, FACTORY_GATE_MAX_HEIGHT + 1,
+    'every gate height draws differently');
+  assert.notEqual(gateFrames[0][15][6], -1, 'the shut gate reaches the floor');
+  assert.equal(gateFrames[FACTORY_GATE_MAX_HEIGHT][15][6], -1, 'the fully raised gate leaves the floor clear');
+  assert.notEqual(gateFrames[FACTORY_GATE_MAX_HEIGHT][1][6], -1, 'the lintel stays at full height');
+  const gateGlyph = factoryGlyphPixels('gate');
+  const statueGlyph = factoryGlyphPixels('statue');
+  assert.ok(gateGlyph.length === 16 && statueGlyph.length === 16);
+  assert.notDeepEqual(gateGlyph, statueGlyph, 'the two glyph stones are visibly different kinds');
+  assert.notDeepEqual(factoryGlyphPixels('gate', true), gateGlyph, 'the lit gate glyph brightens');
+  assert.notDeepEqual(factoryGlyphPixels('statue', true), statueGlyph, 'the lit statue glyph brightens');
+  const stoneDwij = factoryStatuePixels(false);
+  const livingDwij = factoryStatuePixels(true);
+  assert.notDeepEqual(stoneDwij, livingDwij, 'the living wizard does not look like the statue');
+  assert.equal(stoneDwij[9][6], 0x4a4d55, 'the stone wizard carries weathering cracks');
+  assert.notEqual(livingDwij[11][5], stoneDwij[11][5], 'the living robe differs from stone');
+}
 
 // Pure animation selectors never touch gameplay state or RNG.
 assert.deepEqual([0, 180, 360, 2700, 2880].map(factoryMachineFrame), [0, 1, 2, 15, 0]);
@@ -28,6 +54,11 @@ const empty = factoryMachinePixels('distiller', 0);
 const filled = factoryMachinePixels('distiller', 12);
 assert.notEqual(empty[58][50], filled[58][50], 'liquid flame fills the bottle');
 assert.equal(factoryMachinePixels('distiller', 15)[58][50], empty[58][50], 'bottle resets empty');
+// The live atlas is baked dry (fill 0); the scene overlays the real level.
+assert.equal(factoryMachinePixels('distiller', 12, 0)[58][50], empty[58][50],
+  'an explicit empty level draws no liquid');
+assert.notEqual(factoryMachinePixels('distiller', 12, 1)[58][50], empty[58][50],
+  'an explicit full level draws liquid flame');
 assert.notDeepEqual(factoryMachinePixels('assembler', 0).slice(26, 34),
   factoryMachinePixels('assembler', 4).slice(26, 34), 'the stamping piston reciprocates');
 for (const time of [0, 7, 99, 1000, 99999]) assert.ok(factoryBeltOffset(time) >= 16);
@@ -198,6 +229,38 @@ const hall = { x: 32, y: 22, w: 16, h: 16 };
   } finally {
     Math.random = originalRandom;
   }
+}
+
+// --- Gate, glyph and statue textures -----------------------------------------
+{
+  const { scene, textures, atlasFrames } = makeScene();
+  generateFactoryGateTextures(scene);
+  for (const key of [FACTORY_GATE_TEXTURE, FACTORY_GLYPH_TEXTURE, FACTORY_STATUE_TEXTURE]) {
+    assert.equal(textures.has(key), true, `${key} is generated`);
+  }
+  assert.equal(atlasFrames.size, (FACTORY_GATE_MAX_HEIGHT + 1) + (FACTORY_GATE_MAX_HEIGHT + 1 + 2) + 2,
+    'seven gate heights, seven gate-glyph heights plus two statue glyphs, and two statue forms are registered');
+  generateFactoryGateTextures(scene);
+  assert.equal(atlasFrames.size, (FACTORY_GATE_MAX_HEIGHT + 1) + (FACTORY_GATE_MAX_HEIGHT + 1 + 2) + 2,
+    'gate texture generation is idempotent');
+}
+
+// --- Distiller bottle liquid overlay follows the tray level -------------------
+{
+  const { scene, graphics } = makeScene();
+  createWandFactoryVisuals(scene, hall, scene.map);
+  const overlay = graphics.at(-1);
+  const bottleTile = `${hall.x + 4},${hall.y + 4}`;
+  updateWandFactoryVisuals(scene, 0, false, new Set([bottleTile]), 0.5);
+  assert.ok(overlay.fills.some(f => f.w === 7 && f.h === 3 && f.color === 0xf4742c),
+    'a half-full tray draws liquid halfway up the bottle');
+  updateWandFactoryVisuals(scene, 100, false, new Set([bottleTile]), 0);
+  assert.equal(overlay.fills.length, 0, 'an empty tray draws no liquid');
+  updateWandFactoryVisuals(scene, 200, false, new Set([bottleTile]), 1);
+  assert.ok(overlay.fills.some(f => f.w === 7 && f.h === 5 && f.color === 0xf4742c),
+    'a ready flask draws the bottle full');
+  clearWandFactoryVisuals(scene);
+  assert.equal(overlay.destroyed, true, 'leaving the floor destroys the liquid overlay');
 }
 
 // --- Red-bordered target overlay --------------------------------------------

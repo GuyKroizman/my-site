@@ -72,18 +72,21 @@ has been playtested. Checked boxes mean the described implementation exists.
   (every fifth) are exempt (`floorAllowsReinforcements`): they are single
   boss arenas and stay empty once their boss's win condition is met. Floors
   5/15/20/25 still use the Writhing Maw placeholder; floor 10 is the Wand
-  Factory and clears when every hostile dies.
+  Factory, whose gate (not any seal) locks the way down.
 - Boss floors are one arena hall (`bossArenaRoom`), not a room network, and
   each has its own plan (`bossArenas.ts`: rotunda, Wand Factory, octagonal
   sanctum, cruciform vault, throne hall), centred in the old footprint: the
   hero enters at the south edge and the stairs sit at the farthest open eastern
-  tile. Floor 5's 16x16 rotunda keeps four 2x2 pillars 10 walkable tiles apart;
+  tile — except floor 10, whose hall sits further south so a 20-tile corridor,
+  a 6+fire-damage portcullis gate and the wide stairs behind it fit above it.
+  Floor 5's 16x16 rotunda keeps four 2x2 pillars 10 walkable tiles apart;
   floor 10's 16x16 Wand Factory keeps only its two south pillars. Boss
   floors hold no random floor loot, chasm, summon trap or Skeletal Remains pile;
   they keep two treasure chests, one ration and the hidden room's gold.
   `bossEncounters.ts` gives each floor its own identity and win condition:
-  floor 10 is the Wand Factory (clear every hostile), while floors 5/15/20/25
-  use the Writhing Maw placeholder (boss slain). See `WAND_FACTORY_PLAN.md`.
+  floor 10 is the Wand Factory (gate-locked, no seal), while floors 5/15/20/25
+  use the Writhing Maw placeholder (boss slain). See `WAND_FACTORY_PLAN.md`
+  and `WAND_FACTORY_GATE_PLAN.md`.
 - The Writhing Maw is rendered with generated 24x24 art (`bossTexture.ts`): a fat
   green blob with one great eye and a maw of interlocking fangs, scaled up past
   the 16px monsters. Its body is a 3x3 footprint (`bodyRadius = 1`): movement,
@@ -860,13 +863,16 @@ swarm ✅, cultist ✅, mimic ✅, elemental ✅, archer ✅, wraith ✅, Deadly
       floors still lack phases; floor 10's factory encounter has its own
       telegraphed attack.
 - [x] Per-floor boss encounters with their own win conditions (`bossEncounters.ts`).
-      Floor 10 is the **Wand Factory**: a floor-5-sized hall with two decorative
-      steampunk machines and a Fire Potion Thrower whose three-turn telegraph
-      ends in a liquid-flame burst; its stairs unlock only when **every
-      hostile is cleared**. Full spec in `WAND_FACTORY_PLAN.md`. `bossesSlain`
-      now means "this boss floor's condition is satisfied", not specifically
-      "a Writhing Maw died", and the legacy "boss floor with no Boss" guard is
-      Maw-only so it cannot auto-clear the factory.
+      Floor 10 is the **Wand Factory**: a floor-5-sized hall with two
+      steampunk machines, a Fire Potion Thrower whose three-turn telegraph
+      ends in a liquid-flame burst, and no seal at all — its stairs sit
+      behind a portcullis gate that rises only for fire hits of 6+ damage
+      (six in a row, sinking each idle turn), with Dwij the petrified wizard
+      teaching wand fusion in a speech bubble before walking out up the
+      stairs. Full spec in `WAND_FACTORY_PLAN.md`, gate revision in
+      `WAND_FACTORY_GATE_PLAN.md`. `bossesSlain` means "this Maw floor's
+      boss is slain"; the legacy "boss floor with no Boss" guard is Maw-only
+      so it cannot auto-clear anything else.
 - [ ] **Redesign the floors 15/20/25 bosses.** Replace the Writhing Maw
       placeholders with three distinct signature encounters (phases, summons,
       telegraphed attacks and/or arena hazards), each with its own win
@@ -1589,7 +1595,7 @@ is class-specific hero art and a palette pass, neither of which affects depth.
   Boss floors are 5/10/15/20/25 and each has its own encounter identity and
   win condition; the Writhing Maw is the floor-5 boss and only a placeholder
   on 15/20/25 until those redesigns land. Floor 10 is the Wand Factory
-  (clear every hostile); floors 15/20/25 are scheduled redesigns. Do not
+  (gate-locked, no seal); floors 15/20/25 are scheduled redesigns. Do not
   rebalance placeholder bosses as part of progression work. Region themes and
   per-region boss sets remain separate future work.
 - **Boss floors stay sparse and unreinforced:** single arena hall, no random

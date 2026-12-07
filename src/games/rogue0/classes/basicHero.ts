@@ -25,6 +25,7 @@ import { splitStackItem, type EquipSlotKey } from '../inventory';
 import { placeFloorItem } from '../itemPresentation';
 import { stashChasmFallen } from '../chasmDrops';
 import { tryFuseWands } from '../wandFusion';
+import { gateZapRaises, nextGateDecayAfterHit, GATE_MAX_HEIGHT } from '../factoryGate';
 import { potionSplashCells } from '../potionSplash';
 import { heroStatsText } from '../heroViewModel';
 import {
@@ -652,6 +653,9 @@ export default class BasicHero extends Entity implements HeroControlHost {
       tx = intercepted.x!;
       ty = intercepted.y!;
     }
+    const gateGlyphState = terrain.getTileState?.(tx, ty);
+    const isGateGlyph = gateGlyphState?.feature === 'glyph' && gateGlyphState.glyphKind === 'gate';
+    const isStatueGlyph = gateGlyphState?.feature === 'glyph' && gateGlyphState.glyphKind === 'statue';
 
     if (this.zapping && item instanceof Wand) {
       if (!this.getAllItems().includes(item) || item.charges <= 0) {
@@ -701,6 +705,69 @@ export default class BasicHero extends Entity implements HeroControlHost {
               if (isEnemyVisible(context, enemy)) dungeon.applyHitEffects(context, enemy, result.surprise);
             }
           });
+        } else if (isGateGlyph && gateZapRaises(item.damageType, damage)) {
+          // A counting fire hit raises the portcullis one step and resets its
+          // sinking clock. Short or wrong-element hits change nothing here;
+          // the sinking itself is handled by the scene's factory tick.
+          const tiles = terrainFor(context);
+          let height = 0;
+          const gateTiles: Array<{ x: number; y: number }> = [];
+          tiles.forEachFeature((x, y, state) => {
+            if (state.feature === 'gate') {
+              height = Math.max(height, state.gateHeight ?? 0);
+              gateTiles.push({ x, y });
+            }
+          });
+          const raised = Math.min(GATE_MAX_HEIGHT, height + 1);
+          for (const tile of gateTiles) {
+            tiles.setFeature(tile.x, tile.y, 'gate', { gateHeight: raised });
+          }
+          tiles.setFeature(tx, ty, 'glyph', {
+            glyphKind: 'gate',
+            nextDecayAt: raised >= GATE_MAX_HEIGHT
+              ? undefined
+              : nextGateDecayAfterHit(context.simulationTime ?? 0)
+          });
+          if (raised >= GATE_MAX_HEIGHT) {
+            for (const tile of gateTiles) {
+              dungeon.getPathGrid?.()?.setWalkableAt(tile.x, tile.y, true);
+            }
+            // A fully open gate ends distiller production for good.
+            tiles.forEachFeature((x, y, state) => {
+              if (state.feature === 'distillerTray') tiles.setFeature(x, y, 'distillerTray', {});
+            });
+          }
+          if (raised >= GATE_MAX_HEIGHT) {
+            sfx.gateLock();
+            sfx.steamSigh();
+          } else {
+            sfx.gateRise();
+          }
+          dungeon.onTerrainChanged?.();
+        } else if (isGateGlyph) {
+          // No words for a short or wrong-element hit: a dull thud for weak
+          // fire, a metallic ping for the wrong element. The sinking itself
+          // sounds when the scene's decay tick drops the gate.
+          if (item.damageType === 'fire') sfx.gateThud();
+          else sfx.gatePing();
+        } else if (isStatueGlyph) {
+          // Any firebolt hit wakes Dwij once he has spoken; before that the
+          // stone only dulls the bolt. Damage dealt is irrelevant here.
+          const tiles = terrainFor(context);
+          let statueTile: { x: number; y: number; state: number } | undefined;
+          tiles.forEachFeature((x, y, state) => {
+            if (state.feature === 'statue') statueTile = { x, y, state: state.statueState ?? 0 };
+          });
+          if (statueTile && item.damageType === 'fire') {
+            if (statueTile.state === 2) {
+              tiles.setFeature(statueTile.x, statueTile.y, 'statue', { statueState: 3 });
+              sfx.wakeStone();
+              dungeon.onTerrainChanged?.();
+            } else if (statueTile.state === 0 || statueTile.state === 1) {
+              sfx.glyphSizzle();
+              dungeon.log(context, 'The stone eyes are dull…');
+            }
+          }
         }
         this.moving = false;
       };

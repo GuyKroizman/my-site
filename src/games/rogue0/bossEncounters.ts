@@ -7,7 +7,7 @@ import {
 } from './bossArenas.ts';
 
 export type BossEncounterKind = 'maw' | 'wandFactory';
-export type BossWinCondition = 'boss-slain' | 'all-hostiles-cleared';
+export type BossWinCondition = 'boss-slain' | 'factory-gate';
 
 export type BossEncounter = {
   kind: BossEncounterKind;
@@ -17,7 +17,10 @@ export type BossEncounter = {
 
 const BOSS_ENCOUNTERS: Readonly<Record<number, BossEncounter>> = {
   5: { kind: 'maw', layout: BOSS_FLOOR_LAYOUTS[5], win: 'boss-slain' },
-  10: { kind: 'wandFactory', layout: BOSS_FLOOR_LAYOUTS[10], win: 'all-hostiles-cleared' },
+  // The factory has no seal: its portcullis gate (raised by fire hits on its
+  // glyph) is the only lock on the way down, so there is no win condition
+  // for bossSealsFloor to track here.
+  10: { kind: 'wandFactory', layout: BOSS_FLOOR_LAYOUTS[10], win: 'factory-gate' },
   // The Writhing Maw is a placeholder here until these floors get their own
   // encounters (PLAN.md, Phase 8).
   15: { kind: 'maw', layout: BOSS_FLOOR_LAYOUTS[15], win: 'boss-slain' },

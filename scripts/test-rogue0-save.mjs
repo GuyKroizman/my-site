@@ -186,7 +186,7 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     isChasmRoomFloor: mapgen.isChasmRoomFloor,
     pickChasmRoomFloor: mapgen.pickChasmRoomFloor,
   });
-  const save = { version: 1, heroClass: 'Warrior', floor: 1, graph };
+  const save = { version: 2, heroClass: 'Warrior', floor: 1, graph };
   const run = decodeRunSave(save, {});
   assert.deepEqual([...run.bossesSlain], [5, 10], 'slain boss floors survive the save graph');
   for (const item of run.player.backpack.filter(item => item instanceof TieredWeapon)) {
@@ -384,7 +384,7 @@ const localStorage = {
 };
 const { SAVE_KEY, readRunSave, writeRunSave, clearRunSave } = load('src/games/rogue0/saveStorage.ts', { localStorage });
 assert.deepEqual(readRunSave(), {});
-const save = { version: 1, heroClass: 'Warrior', floor: 1, savedAt: new Date().toISOString(), graph: encoded };
+const save = { version: 2, heroClass: 'Warrior', floor: 1, savedAt: new Date().toISOString(), graph: encoded };
 assert.equal(writeRunSave(save), true);
 assert.deepEqual(readRunSave().save, save);
 blocked = true;
@@ -394,6 +394,8 @@ assert.equal(clearRunSave(), false);
 blocked = false;
 assert.equal(readRunSave().save.floor, 1, 'failed write retains last complete save');
 memory.set(SAVE_KEY, '{broken'); assert.ok(readRunSave().error);
+memory.set(SAVE_KEY, JSON.stringify({ ...save, version: 1 })); assert.ok(readRunSave().error,
+  'v1 saves are discarded, not migrated');
 memory.set(SAVE_KEY, JSON.stringify({ ...save, version: 999 })); assert.ok(readRunSave().error);
 assert.equal(clearRunSave(), true);
 assert.deepEqual(readRunSave(), {});
@@ -450,7 +452,7 @@ assert.deepEqual(readRunSave(), {});
     ICE_ELEMENTAL_TEXTURE: 'monster-ice-elemental',
     isChasmRoomFloor: mapgen.isChasmRoomFloor, pickChasmRoomFloor: mapgen.pickChasmRoomFloor,
   });
-  const save = { version: 1, heroClass: 'Warrior', floor: 6, graph: JSON.parse(JSON.stringify(graph)) };
+  const save = { version: 2, heroClass: 'Warrior', floor: 6, graph: JSON.parse(JSON.stringify(graph)) };
   const run = decodeRunSave(save, {});
   assert.equal(run.shoeShopFloor, 11, 'shoeShopFloor survives save/decode');
   assert.ok(run.player.backpack[0] instanceof BlessedShoe, 'Blessed Boot survives save/decode');
@@ -465,7 +467,7 @@ assert.deepEqual(readRunSave(), {});
   const bad = JSON.parse(JSON.stringify(graph));
   const badRun = decodeGraph(bad, shoeRegistry);
   badRun.shoeShopFloor = 7;
-  const badSave = { version: 1, heroClass: 'Warrior', floor: 6, graph: encodeGraph(badRun, shoeRegistry) };
+  const badSave = { version: 2, heroClass: 'Warrior', floor: 6, graph: encodeGraph(badRun, shoeRegistry) };
   assert.throws(() => decodeRunSave(badSave, {}), /Invalid saved store/, 'invalid shoeShopFloor rejected');
 }
 

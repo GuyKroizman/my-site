@@ -18,13 +18,34 @@ export function createTerrain() {
   };
 
   function setFeature(x: number, y: number, feature: TerrainFeature,
-    opts: { door?: DoorState; portal?: 'closed' | 'open'; trap?: TrapState; trapKind?: TrapKind; trapReusable?: boolean; blocksSight?: boolean } = {}): void {
+    opts: { door?: DoorState; portal?: 'closed' | 'open'; trap?: TrapState; trapKind?: TrapKind; trapReusable?: boolean; blocksSight?: boolean; gateHeight?: number; glyphKind?: TileState['glyphKind']; statueState?: number; nextDecayAt?: number; bottleEmptySince?: number; bottleReadyAt?: number } = {}): void {
     const k = key(x, y);
     const stored: StoredTile = features.get(k) ?? { feature, x, y };
     stored.feature = feature;
     if (feature === 'portal') stored.portal = opts.portal ?? stored.portal ?? 'closed';
     else delete stored.portal;
     stored.blocksSight = opts.blocksSight;
+    if (feature === 'gate') stored.gateHeight = Math.max(0, Math.min(6, Math.floor(opts.gateHeight ?? stored.gateHeight ?? 0)));
+    else delete stored.gateHeight;
+    if (feature === 'glyph') {
+      stored.glyphKind = opts.glyphKind ?? stored.glyphKind ?? 'gate';
+      if (opts.nextDecayAt !== undefined && Number.isFinite(opts.nextDecayAt)) stored.nextDecayAt = opts.nextDecayAt;
+      else delete stored.nextDecayAt;
+    } else {
+      delete stored.glyphKind;
+      delete stored.nextDecayAt;
+    }
+    if (feature === 'statue') stored.statueState = Math.max(0, Math.min(5, Math.floor(opts.statueState ?? stored.statueState ?? 0)));
+    else delete stored.statueState;
+    if (feature === 'distillerTray') {
+      if (opts.bottleEmptySince !== undefined && Number.isFinite(opts.bottleEmptySince)) stored.bottleEmptySince = opts.bottleEmptySince;
+      else delete stored.bottleEmptySince;
+      if (opts.bottleReadyAt !== undefined && Number.isFinite(opts.bottleReadyAt)) stored.bottleReadyAt = opts.bottleReadyAt;
+      else delete stored.bottleReadyAt;
+    } else {
+      delete stored.bottleEmptySince;
+      delete stored.bottleReadyAt;
+    }
     if (feature === 'door') {
       stored.door = opts.door ?? stored.door ?? 'closed';
       delete stored.trap;
@@ -103,6 +124,9 @@ export function createTerrain() {
     const tile = features.get(key(x, y));
     if (!tile) return false;
     if (tile.feature === 'door' && tile.door === 'closed') return true;
+    if (tile.feature === 'gate') return (tile.gateHeight ?? 0) < 6;
+    if (tile.feature === 'glyph') return true;
+    if (tile.feature === 'statue') return (tile.statueState ?? 0) < 5;
     return tile.feature === 'chasm' || tile.feature === 'secretDoor' || tile.feature === 'portal';
   }
 

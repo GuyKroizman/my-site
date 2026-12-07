@@ -61,6 +61,7 @@
     "test:rogue0:terrain": "node scripts/test-rogue0-terrain-pressure.mjs",
     "test:rogue0:boss": "node scripts/test-rogue0-boss-arena.mjs",
     "test:rogue0:wand-factory": "node scripts/test-rogue0-wand-factory-floor.mjs",
+    "test:rogue0:factory-gate": "node scripts/test-rogue0-factory-gate.mjs",
     "test:rogue0:fire-potion-telegraph": "node scripts/test-rogue0-fire-potion-telegraph.mjs",
     "test:rogue0:factory-visuals": "node scripts/test-rogue0-wand-factory-visuals.mjs",
     "test:rogue0:footprints": "node scripts/test-rogue0-footprints.mjs",

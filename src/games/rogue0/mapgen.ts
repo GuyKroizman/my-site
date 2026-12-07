@@ -116,8 +116,59 @@ export function bossArenaRoom(width: number, height: number, floor = 5): Room {
   const w = Math.max(8, Math.min(layout.width, spanW));
   const h = Math.max(8, Math.min(layout.height, spanH));
   const x = 4 + Math.floor((spanW - w) / 2);
-  const y = 12 + Math.floor((spanH - h) / 2);
+  const centredY = 12 + Math.floor((spanH - h) / 2);
+  // The Wand Factory hall sits five tiles further south than the centred
+  // halls, leaving room above it for the 20-tile north corridor, the gate
+  // row and the stairs chamber behind the gate. Smaller test maps clamp the
+  // shift so the hall never leaves the map.
+  const y = floor === 10
+    ? Math.min(centredY + 5, Math.max(centredY, height - h - 2))
+    : centredY;
   return { x, y, w, h, cx: x + Math.floor(w / 2), cy: y + Math.floor(h / 2) };
+}
+
+export type FactoryPoint = { x: number; y: number };
+
+export type FactoryGeometry = {
+  corridor: { x0: number; x1: number; y0: number; y1: number };
+  gateTiles: FactoryPoint[];
+  gateGlyph: FactoryPoint;
+  glyphApproach: FactoryPoint[];
+  stairsChamber: { x: number; y: number; w: number; h: number };
+  stairs: FactoryPoint;
+  statue: FactoryPoint;
+  statueGlyph: FactoryPoint;
+  distillerTray: FactoryPoint;
+  crateTiles: FactoryPoint[];
+};
+
+// The Wand Factory's north extension, derived from its hall: a 5-wide
+// corridor running 20 tiles north from the hall's top edge, the gate row at
+// its end, a 5x3 stairs chamber beyond the gate, and a one-tile glyph
+// alcove east of the gate row. Dwij's statue stands in the hall's
+// south-west with his glyph to its east; the distiller's tray sits just
+// south of the distiller and the assembler's crate holds the gift wands.
+export function factoryGeometry(room: Room): FactoryGeometry {
+  const gateY = room.y - 21;
+  const corridorX0 = room.cx - 2;
+  return {
+    corridor: { x0: corridorX0, x1: room.cx + 2, y0: room.y - 20, y1: room.y - 1 },
+    gateTiles: [0, 1, 2, 3, 4].map((dx) => ({ x: corridorX0 + dx, y: gateY })),
+    gateGlyph: { x: room.cx + 3, y: gateY },
+    glyphApproach: [
+      { x: room.cx + 3, y: gateY + 1 },
+      { x: room.cx + 3, y: gateY + 2 }
+    ],
+    stairsChamber: { x: corridorX0, y: gateY - 3, w: 5, h: 3 },
+    stairs: { x: room.cx, y: gateY - 2 },
+    statue: { x: room.x + 3, y: room.y + 14 },
+    statueGlyph: { x: room.x + 4, y: room.y + 14 },
+    distillerTray: { x: room.x + 3, y: room.y + 5 },
+    crateTiles: [
+      { x: room.x + 8, y: room.y + 4 },
+      { x: room.x + 9, y: room.y + 4 }
+    ]
+  };
 }
 
 // Hall-local wall test of the floor's layout, clipped to the hall rectangle.
@@ -1024,6 +1075,7 @@ export function generateMap(
   const arena = arenaFloor ? bossArenaRoom(width, height, floor) : undefined;
   let arenaSpawn: { x: number; y: number } | undefined;
   let arenaStairs: { x: number; y: number } | undefined;
+  let factory: FactoryGeometry | undefined;
 
   // Floors 6+ carve a big chasm chamber at a random spot: a walkable ring
   // around a noise-shaped chasm. Regular rooms fill the rest of the map and a
@@ -1103,7 +1155,26 @@ export function generateMap(
     }
     rooms.push(arena);
     arenaSpawn = bossArenaSpawn(map, arena);
-    arenaStairs = bossArenaStairs(map, arena, arenaSpawn);
+    if (floor === 10 && arena.y >= 25) {
+      // The factory's north extension: corridor, gate row, glyph alcove and
+      // the stairs chamber beyond the gate, carved into the rock above the
+      // hall. The chamber's centre tile is the floor's only way down.
+      factory = factoryGeometry(arena);
+      for (let y = factory.corridor.y0; y <= factory.corridor.y1; y++) {
+        for (let x = factory.corridor.x0; x <= factory.corridor.x1; x++) map[y][x] = 0;
+      }
+      for (let y = factory.stairsChamber.y; y < factory.stairsChamber.y + factory.stairsChamber.h; y++) {
+        for (let x = factory.stairsChamber.x; x < factory.stairsChamber.x + factory.stairsChamber.w; x++) {
+          map[y][x] = 0;
+        }
+      }
+      for (const tile of [...factory.gateTiles, factory.gateGlyph, ...factory.glyphApproach]) {
+        map[tile.y][tile.x] = 0;
+      }
+      arenaStairs = factory.stairs;
+    } else {
+      arenaStairs = bossArenaStairs(map, arena, arenaSpawn);
+    }
   }
 
   for (
@@ -1218,6 +1289,26 @@ export function generateMap(
         roomTiles.push({ x, y });
       }
     }
+  }
+
+  // The factory's authored features go in before traps and terrain rolls, and
+  // their tiles are marked used so nothing random ever lands on the gate row,
+  // either glyph stone or Dwij's statue.
+  if (factory) {
+    for (const tile of factory.gateTiles) {
+      features.push({ x: tile.x, y: tile.y, feature: 'gate', gateHeight: 0 });
+      used.add(`${tile.x},${tile.y}`);
+    }
+    features.push(
+      { x: factory.gateGlyph.x, y: factory.gateGlyph.y, feature: 'glyph', glyphKind: 'gate' },
+      { x: factory.statueGlyph.x, y: factory.statueGlyph.y, feature: 'glyph', glyphKind: 'statue' },
+      { x: factory.statue.x, y: factory.statue.y, feature: 'statue', statueState: 0 },
+      { x: factory.distillerTray.x, y: factory.distillerTray.y, feature: 'distillerTray' }
+    );
+    used.add(`${factory.gateGlyph.x},${factory.gateGlyph.y}`);
+    used.add(`${factory.statueGlyph.x},${factory.statueGlyph.y}`);
+    used.add(`${factory.statue.x},${factory.statue.y}`);
+    used.add(`${factory.distillerTray.x},${factory.distillerTray.y}`);
   }
 
   // The big chasm overlays the chamber's interior floor, leaving the
@@ -1406,7 +1497,7 @@ export function generateMap(
   // approach to them read better on open floor. Floor 10's hall is its only
   // room, so the hall midpoint is the floor midpoint.
   const hall = rooms[0];
-  const grassAllowed = (x: number, y: number): boolean =>
+  const grassAllowed = (_x: number, y: number): boolean =>
     floor !== 10 || !hall || y >= hall.y + hall.h / 2;
   const terrainTheme = floorTerrainTheme(floor);
   if (terrainTheme === "neutral") {
@@ -1465,10 +1556,13 @@ export function generateMap(
   // around the secret. Keep two approach tiles, the searchable end wall,
   // and two hidden corridor tiles, then open into a small treasure room.
   // Secret rooms spawn once per five-floor band, not every level.
-  const northY = map.findIndex(row => row.includes(0));
+  // Boss arenas anchor their hidden branch to the hall's own north edge: the
+  // factory's corridor now reaches further north than the hall, so the first
+  // open row no longer names the branch's starting tile there.
+  const northY = arena && floor === 10 ? arena.y : map.findIndex(row => row.includes(0));
   let secretRoom: Room | undefined;
   if (floorHasSecretRoom(floor) && northY >= 10) {
-    const x = map[northY].indexOf(0);
+    const x = arena && floor === 10 ? arena.x : map[northY].indexOf(0);
     for (const offset of [1, 2, 4, 5]) map[northY - offset][x] = 0;
     features.push({ x, y: northY - 3, feature: "secretDoor" });
     const left = Math.max(1, Math.min(width - 4, x - 1));

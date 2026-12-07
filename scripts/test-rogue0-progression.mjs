@@ -6,6 +6,10 @@ import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 import { createTerrain } from '../src/games/rogue0/terrain.ts';
 import { floorMonsterRoster, elementalKindsForFloor } from '../src/games/rogue0/monsterBalance.ts';
 import { bossEncounter, hasLivingHostiles, isMawFloor, isWandFactoryFloor } from '../src/games/rogue0/bossEncounters.ts';
+import {
+  gateDecaySteps, distillerReadyAt, countLiquidFlameFlasks, stairsAccidentTriggers,
+  LIQUID_FLAME_POTION_NAME, GATE_MAX_HEIGHT
+} from '../src/games/rogue0/factoryGate.ts';
 const { Entity, upgrade } = load('src/games/rogue0/entity.ts');
 // No rendering in simulation tests; retain the real item constructors/stats.
 Entity.prototype.init = function(context, x, y) { Object.assign(this, { context, x, y }); };
@@ -29,13 +33,14 @@ assert.equal(createGameContext().maxFloor, 25);
 {
   const factory = { ...createGameContext(), floor: 10, bossesSlain: new Set(),
     entities: [{ type: 'enemy', healthPoints: 5 }] };
-  assert.equal(bossSealsFloor(factory), true, 'the factory is sealed while a hostile lives');
+  assert.equal(bossSealsFloor(factory), false,
+    'the factory has no seal while a hostile lives — its gate is the lock');
   factory.bossesSlain.add(10);
-  assert.equal(bossSealsFloor(factory), true,
-    'a stale cleared flag cannot open a factory that still has enemies');
+  assert.equal(bossSealsFloor(factory), false,
+    'the factory stays unsealed whatever any stale cleared flag says');
   factory.entities = [];
-  assert.equal(bossSealsFloor(factory), false, 'clearing every hostile opens the factory');
-  assert.equal(bossEncounter(10).win, 'all-hostiles-cleared');
+  assert.equal(bossSealsFloor(factory), false, 'clearing every hostile changes nothing about the seal');
+  assert.equal(bossEncounter(10).win, 'factory-gate');
   assert.equal(bossEncounter(5).win, 'boss-slain');
 }
 
@@ -148,6 +153,15 @@ for (const name of ['FireElemental', 'IceElemental', 'ShockElemental']) {
 const mapgen = load('src/games/rogue0/mapgen.ts', { isBlocking: () => false });
 let walkableTiles = mapgen.randomWalkableTiles;
 bindings.randomWalkableTiles = (...args) => walkableTiles(...args);
+bindings.bossArenaRoom = mapgen.bossArenaRoom;
+bindings.factoryGeometry = mapgen.factoryGeometry;
+bindings.gateDecaySteps = gateDecaySteps;
+bindings.distillerReadyAt = distillerReadyAt;
+bindings.countLiquidFlameFlasks = countLiquidFlameFlasks;
+bindings.stairsAccidentTriggers = stairsAccidentTriggers;
+bindings.LIQUID_FLAME_POTION_NAME = LIQUID_FLAME_POTION_NAME;
+bindings.FACTORY_GATE_MAX_HEIGHT = GATE_MAX_HEIGHT;
+bindings.createBurningEffect = (duration) => ({ id: 'burning', duration });
 bindings.floorRollsLevitationLoot = mapgen.floorRollsLevitationLoot;
 bindings.pickChasmRoomFloor = mapgen.pickChasmRoomFloor;
 bindings.CHASM_ROOM_FLOORS = mapgen.CHASM_ROOM_FLOORS;
@@ -312,10 +326,12 @@ for (let run = 0; run < 5; run++) {
     } else if (isWandFactoryFloor(floor)) {
       const nameOf = item => item.kind ?? item.constructor?.name;
       const allowed = new Set(['FirePotionThrower', 'Skeleton', 'Goblin', 'FireElemental',
-        'Chest', 'Ration', 'Gold']);
+        'Chest', 'Ration', 'Gold', 'PotionOfLiquidFlame', 'WandOfFirebolt']);
       const strays = items.filter(item => !allowed.has(nameOf(item)));
       assert.deepEqual(strays.map(nameOf), [],
-        'the factory keeps the sparse boss-floor policy but has no boss or loot');
+        'the factory keeps the sparse boss-floor policy apart from its authored flask and gift wands');
+      assert.equal(count('PotionOfLiquidFlame'), 1, 'the distiller tray holds exactly one first flask');
+      assert.equal(count('WandOfFirebolt'), 2, 'the assembler crate always holds two plain fire wands');
       assert.equal(count('FirePotionThrower'), 2, 'the factory is guarded by two throwers');
       assert.equal(count('FireElemental'), roster.elemental, 'fire elements guard the factory');
       assert.equal(count('Boss'), 0, 'the factory has no Writhing Maw');
@@ -434,7 +450,7 @@ walkableTiles = mapgen.randomWalkableTiles;
   scene.context = { ...createGameContext(), floor: 10, entities: [], stairsX: 1, stairsY: 1 };
   scene.renderStairs = () => {};
   scene.handleMonsterRemoved({ type: 'enemy', healthPoints: 0 }, false);
-  assert.equal(scene.context.bossesSlain.has(10), true,
-    'clearing the last factory hostile satisfies its win condition');
+  assert.equal(scene.context.bossesSlain.has(10), false,
+    'clearing the last factory hostile records no win condition — there is no seal to satisfy');
 }
 console.log('Rogue0 progression: deterministic 15 SoU / 3 per region / no boss-floor SoU, 25 floors, final boss, five equipment tiers, supply quotas and revisits passed');

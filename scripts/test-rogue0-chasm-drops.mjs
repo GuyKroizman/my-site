@@ -290,7 +290,7 @@ const openMap = (w = 4, h = 2) => Array.from({ length: h }, () => Array(w).fill(
   const floorData = { savedAt: 0, map: [[0]], seen: [[true]], features: [], entities: [],
     up: { x: 0, y: 0 }, down: { x: 0, y: 0 } };
   const buildSave = chasmFallen => ({
-    version: 1, heroClass: 'Warrior', floor: 3,
+    version: 2, heroClass: 'Warrior', floor: 3,
     graph: JSON.parse(JSON.stringify(encodeGraph({
       player: new SavedHero(), floors: new Map([[3, floorData]]), floor: 3, kills: 0,
       messages: [], time: 1, nextTick: 2, knowledge: { appearances: [], known: [] },

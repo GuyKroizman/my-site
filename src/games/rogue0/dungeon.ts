@@ -47,12 +47,9 @@ const tileSize = 16;
 function bossSealsFloor(context: GameContext): boolean {
   const floor = context.floor;
   if (!Number.isInteger(floor) || floor <= 0 || floor % 5 !== 0) return false;
-  if (!(context.bossesSlain?.has(floor) ?? false)) return true;
-  if (floor !== 10) return false;
-  // The Wand Factory also needs every hostile gone, even if a save says cleared.
-  return (context.entities ?? []).some((entity) =>
-    entity.type === 'enemy' && (entity.healthPoints ?? 0) > 0 &&
-    !entity.isDecoy && !(entity as any).friendly);
+  // The Wand Factory has no seal; its portcullis gate is the physical lock.
+  if (floor === 10) return false;
+  return !(context.bossesSlain?.has(floor) ?? false);
 }
 
 // Short hops stay snappy, long shots stay readable. The simulation waits out

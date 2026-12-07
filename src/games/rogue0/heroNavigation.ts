@@ -175,6 +175,7 @@ export function createHeroNavigation(services: HeroControlServices) {
       // the movement trigger it. Only automatic navigation routes around traps.
       if (hasEffect(hero, 'rooted') && dungeon.entityAtTile(context, newX, newY)?.type !== 'enemy') return;
       if (context.onPortalBump?.(newX, newY)) return;
+      if (context.onStatueBump?.(newX, newY)) return;
       if (hero.tryStepIntoChasm(newX, newY)) return;
       if (dungeon.openDoor(newX, newY)) {
         hero.spendTurn('openDoor');

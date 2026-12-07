@@ -6,11 +6,13 @@
 // carry per-tile state without turning the base map into a tile enum.
 
 
-export type TerrainFeature = "door" | "secretDoor" | "trap" | "grass" | "water" | "ice" | "chasm" | "portal";
+export type TerrainFeature = "door" | "secretDoor" | "trap" | "grass" | "water" | "ice" | "chasm" | "portal" | "gate" | "glyph" | "statue" | "distillerTray";
 
 export type DoorState = "open" | "closed";
 export type TrapState = "hidden" | "visible" | "triggered";
 export type TrapKind = "dart" | "arrow" | "fire" | "frost" | "teleport" | "summon" | "alarm" | "geyser" | "confusion";
+
+export type GlyphKind = 'gate' | 'statue';
 
 export type TileState = {
   // Optical override for glass walls/crystal doors, independent of movement.
@@ -22,6 +24,19 @@ export type TileState = {
   trapKind?: TrapKind;
   // Reusable traps stay visibly armed and activate on each new contact.
   trapReusable?: boolean;
+  // Wand Factory gate: how far the portcullis has risen, 0 (shut) to 6 (locked open).
+  gateHeight?: number;
+  // Which glyph a standing glyph stone belongs to.
+  glyphKind?: GlyphKind;
+  // Dwij's stage on the factory floor: 0 silent stone, 1 listening stone,
+  // 2 spoken-to stone, 3 awakened, 4 departing, 5 gone.
+  statueState?: number;
+  // Gate glyph only: simulation time at which the raised gate next sinks.
+  nextDecayAt?: number;
+  // Distiller tray only: when its tray last stood empty, and when the next
+  // flask becomes ready (empty + refill interval).
+  bottleEmptySince?: number;
+  bottleReadyAt?: number;
 };
 
 // Placement returned by mapgen so scene0 can populate this overlay.
@@ -35,6 +50,12 @@ export type FeaturePlacement = {
   trap?: TrapState;
   trapKind?: TrapKind;
   trapReusable?: boolean;
+  gateHeight?: number;
+  glyphKind?: GlyphKind;
+  statueState?: number;
+  nextDecayAt?: number;
+  bottleEmptySince?: number;
+  bottleReadyAt?: number;
 };
 
 // Terrain visuals are generated per feature (doors, traps, water, ice, chasm,
@@ -88,6 +109,12 @@ export function describeTileLabel(
       return "Tall grass";
     case "chasm":
       return "Chasm";
+    case "gate":
+      return (state.gateHeight ?? 0) >= 6 ? "Open gate" : "Portcullis gate";
+    case "glyph":
+      return state.glyphKind === 'statue' ? "Glyph stone" : "Gate glyph";
+    case "statue":
+      return (state.statueState ?? 0) >= 3 ? "Dwij" : "Stone wizard";
     case "trap":
       if (state.trap === "hidden") return undefined;
       return `${state.trap === "triggered" ? "Triggered " : ""}${TRAP_SHORT_NAMES[state.trapKind ?? "dart"]}`;
@@ -129,6 +156,22 @@ export function describeTile(
         return "Tall grass. Blocks sight in both directions; only adjacent observers see a hiding occupant, though chests and mimics show above it. Walking onto it tramples it into bare floor, and fire burns it.";
       case "chasm":
         return "A chasm. Only levitation allows safe passage.";
+      case "gate": {
+        const height = state.gateHeight ?? 0;
+        return height >= 6
+          ? "An open portcullis gate. The way through stands clear."
+          : height > 0
+            ? `A part-raised portcullis gate, ${height} of 6 steps up. It blocks the way while it is down.`
+            : "A shut portcullis gate. It blocks the way while it is down.";
+      }
+      case "glyph":
+        return state.glyphKind === 'statue'
+          ? "A small carved glyph stone beside the statue."
+          : "A carved glyph stone beside the gate, chains running from it into the portcullis.";
+      case "statue":
+        return (state.statueState ?? 0) >= 3
+          ? "Dwij, a living wizard freed from stone."
+          : "The stone statue of a wizard in robes, staff in hand.";
       case "trap": {
         // Hidden traps are invisible — inspect must not reveal them.
         if (state.trap === "hidden") return "Stone floor.";

@@ -158,7 +158,7 @@ from exception types. All three history files are local and git-ignored.
 
 ## Browser saves
 
-One run is autosaved in this browser's local storage (`rogue0.run.v1`). The title
+One run is autosaved in this browser's local storage (`rogue0.run.v2`). The title
 screen offers **Continue** when a save exists, or **New Game** and hero selection.
 Choosing a new hero replaces the old run; cancelling the selection keeps it.
 The game menu's **← back** button returns to Rogue0's own start screen (the
@@ -776,34 +776,55 @@ increase throughout the run; see Monster depth progression and balance above.
 ## Wand Factory (floor 10)
 
 The Wand Factory is a 16x16 hall sized and shaped like floor 5's rotunda, with
-two decorative **steampunk machines** and no Writhing Maw. Its roster is two
+two **steampunk machines** and no Writhing Maw. Its roster is two
 Fire Potion Throwers, two Fire Elementals, two Skeletons and one Goblin; the
 floor keeps the usual boss-floor sparse policy (two chests, one ration and the
-hidden room's gold). Its north half is kept free of grass so the machines and
-the conveyor read clearly; grass still grows in the south half.
-The **security grid** seals the stairs (and every route down, including chasm
-falls and Blink stones) until the last hostile dies. Clearing the floor logs
-the grid powering down and turns the stairs from red to grey; floor 10 has no
-reinforcement waves, so that state is permanent. `bossesSlain` records the floor
-as cleared; the seal itself is derived from the living monsters, so a stale
-saved flag cannot open a live fight. Old saves that still hold a Writhing Maw on
-floor 10 drop that entity on load.
+hidden room's gold) plus two authored contents: a flask of liquid flame in the
+distiller's tray and, always, two plain Wands of Firebolt in the assembler's
+crate. Its north half is kept free of grass so the machines and the conveyor
+read clearly; grass still grows in the south half.
+
+There is no seal on this floor. A **wide corridor** runs 20 tiles north from
+the hall to a **portcullis gate**, and the wide stairs in the room behind the
+gate are the floor's only way down. A fire zap that deals **6 or more damage**
+to the glyph stone beside the gate raises it one step (a heavy clank — short
+hits answer with a dull thud and no message); every turn it goes unhit sinks
+it one step, and six counting hits lock it open. Two plain fire wands fused
+together always hit for 6+, and a fire wand upgraded enough with Scrolls of
+Upgrade can climb there too. The **flame distiller** bottles a new flask 10
+turns after its tray stands empty — even while the hero carries the previous
+one — and falls silent for good once the gate locks open. Carrying **more than
+six** flasks of liquid flame across this floor's stairs in either direction
+shatters them all and sets the hero on fire, so a harvested pile can neither
+be taken below nor sold at the shop above.
+
+In the south-west stands **Dwij**, a wizard turned to stone. While any monster
+lives he is silent; once the last dies, stone grinds across the hall and
+walking into his tile engages a **speech bubble** conversation (time stands
+still while he talks). He tells how he petrified himself to outlast the
+factory, and any firebolt hit on the little glyph beside him then wakes him.
+Awake, he teaches the floor's lesson — lay two like wands side by side and
+throw a flask of liquid flame onto the floor immediately to their right to
+fuse them — and, his talk finished, walks to the upstairs and disappears up
+them. After that, fusion and upgrading are the player's own tools.
 
 Both machines use native-resolution, animated **pixel art**, with riveted iron
 chassis, shaded copper pipes and brass fittings. The **flame distiller** has a
 captured fire elemental behind boiler bars, a pressure gauge, a copper-coil
-condenser and a dripping nozzle. Its glass bottle visibly fills with liquid
-flame, then resets empty. The **wand assembler** is a 5x3 clockwork machine
+condenser and a dripping nozzle; its picture bottle follows the real tray
+level (full while a flask waits, rising over the refill wait, empty for good
+once the gate stands open). The **wand assembler** is a 5x3 clockwork machine
 with meshing gears, two moving dials, a reciprocating stamping piston and
 little steam puffs. Its three-tile conveyor runs right-to-left at half the old
 scroll speed; wands follow a 6.6-second production loop and drop into a wooden
 crate, fading only as they enter it.
 
-Both are pure art: they never change the map, pathfinding, FOV, loot or world
-time, and they are recreated on every visit rather than saved. Machine art
-and belts are split into tile-sized pieces for fog-of-war visibility; moving
-wands use their current tile. Presentation clocks drive the loops; menus pause
-them.
+The assembler loop is pure art, and the machines are recreated on every visit
+rather than saved; machine art and belts are split into tile-sized pieces for
+fog-of-war visibility, moving wands use their current tile, and presentation
+clocks drive the loops (menus pause them). The distiller's tray flask, the
+crate's gift wands, the gate, the glyphs and Dwij himself are real floor
+state and persist across visits and saves.
 
 ## Fire Potion Thrower
 

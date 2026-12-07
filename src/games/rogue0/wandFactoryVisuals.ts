@@ -27,7 +27,7 @@ const C = {
 };
 
 /** Shared by the renderer and pixel-art previews/tests. -1 is transparent. */
-export function factoryMachinePixels(kind: FactoryMachine, frame: number): number[][] {
+export function factoryMachinePixels(kind: FactoryMachine, frame: number, bottleFill?: number): number[][] {
   const width = kind === 'assembler' ? 80 : 64;
   const height = kind === 'assembler' ? 48 : 64;
   const pixels = Array.from({ length: height }, () => Array<number>(width).fill(-1));
@@ -156,15 +156,20 @@ export function factoryMachinePixels(kind: FactoryMachine, frame: number): numbe
     }
     gear(34, 44, 4, -1);
     pipe(47, 39, 5, 6); rect(46, 43, 7, 2, C.brass);
-    // A small, recognisable glass flask fills, then resets empty each cycle.
+    // A small, recognisable glass flask. Without an explicit level it fills
+    // and resets empty each animation cycle (the preview behaviour); the
+    // live floor passes the real tray level instead (atlas frames are baked
+    // dry and the scene overlays the liquid).
+    const fillLevel = bottleFill === undefined
+      ? (frame < 14 ? Math.floor(frame / 3) : 0)
+      : Math.round(Math.max(0, Math.min(1, bottleFill)) * 5);
     const drop = frame % 4;
-    if (frame < 13) { rect(49, 46 + drop, 1, 2, C.flame); rect(49, 46 + drop, 1, 1, C.hot); }
+    if (frame < 13 && fillLevel < 5) { rect(49, 46 + drop, 1, 2, C.flame); rect(49, 46 + drop, 1, 1, C.hot); }
     rect(46, 49, 7, 2, C.shine); rect(46, 51, 1, 3, C.glass);
     rect(52, 51, 1, 3, C.glass); rect(44, 54, 2, 5, C.glass);
     rect(53, 54, 2, 5, C.glass); rect(46, 59, 7, 1, C.shine);
     rect(46, 54, 7, 5, C.glassDark);
-    const fill = frame < 14 ? Math.floor(frame / 3) : 0;
-    if (fill) { rect(46, 59 - fill, 7, fill, C.flame); rect(46, 59 - fill, 7, 1, C.hot); }
+    if (fillLevel) { rect(46, 59 - fillLevel, 7, fillLevel, C.flame); rect(46, 59 - fillLevel, 7, 1, C.hot); }
     rect(46, 54, 1, 4, C.shine); rect(52, 55, 1, 3, C.glass);
     // Boiler vents and small bolts on the iron plinth.
     for (let x = 9; x < 29; x += 4) rect(x, 53, 2, 3, C.outline);
@@ -189,7 +194,10 @@ export function generateWandFactoryTextures(scene: Phaser.Scene): void {
     const g = scene.make.graphics(undefined, false);
     const width = kind === 'assembler' ? 80 : 64, height = kind === 'assembler' ? 48 : 64;
     for (let frame = 0; frame < FACTORY_FRAMES; frame++) {
-      factoryMachinePixels(kind, frame).forEach((row, y) => row.forEach((color, x) => {
+      // The distiller atlas is baked with an empty bottle; the live liquid
+      // level is drawn as an overlay from the real tray state.
+      const pixels = kind === 'distiller' ? factoryMachinePixels(kind, frame, 0) : factoryMachinePixels(kind, frame);
+      pixels.forEach((row, y) => row.forEach((color, x) => {
         if (color < 0) return;
         g.fillStyle(color, 1); g.fillRect(frame * width + x, y, 1, 1);
       }));
@@ -239,6 +247,8 @@ type FactoryVisuals = {
   map: Phaser.Tilemaps.Tilemap;
   beltX: number; beltY: number;
   clock: number; lastTime: number;
+  fillGraphics?: Phaser.GameObjects.Graphics;
+  bottleX: number; bottleY: number;
 };
 const states = new WeakMap<Phaser.Scene, FactoryVisuals>();
 
@@ -273,14 +283,21 @@ export function createWandFactoryVisuals(
   track(scene.add.sprite(wx(8), wy(4), FACTORY_CRATE_TEXTURE).setOrigin(0, 0).setDepth(23));
   const wands = [0, 1, 2].map(() => track(
     scene.add.sprite(beltX, beltY, FACTORY_WAND_TEXTURE).setOrigin(0.5, 0.5).setDepth(22)));
-  states.set(scene, { objects, belts, wands, tiles, watches, map, beltX, beltY, clock: 0, lastTime: -1 });
+  // The liquid overlay sits inside the distiller's baked-dry bottle: machine
+  // pixel x46..52, bottom at pixel row 60 of the 64px machine.
+  const fillGraphics = scene.add.graphics().setDepth(24);
+  states.set(scene, {
+    objects, belts, wands, tiles, watches, map, beltX, beltY, clock: 0, lastTime: -1,
+    fillGraphics, bottleX: wx(1) + 46, bottleY: wy(1) + 60
+  });
   updateWandFactoryVisuals(scene, 0, true);
   // Don't count time since scene start as animation time on first update.
   states.get(scene)!.lastTime = -1;
 }
 
 export function updateWandFactoryVisuals(
-  scene: Phaser.Scene, now: number, paused: boolean, visibleTiles?: ReadonlySet<string>
+  scene: Phaser.Scene, now: number, paused: boolean, visibleTiles?: ReadonlySet<string>,
+  bottleFill?: number
 ): void {
   const state = states.get(scene);
   if (!state) return;
@@ -290,6 +307,22 @@ export function updateWandFactoryVisuals(
   for (const belt of state.belts) belt.tilePositionX = factoryBeltOffset(state.clock);
   const frame = factoryMachineFrame(state.clock);
   for (const tile of state.tiles) tile.sprite.setFrame(`${frame}:${tile.x}:${tile.y}`);
+  if (state.fillGraphics) {
+    const g = state.fillGraphics;
+    g.clear();
+    if (bottleFill !== undefined) {
+      const fillPx = Math.round(Math.max(0, Math.min(1, bottleFill)) * 5);
+      if (fillPx > 0) {
+        const tx = state.map.worldToTileX(state.bottleX + 3);
+        const ty = state.map.worldToTileY(state.bottleY - 3);
+        const alpha = !visibleTiles || visibleTiles.has(`${tx},${ty}`) ? 1 : FACTORY_OUT_OF_SIGHT_ALPHA;
+        g.fillStyle(0xf4742c, alpha);
+        g.fillRect(state.bottleX, state.bottleY - fillPx, 7, fillPx);
+        g.fillStyle(0xffcd64, alpha);
+        g.fillRect(state.bottleX, state.bottleY - fillPx, 7, 1);
+      }
+    }
+  }
   state.wands.forEach((sprite, index) => {
     const progress = factoryWandProgress(state.clock, index);
     const travel = Math.min(progress / 0.8, 1), fall = Math.max(0, (progress - 0.8) / 0.2);
@@ -318,6 +351,7 @@ export function updateWandFactoryVisuals(
 export function clearWandFactoryVisuals(scene: Phaser.Scene): void {
   const state = states.get(scene);
   if (!state) return;
+  state.fillGraphics?.destroy();
   for (const object of state.objects) object.destroy();
   states.delete(scene);
 }
