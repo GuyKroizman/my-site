@@ -61,6 +61,20 @@ assert.ok(!generated.features.some(f => f.feature === 'chasm'), 'no chasm splits
 assert.ok(!generated.features.some(f => f.feature === 'trap' && f.trapKind === 'summon'),
   'nothing summons extra enemies into the encounter');
 
+// Grass only grows in the factory's south half; the north half stays clear.
+let southGrass = 0;
+for (let i = 0; i < 60; i++) {
+  const run = generateMap(10);
+  const arena = run.rooms[0];
+  const midway = arena.y + arena.h / 2;
+  for (const f of run.features) {
+    if (f.feature !== 'grass') continue;
+    assert.ok(f.y >= midway, `no grass in the factory's north half (found ${f.x},${f.y})`);
+    southGrass++;
+  }
+}
+assert.ok(southGrass > 0, 'the factory’s south half still grows grass');
+
 // --- Population -------------------------------------------------------------
 const roster = floorMonsterRoster(10);
 assert.equal(roster.boss, 0, 'no Writhing Maw');

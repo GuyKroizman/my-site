@@ -779,7 +779,8 @@ The Wand Factory is a 16x16 hall sized and shaped like floor 5's rotunda, with
 two decorative **steampunk machines** and no Writhing Maw. Its roster is two
 Fire Potion Throwers, two Fire Elementals, two Skeletons and one Goblin; the
 floor keeps the usual boss-floor sparse policy (two chests, one ration and the
-hidden room's gold).
+hidden room's gold). Its north half is kept free of grass so the machines and
+the conveyor read clearly; grass still grows in the south half.
 The **security grid** seals the stairs (and every route down, including chasm
 falls and Blink stones) until the last hostile dies. Clearing the floor logs
 the grid powering down and turns the stairs from red to grey; floor 10 has no

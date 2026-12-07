@@ -684,13 +684,15 @@ function isRoomInterior(rooms: Room[], x: number, y: number): boolean {
 }
 
 // Grows a small, contiguous blob of room-interior floor tiles for grass and
-// water. The seed tile is added to `used` so features never overlap.
+// water. The seed tile is added to `used` so features never overlap. `allow`
+// confines the blob (floor 10 keeps its north half free of grass).
 function growPatch(
   map: number[][],
   rooms: Room[],
   start: { x: number; y: number },
   size: number,
-  used: Set<string>
+  used: Set<string>,
+  allow?: (x: number, y: number) => boolean
 ): Array<{ x: number; y: number }> {
   const patch: Array<{ x: number; y: number }> = [start];
   used.add(`${start.x},${start.y}`);
@@ -713,6 +715,7 @@ function growPatch(
         if (nx < 0 || ny < 0 || nx >= map[0].length || ny >= map.length) continue;
         if (map[ny][nx] !== 0) continue;
         if (!isRoomInterior(rooms, nx, ny)) continue;
+        if (allow && !allow(nx, ny)) continue;
 
         const k = `${nx},${ny}`;
         if (used.has(k)) continue;
@@ -742,7 +745,8 @@ function growTerrainCover(
   rooms: Room[],
   used: Set<string>,
   coverage: number,
-  maxPatchSize: number
+  maxPatchSize: number,
+  allow?: (x: number, y: number) => boolean
 ): Array<{ x: number; y: number }> {
   const covered: Array<{ x: number; y: number }> = [];
 
@@ -750,7 +754,7 @@ function growTerrainCover(
     const free: Array<{ x: number; y: number }> = [];
     for (let y = room.y; y < room.y + room.h; y++) {
       for (let x = room.x; x < room.x + room.w; x++) {
-        if (map[y][x] === 0 && !used.has(`${x},${y}`)) free.push({ x, y });
+        if (map[y][x] === 0 && !used.has(`${x},${y}`) && (!allow || allow(x, y))) free.push({ x, y });
       }
     }
     if (free.length < 3) continue;
@@ -765,7 +769,7 @@ function growTerrainCover(
         target - placed,
         4 + Math.floor(Math.random() * maxPatchSize)
       );
-      const patch = growPatch(map, rooms, seed, size, used);
+      const patch = growPatch(map, rooms, seed, size, used, allow);
       placed += patch.length;
       covered.push(...patch);
     }
@@ -1398,15 +1402,21 @@ export function generateMap(
   // --- Grass and water ---
   // Planted last so traps, the visible plates and chasms keep their tiles. Big
   // patches are the point: a themed floor is a biome, not decoration.
+  // The Wand Factory's north half stays clear of grass: its machines and the
+  // approach to them read better on open floor. Floor 10's hall is its only
+  // room, so the hall midpoint is the floor midpoint.
+  const hall = rooms[0];
+  const grassAllowed = (x: number, y: number): boolean =>
+    floor !== 10 || !hall || y >= hall.y + hall.h / 2;
   const terrainTheme = floorTerrainTheme(floor);
   if (terrainTheme === "neutral") {
     // 2-4 grass patches, each several tiles wide.
     const grassPatchCount = 2 + Math.floor(Math.random() * 3);
     for (let p = 0; p < grassPatchCount; p++) {
-      const seed = shuffle(roomTiles.filter((t) => !used.has(`${t.x},${t.y}`)))[0];
+      const seed = shuffle(roomTiles.filter((t) => !used.has(`${t.x},${t.y}`) && grassAllowed(t.x, t.y)))[0];
       if (!seed) break;
       const size = 5 + Math.floor(Math.random() * 10); // 5..14 tiles
-      const patch = growPatch(map, rooms, seed, size, used);
+      const patch = growPatch(map, rooms, seed, size, used, grassAllowed);
       for (const t of patch) {
         features.push({ x: t.x, y: t.y, feature: "grass" });
       }
@@ -1426,10 +1436,12 @@ export function generateMap(
   } else {
     const main: "grass" | "water" = terrainTheme === "overgrown" ? "grass" : "water";
     const other: "grass" | "water" = main === "grass" ? "water" : "grass";
+    const otherAllowed = other === "grass" ? grassAllowed : undefined;
 
     // The biome claims most of every room's open floor, in overlapping lumps.
     const coverage = 0.5 + Math.random() * 0.25; // 50%..75%
-    const mainTiles = growTerrainCover(map, rooms, used, coverage, 14);
+    const mainTiles = growTerrainCover(map, rooms, used, coverage, 14,
+      main === "grass" ? grassAllowed : undefined);
     for (const t of mainTiles) {
       features.push({ x: t.x, y: t.y, feature: main });
     }
@@ -1437,10 +1449,11 @@ export function generateMap(
     // A few patches of the opposite type keep the biome from being monotone.
     const otherPatchCount = 1 + Math.floor(Math.random() * 2);
     for (let p = 0; p < otherPatchCount; p++) {
-      const seed = shuffle(roomTiles.filter((t) => !used.has(`${t.x},${t.y}`)))[0];
+      const seed = shuffle(roomTiles.filter((t) => !used.has(`${t.x},${t.y}`) &&
+        (!otherAllowed || otherAllowed(t.x, t.y))))[0];
       if (!seed) break;
       const size = 4 + Math.floor(Math.random() * 6); // 4..9 tiles
-      const patch = growPatch(map, rooms, seed, size, used);
+      const patch = growPatch(map, rooms, seed, size, used, otherAllowed);
       for (const t of patch) {
         features.push({ x: t.x, y: t.y, feature: other });
       }
