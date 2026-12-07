@@ -195,6 +195,7 @@ import { generateWraithTexture } from './monsters/wraithTexture';
 import { generateCultistBoltTexture, generateGoblinArrowTexture, generateTrapArrowTexture } from './projectileTextures';
 import * as tiles from "./tiles";
 import { terrainFor } from './terrain';
+import { tryBlessShoeRitual } from './shoeBlessingRitual';
 import { placeChasmFallen } from './chasmDrops';
 import type { FeaturePlacement } from "./tiles";
 
@@ -639,10 +640,7 @@ export class Scene0 extends Phaser.Scene {
     // Re-center the camera on the player after a free pan.
     this.context.onResumeFollow = () => this.resumeFollow();
     this.context.onForgetFloorMemory = () => this.forgetFloorMemory();
-    import('./shoeBlessingRitual').then(({ tryBlessShoeRitual }) => {
-      this.context.onFloorItemPlaced = (item) => tryBlessShoeRitual(this.context, item);
-    }).catch(() => {});
-    this.context.onFloorItemPlaced = () => {};
+    this.context.onFloorItemPlaced = (item) => tryBlessShoeRitual(this.context, item);
   }
 
   private setupZoomControls(): void {

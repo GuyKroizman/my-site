@@ -88,7 +88,7 @@ export function loadLogic(path, bindings = {}) {
     terrainFor: () => bindings.tiles ?? bindings, ...tilePresentation, ...actorBodies, ...footprint, ...placement, ...combatFeedback,
     forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, bossArenaLayout, playMonsterDeath, ...equipmentGlyphs, tryReviveHero: () => false,
     // Headless fixtures have no Phaser scene; real floating text is a visual no-op.
-    spawnEntityFloatingText: () => {}, ...bindings };
+    spawnEntityFloatingText: () => {}, tryBlessShoeRitual: () => false, ...bindings };
   const exports = {};
   new Function('exports', ...Object.keys(dependencies), js)(exports, ...Object.values(dependencies));
   return exports;
