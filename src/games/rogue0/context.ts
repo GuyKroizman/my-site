@@ -127,6 +127,8 @@ export type GameContext = {
   dialog?: ActiveDialog;
   onDialogAdvance?: () => void;
   onDialogSkip?: () => void;
+  // Visual-only feedback for gate/statue glyph impacts (particles, shake).
+  onGateImpact?: (x: number, y: number, kind: 'rise' | 'short' | 'lock' | 'wake') => void;
   onStoreOpenChange?: (open: boolean) => void;
   inventoryOpen?: boolean;
   // Set by the UI scene so world interactions (e.g. recovering a dropped

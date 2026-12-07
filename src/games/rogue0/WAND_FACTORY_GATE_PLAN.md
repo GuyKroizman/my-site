@@ -106,9 +106,11 @@ half and the entrance at its south edge. The changes:
   5 tiles wide and 20 tiles long, ending at the gate. It is empty — no
   monsters are placed in it, and nothing grows or is hidden there.
 - **The gate** is a heavy portcullis across the full width of the corridor,
-  dragged shut at floor level. While it is down, the player cannot see what
-  lies behind it, and cannot pass, fly, levitate, or shoot spells through
-  it.
+  dragged shut at floor level. It is drawn at its full height — two tiles
+  tall — and brightly lit (pale steel catching warm light), so the whole
+  gate stands plainly visible in the dark corridor at every height. While
+  it is down, the player cannot see what lies behind it, and cannot pass,
+  fly, levitate, or shoot spells through it.
 - **The gate glyph** is a carved standing stone in a small notch to the
   right of the gate, where the corridor widens by one tile. The player
   stands in the notch, or just south of it, and zaps the stone.
@@ -476,3 +478,49 @@ Each step is finished and checked in play before the next begins.
 - **Q5 Dwij afterwards:** settled — when his awakening conversation ends
   he walks to the upstairs and disappears (section 7.1, stage 5). He does
   not stay, follow the player, or use the gate.
+
+## 12. Polish pass
+
+None of this changes any rule. It only makes what already happens easier
+to see and feel. Build it as one extra step after section 10, in this
+order:
+
+1. **Make the gate obviously move — and show all of it, lit.** Two pixels
+   per step is far too subtle. The portcullis is drawn at its full height,
+   two tiles tall, and **brightly lit**: pale steel with warm highlights
+   (as if catching the glyph's fire-glow), so the entire gate stands out
+   plainly against the dark corridor. No part of it is ever clipped by the
+   tile above or swallowed by darkness. Each counting hit slides the whole
+   panel up by about a quarter of a tile (roughly four pixels) smoothly,
+   with a heavy shudder as it settles; sinking steps drop the same
+   noticeable amount. When it locks fully open, the entire panel remains
+   visible, raised clear above the passage against its lit housing. A
+   short fire hit makes the gate shudder without rising; a wrong-element
+   hit only pings off it.
+2. **Impact feedback, still without words.** Counting hits throw up
+   stone chips and dust at the glyph and flash its rune brighter the
+   higher the gate stands; the locking hit shakes the gate row once,
+   properly. Short hits get a duller shake and a few falling chips.
+   Waking Dwij bursts stone chips outward with the crack.
+3. **Smooth walks.** Dwij glides between tiles on his way to the
+   upstairs instead of blinking tile to tile, and climbing the upstairs
+   fades him upward rather than vanishing in place. His footsteps keep
+   the one-tile-per-turn pace.
+4. **Idle life.** Both glyph stones gently pulse their glow (the gate
+   glyph's brightness still follows gate height). Living Dwij breathes:
+   a subtle two-frame sway/bob while he stands awake.
+5. **Sound variation.** The gate clank rises slightly in pitch with each
+   step; the locking clank is the deepest and loudest. The sinking
+   groan is quieter than a hit. A filling distiller bubbles continuously
+   (softly, only while in sight) instead of occasional drips.
+6. **Dialogue on touch screens.** Tapping the bubble advances (marked
+   with its ▸ hint). Optional, playtest permitting: also advance on a
+   tap anywhere outside the touch controls, so players are not hunting
+   for the bubble — guarding only against the tap that engaged him
+   being carried through.
+7. **Playtest tuning.** A full browser run of the floor (arrival →
+   Dwij → fuse the crate pair → six gate hits with a charged wand →
+   descent, plus save/reload mid-states) on desktop and phone, then
+   adjust the settled pacing numbers (10-turn refill, six gate steps,
+   six-flask limit, and the five-of-six charges wrinkle when the waking
+   zap used a gift wand) only if that run shows they chafe.

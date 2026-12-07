@@ -342,6 +342,9 @@ export class Scene0 extends Phaser.Scene {
   private dialogBubbleHint?: Phaser.GameObjects.Text;
   private dialogBubbleBounds?: { x: number; y: number; w: number; h: number };
   private lastDistillerDrip = 0;
+  private gateParticles: Array<{ x: number; y: number; vx: number; vy: number; age: number; life: number; color: number; size: number }> = [];
+  private gateParticleGraphics?: Phaser.GameObjects.Graphics;
+  private lastGateParticleTime = 0;
   private panStartX = 0;
   private panStartY = 0;
   private panning = false;
@@ -403,6 +406,10 @@ export class Scene0 extends Phaser.Scene {
       this.context.onStatueBump = undefined;
       this.context.onDialogAdvance = undefined;
       this.context.onDialogSkip = undefined;
+      this.gateParticleGraphics?.destroy();
+      this.gateParticleGraphics = undefined;
+      this.gateParticles = [];
+      this.context.onGateImpact = undefined;
       this.context.onGrassBurn = undefined;
       this.context.onWandZap = undefined;
       this.context.onShockArc = undefined;
@@ -611,6 +618,7 @@ export class Scene0 extends Phaser.Scene {
     this.context.onStatueBump = (x, y) => this.tryEngageDwij(x, y);
     this.context.onDialogAdvance = () => this.advanceDwijDialog();
     this.context.onDialogSkip = () => this.skipDwijDialog();
+    this.context.onGateImpact = (x, y, kind) => this.spawnGateImpact(x, y, kind);
     this.context.onDescend = () => this.tryDescend();
     this.context.onAscend = () => this.tryAscend();
     this.context.onOpenTalentTree = () => this.openTalentTree();
@@ -816,6 +824,7 @@ export class Scene0 extends Phaser.Scene {
     updateGrassBurns(this, this.context, this.time.now, isModalOpen(this.context));
     updateGasVisuals(this, this.context, this.time.now, isModalOpen(this.context));
     updateWandFactoryVisuals(this, this.time.now, isModalOpen(this.context), this.visible, this.factoryBottleFill());
+    this.updateFactoryIdleVisuals();
     this.updateDistillerDripSound();
     // Use interpolated sprite positions so walking/lunging actors swap order
     // smoothly, including monsters and items spawned after floor creation.
@@ -863,6 +872,7 @@ export class Scene0 extends Phaser.Scene {
     this.refreshFovIfNeeded();
     updateTargetTelegraphs(this, this.context.entities, this.context.map, this.visible);
     updateMonsterStatusVisuals(this, this.context.entities, this.time.now);
+    this.updateGateParticles();
     updateMonsterSleepVisuals(this, this.context.entities, this.time.now);
     updateSurpriseVisuals(this, this.context, this.time.now);
 
@@ -1367,7 +1377,7 @@ export class Scene0 extends Phaser.Scene {
     if (state.tray.bottleEmptySince === undefined) return;
     if (!this.context.visibleTiles.has(`${state.tray.x},${state.tray.y}`)) return;
     const now = this.time.now;
-    if (now - this.lastDistillerDrip < 1400) return;
+    if (now - this.lastDistillerDrip < 550) return;
     this.lastDistillerDrip = now;
     sfx.distillerDrip();
   }
@@ -1794,6 +1804,94 @@ export class Scene0 extends Phaser.Scene {
     this.dialogBubbleBounds = { x: bx, y: by, w, h };
   }
 
+  // Idle polish: glyph runes pulse dim/lit and a living Dwij breathes.
+  // Frames only — no game state, and frozen naturally while time is frozen.
+  private updateFactoryIdleVisuals(): void {
+    if (this.context.floor !== 10) return;
+    const tiles = terrainFor(this.context);
+    let gateHeight = 0;
+    let statueStage = 0;
+    tiles.forEachFeature((_x, _y, tile) => {
+      if (tile.feature === 'gate') gateHeight = Math.max(gateHeight, tile.gateHeight ?? 0);
+      if (tile.feature === 'statue') statueStage = tile.statueState ?? 0;
+    });
+    const litPhase = Math.floor(this.time.now / 650) % 2 === 0;
+    tiles.forEachFeature((x, y, tile) => {
+      const sprite = this.featureSprites?.get(`${x},${y}`);
+      if (!sprite) return;
+      if (tile.feature === 'glyph' && tile.glyphKind === 'gate') {
+        sprite.setFrame(`${litPhase ? (FACTORY_GATE_MAX_HEIGHT + 1) + gateHeight : gateHeight}`);
+      } else if (tile.feature === 'glyph' && tile.glyphKind === 'statue') {
+        const lit = statueStage >= 2 && statueStage < 5;
+        sprite.setFrame(`${(FACTORY_GATE_MAX_HEIGHT + 1) * 2 + (lit && litPhase ? 1 : 0)}`);
+      } else if (tile.feature === 'statue' && statueStage >= 3 && statueStage < 5) {
+        sprite.setFrame(litPhase ? '2' : '1');
+      }
+    });
+  }
+
+  // Impact chips and shakes for gate/statue glyph hits. Pure presentation:
+  // particles are world-space pixels with real-time lifetimes, spawned by
+  // the impact callback and stepped in the non-modal update.
+  private spawnGateImpact(x: number, y: number, kind: 'rise' | 'short' | 'lock' | 'wake'): void {
+    const map = this.context.map;
+    if (!map) return;
+    if (!this.gateParticleGraphics) {
+      this.gateParticleGraphics = this.add.graphics().setDepth(290);
+    }
+    const palette = kind === 'wake'
+      ? [0xa9adb5, 0x53c2b8, 0xe3b969]
+      : kind === 'short'
+        ? [0x7a7d84, 0xa9adb5]
+        : [0xffcd64, 0xf4742c, 0xd8dde2];
+    const count = kind === 'lock' ? 18 : kind === 'wake' ? 16 : kind === 'rise' ? 10 : 5;
+    const cx = map.tileToWorldX(x)! + 8;
+    const cy = map.tileToWorldY(y)! + 8;
+    for (let i = 0; i < count; i++) {
+      const angle = i * 2.399963;
+      const speed = 0.018 + (i % 4) * 0.009;
+      this.gateParticles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 0.02,
+        age: 0, life: 260 + (i % 5) * 40,
+        color: palette[i % palette.length], size: i % 3 === 0 ? 2 : 1
+      });
+    }
+    this.lastGateParticleTime = this.time.now;
+    // Shake the struck row: the gate tiles, or Dwij's statue when waking him.
+    const tiles = terrainFor(this.context);
+    tiles.forEachFeature((tx, ty, tile) => {
+      const shouldShake = kind === 'wake' ? tile.feature === 'statue' : tile.feature === 'gate';
+      if (!shouldShake) return;
+      const sprite = this.featureSprites?.get(`${tx},${ty}`);
+      if (!sprite) return;
+      const baseX = map.tileToWorldX(tx)!;
+      sprite.x = baseX + 2;
+      this.tweens.killTweensOf(sprite);
+      this.tweens.add({ targets: sprite, x: baseX, duration: 120, ease: 'Quad.easeOut' });
+    });
+  }
+
+  private updateGateParticles(): void {
+    if (!this.gateParticleGraphics) return;
+    const now = this.time.now;
+    const dt = Math.max(0, Math.min(50, now - this.lastGateParticleTime));
+    this.lastGateParticleTime = now;
+    const g = this.gateParticleGraphics;
+    g.clear();
+    if (!this.gateParticles.length) return;
+    this.gateParticles = this.gateParticles.filter(particle => particle.age < particle.life);
+    for (const particle of this.gateParticles) {
+      particle.age += dt;
+      particle.vy += 0.00012 * dt;
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      const alpha = Math.max(0, 1 - particle.age / particle.life);
+      g.fillStyle(particle.color, alpha);
+      g.fillRect(particle.x, particle.y, particle.size, particle.size);
+    }
+  }
+
   // Dwij's departure: one tile per factory tick along a shortest open route
   // to the upstairs tile. Arriving there he disappears, as if climbing up.
   // A blocked next tile (often the player following him) makes him wait.
@@ -1840,14 +1938,40 @@ export class Scene0 extends Phaser.Scene {
     }
     if (!previous) return;
     const [stepX, stepY] = stepKey.split(',').map(Number);
+    const map = context.map;
+    if (!map) return;
+    const fromSprite = this.featureSprites?.get(`${statue.x},${statue.y}`);
+    const fromX = fromSprite?.x ?? map.tileToWorldX(statue.x)!;
+    const fromY = fromSprite?.y ?? map.tileToWorldY(statue.y)!;
     tiles.clearFeature(statue.x, statue.y);
     if (stepX === targetX && stepY === targetY) {
       sfx.departUp();
+      this.syncFeatures();
+      // Fade upward as if climbing the stairs, instead of vanishing at once.
+      if (this.add?.sprite && this.tweens) {
+        const ghost = this.add.sprite(fromX, fromY, FACTORY_STATUE_TEXTURE, 1)
+          .setOrigin(0, 0).setDepth(250);
+        this.tweens.add({
+          targets: ghost, y: fromY - 16, alpha: 0, duration: 320,
+          onComplete: () => ghost.destroy()
+        });
+      }
     } else {
       tiles.setFeature(stepX, stepY, 'statue', { statueState: 4 });
       sfx.step();
+      this.syncFeatures();
+      // Glide to the new tile rather than blinking: the synced sprite starts
+      // back at the old tile position and tweens to its new one.
+      const moved = this.featureSprites?.get(`${stepX},${stepY}`);
+      if (moved) {
+        moved.setPosition(fromX, fromY);
+        this.tweens?.add({
+          targets: moved,
+          x: map.tileToWorldX(stepX)!, y: map.tileToWorldY(stepY)!,
+          duration: 180, ease: 'Quad.easeOut'
+        });
+      }
     }
-    this.syncFeatures();
   }
 
   // Fullscreen talents: same hard pause as the store (Phase 18). No world
@@ -2159,14 +2283,16 @@ export class Scene0 extends Phaser.Scene {
         return { textureKey: FACTORY_GATE_TEXTURE, frame: height };
       }
       case "glyph": {
-        // Glow follows progress: the gate glyph brightens with gate height,
-        // the statue glyph lights once Dwij has spoken (stage 2 or later).
-        let frame = state.glyphKind === 'statue' ? FACTORY_GATE_MAX_HEIGHT + 1 : 0;
+        // Glow follows progress: the gate glyph starts dim at its gate
+        // height (the idle pulse lights it), the statue glyph lights once
+        // Dwij has spoken (stage 2 or later). Atlas: gate dim 0-6, gate lit
+        // 7-13, statue dim 14, statue lit 15.
+        let frame = state.glyphKind === 'statue' ? (FACTORY_GATE_MAX_HEIGHT + 1) * 2 : 0;
         const tiles = terrainFor(this.context);
         tiles.forEachFeature((_x, _y, other) => {
           if (state.glyphKind === 'statue' && other.feature === 'statue' &&
               (other.statueState ?? 0) >= 2 && (other.statueState ?? 0) < 5) {
-            frame = FACTORY_GATE_MAX_HEIGHT + 2;
+            frame = (FACTORY_GATE_MAX_HEIGHT + 1) * 2 + 1;
           }
           if (state.glyphKind !== 'statue' && other.feature === 'gate') {
             frame = Math.max(frame, Math.min(FACTORY_GATE_MAX_HEIGHT, Math.floor(other.gateHeight ?? 0)));
@@ -2276,7 +2402,7 @@ export class Scene0 extends Phaser.Scene {
         : this.featureVisual(state, y);
       const visible = state.feature !== "trap" || state.trap !== "hidden";
       const upright = state.feature === 'portal' || state.feature === 'grass' || (state.feature === 'door' && state.door !== 'open')
-        || (state.feature === 'gate' && (state.gateHeight ?? 0) < FACTORY_GATE_MAX_HEIGHT)
+        || state.feature === 'gate'
         || state.feature === 'glyph'
         || (state.feature === 'statue' && (state.statueState ?? 0) < 5);
       // Stable visual variation without consuming gameplay randomness.
@@ -2294,6 +2420,9 @@ export class Scene0 extends Phaser.Scene {
         : state.feature === 'chasm' ? chasmFrame(mask)
         : visual.frame ?? 0;
 
+      const previousGateFrame = state.feature === 'gate' && sprite
+        ? Number((sprite.frame as unknown as { name?: string })?.name)
+        : Number.NaN;
       if (!sprite) {
         sprite = this.add
           .sprite(map.tileToWorldX(x)!, map.tileToWorldY(y)!, texKey, frame)
@@ -2302,6 +2431,14 @@ export class Scene0 extends Phaser.Scene {
         this.featureSprites.set(key, sprite);
       } else {
         sprite.setTexture(texKey, frame);
+      }
+      // The tall portcullis panel slides a quarter tile per step: when its
+      // frame changes, start from the old panel position and glide to rest.
+      if (state.feature === 'gate' && Number.isFinite(previousGateFrame) && previousGateFrame !== frame) {
+        const baseY = map.tileToWorldY(y)!;
+        sprite.setPosition(sprite.x, baseY + (frame - previousGateFrame) * 4);
+        this.tweens.killTweensOf(sprite);
+        this.tweens.add({ targets: sprite, y: baseY, duration: 180, ease: 'Quad.easeOut' });
       }
 
       if (state.feature === 'water') this.waterSprites.set(key, { sprite, x, y, mask });

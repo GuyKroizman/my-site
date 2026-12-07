@@ -31,32 +31,49 @@ function rect(pixels: number[][], x: number, y: number, w: number, h: number, co
   }
 }
 
-/** One portcullis tile at a given raised height (0 = shut, 6 = locked open). */
+/**
+ * One portcullis panel at a given raised height (0 = shut, 6 = locked open).
+ * The frame is 16x64 sprite pixels anchored on the gate tile's floor: four
+ * tiles of headroom so the whole 36px-tall panel (over two tiles) is always
+ * fully visible, brightly lit pale steel against the dark housing top. Each
+ * step raises the panel four pixels (a quarter tile); even locked open the
+ * entire panel still shows, raised clear above the passage.
+ */
 export function factoryGatePixels(height: number): number[][] {
   const raised = Math.max(0, Math.min(FACTORY_GATE_MAX_HEIGHT, Math.floor(height)));
-  const pixels = blank();
-  // Lintel the gate slides up into, present at every height.
-  rect(pixels, 0, 0, 16, 3, C.outline);
-  rect(pixels, 0, 0, 16, 2, C.iron);
-  for (const x of [1, 8, 14]) rect(pixels, x, 1, 1, 1, C.gold);
-  const bottom = 15 - raised * 2;
-  if (bottom > 3) {
-    // Vertical bars with a highlight edge, a mid band and a spiked foot.
-    for (const x of [1, 6, 11]) {
-      rect(pixels, x, 2, 2, bottom - 1, C.outline);
-      rect(pixels, x + 1, 2, 1, bottom - 1, C.steel);
-    }
-    rect(pixels, 0, Math.max(3, bottom - 6), 16, 2, C.outline);
-    rect(pixels, 0, Math.max(3, bottom - 6), 16, 1, C.iron);
-    rect(pixels, 0, bottom - 1, 16, 1, C.outline);
-    for (const x of [1, 6, 11]) {
-      rect(pixels, x, bottom, 2, 1, C.light);
-      rect(pixels, x, bottom + 1 > 15 ? 15 : bottom + 1, 1, 1, C.steel);
-    }
-    // Short chain links hanging from the lintel to the top band.
-    for (const x of [4, 9]) for (let y = 3; y < Math.max(4, bottom - 6); y += 2) {
-      rect(pixels, x, y, 1, 1, C.brass);
-    }
+  const pixels = blank(16, 64);
+  const paleSteel = 0xaebbc4;
+  // Lit housing the panel rises in front of, always fully drawn behind it.
+  rect(pixels, 0, 0, 16, 8, C.outline);
+  rect(pixels, 0, 0, 16, 6, C.iron);
+  rect(pixels, 0, 6, 16, 1, C.gold);
+  for (const x of [1, 8, 14]) rect(pixels, x, 2, 1, 1, C.gold);
+  const bottom = 63 - raised * 4;
+  const top = bottom - 35;
+  // Chains from the housing down to the panel's top edge.
+  for (const x of [4, 9]) for (let y = 8; y < top; y += 2) {
+    rect(pixels, x, y, 1, 1, C.brass);
+    rect(pixels, x, y, 1, 1, C.gold);
+  }
+  // Vertical bars: dark edges, bright lit faces, white-hot highlight edge.
+  for (const x of [1, 6, 11]) {
+    rect(pixels, x, top, 2, bottom - top, C.outline);
+    rect(pixels, x + 1, top, 1, bottom - top, paleSteel);
+    rect(pixels, x - 1 < 0 ? x : x - 1, top, 1, bottom - top, C.light);
+  }
+  // Horizontal bands across the bars, top, middle and foot.
+  for (const bandY of [top, top + 12, top + 24, bottom - 3]) {
+    rect(pixels, 0, bandY, 16, 2, C.outline);
+    rect(pixels, 0, bandY, 16, 1, paleSteel);
+  }
+  // Spiked foot along the bottom edge.
+  rect(pixels, 0, bottom - 1, 16, 1, C.outline);
+  for (const x of [1, 6, 11]) {
+    rect(pixels, x, bottom, 2, 1, C.light);
+  }
+  // Rivets catching the light on each band.
+  for (const bandY of [top, top + 12, top + 24]) {
+    for (const x of [2, 8, 13]) rect(pixels, x, bandY, 1, 1, C.gold);
   }
   return pixels;
 }
@@ -87,7 +104,7 @@ export function factoryGlyphPixels(kind: GlyphKind, glow = false): number[][] {
 }
 
 /** Dwij: robed wizard with staff. Stone-grey while petrified, living colours when awake. */
-export function factoryStatuePixels(awakened: boolean): number[][] {
+export function factoryStatuePixels(awakened: boolean, breath = false): number[][] {
   const pixels = blank();
   const main = awakened ? C.robe : C.stone;
   const light = awakened ? C.robeLight : C.stoneLight;
@@ -115,6 +132,7 @@ export function factoryStatuePixels(awakened: boolean): number[][] {
   rect(pixels, 3, 9, 2, 3, dark);
   rect(pixels, 11, 9, 2, 3, dark);
   rect(pixels, 5, 12, 6, 1, awakened ? C.gold : C.stoneDark);
+  if (awakened && breath) rect(pixels, 5, 8, 6, 1, C.light);
   // Staff with a glowing orb, held to the right.
   rect(pixels, 13, 4, 1, 12, C.wood);
   rect(pixels, 13, 4, 1, 12, C.woodLight);
@@ -134,6 +152,7 @@ export function generateFactoryGateTextures(scene: Phaser.Scene): void {
     if (scene.textures.exists(key)) return;
     const g = scene.make.graphics(undefined, false);
     const width = 16 * frames.length;
+    const frameHeight = frames[0]?.length ?? 16;
     frames.forEach((pixels, frame) => {
       pixels.forEach((row, y) => row.forEach((color, x) => {
         if (color < 0) return;
@@ -141,20 +160,26 @@ export function generateFactoryGateTextures(scene: Phaser.Scene): void {
         g.fillRect(frame * 16 + x, y, 1, 1);
       }));
     });
-    g.generateTexture(key, width, 16);
+    g.generateTexture(key, width, frameHeight);
     g.destroy();
     const texture = scene.textures.get(key);
     for (let frame = 0; frame < frames.length; frame++) {
-      texture.add(`${frame}`, 0, frame * 16, 0, 16, 16);
+      texture.add(`${frame}`, 0, frame * 16, 0, 16, frameHeight);
     }
   };
   atlas(FACTORY_GATE_TEXTURE, Array.from({ length: FACTORY_GATE_MAX_HEIGHT + 1 }, (_, h) => factoryGatePixels(h)));
-  // Glyph atlas: frames 0-6 are the gate glyph dim-to-lit as the gate rises;
-  // frame 7 is the statue glyph dim, frame 8 lit once Dwij has spoken.
+  // Glyph atlas: frames 0-6 are the gate glyph dim at each gate height,
+  // frames 7-13 the same heights lit (the idle pulse alternates between
+  // them); frame 14 is the statue glyph dim, frame 15 lit once Dwij has spoken.
   atlas(FACTORY_GLYPH_TEXTURE, [
-    ...Array.from({ length: FACTORY_GATE_MAX_HEIGHT + 1 }, (_, h) => factoryGlyphPixels('gate', h >= 3)),
+    ...Array.from({ length: FACTORY_GATE_MAX_HEIGHT + 1 }, () => factoryGlyphPixels('gate', false)),
+    ...Array.from({ length: FACTORY_GATE_MAX_HEIGHT + 1 }, () => factoryGlyphPixels('gate', true)),
     factoryGlyphPixels('statue', false),
     factoryGlyphPixels('statue', true)
   ]);
-  atlas(FACTORY_STATUE_TEXTURE, [factoryStatuePixels(false), factoryStatuePixels(true)]);
+  atlas(FACTORY_STATUE_TEXTURE, [
+    factoryStatuePixels(false),
+    factoryStatuePixels(true, false),
+    factoryStatuePixels(true, true)
+  ]);
 }

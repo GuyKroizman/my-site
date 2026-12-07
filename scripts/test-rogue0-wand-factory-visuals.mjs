@@ -20,12 +20,21 @@ import {
 // Gate, glyph and statue pixels: one portcullis frame per raised step.
 {
   const gateFrames = Array.from({ length: FACTORY_GATE_MAX_HEIGHT + 1 }, (_, h) => factoryGatePixels(h));
-  assert.ok(gateFrames.every(rows => rows.length === 16 && rows.every(row => row.length === 16)));
+  assert.ok(gateFrames.every(rows => rows.length === 64 && rows.every(row => row.length === 16)),
+    'gate frames are four tiles tall so the whole panel stays in view');
   assert.equal(new Set(gateFrames.map(f => JSON.stringify(f))).size, FACTORY_GATE_MAX_HEIGHT + 1,
     'every gate height draws differently');
-  assert.notEqual(gateFrames[0][15][6], -1, 'the shut gate reaches the floor');
-  assert.equal(gateFrames[FACTORY_GATE_MAX_HEIGHT][15][6], -1, 'the fully raised gate leaves the floor clear');
-  assert.notEqual(gateFrames[FACTORY_GATE_MAX_HEIGHT][1][6], -1, 'the lintel stays at full height');
+  assert.notEqual(gateFrames[0][63][6], -1, 'the shut gate reaches the floor');
+  assert.equal(gateFrames[FACTORY_GATE_MAX_HEIGHT][63][6], -1, 'the fully raised gate leaves the floor clear');
+  assert.notEqual(gateFrames[FACTORY_GATE_MAX_HEIGHT][39][6], -1,
+    'the raised panel bottom sits a quarter-tile-per-step above the floor');
+  assert.notEqual(gateFrames[FACTORY_GATE_MAX_HEIGHT][3][6], -1,
+    'the entire raised panel remains visible against the housing');
+  for (let h = 1; h <= FACTORY_GATE_MAX_HEIGHT; h++) {
+    const bottomOf = (rows) => Math.max(...rows.map((row, y) => row.some(c => c !== -1) ? y : -1));
+    assert.equal(bottomOf(gateFrames[h - 1]) - bottomOf(gateFrames[h]), 4,
+      `step ${h} raises the panel a quarter tile (4px)`);
+  }
   const gateGlyph = factoryGlyphPixels('gate');
   const statueGlyph = factoryGlyphPixels('statue');
   assert.ok(gateGlyph.length === 16 && statueGlyph.length === 16);
@@ -37,6 +46,8 @@ import {
   assert.notDeepEqual(stoneDwij, livingDwij, 'the living wizard does not look like the statue');
   assert.equal(stoneDwij[9][6], 0x4a4d55, 'the stone wizard carries weathering cracks');
   assert.notEqual(livingDwij[11][5], stoneDwij[11][5], 'the living robe differs from stone');
+  assert.notDeepEqual(factoryStatuePixels(true, true), livingDwij,
+    'the breathing frame differs from the still living frame');
 }
 
 // Pure animation selectors never touch gameplay state or RNG.
@@ -238,10 +249,10 @@ const hall = { x: 32, y: 22, w: 16, h: 16 };
   for (const key of [FACTORY_GATE_TEXTURE, FACTORY_GLYPH_TEXTURE, FACTORY_STATUE_TEXTURE]) {
     assert.equal(textures.has(key), true, `${key} is generated`);
   }
-  assert.equal(atlasFrames.size, (FACTORY_GATE_MAX_HEIGHT + 1) + (FACTORY_GATE_MAX_HEIGHT + 1 + 2) + 2,
-    'seven gate heights, seven gate-glyph heights plus two statue glyphs, and two statue forms are registered');
+  assert.equal(atlasFrames.size, (FACTORY_GATE_MAX_HEIGHT + 1) + ((FACTORY_GATE_MAX_HEIGHT + 1) * 2 + 2) + 3,
+    'seven gate heights, dim+lit gate glyphs plus two statue glyphs, and stone/living/breathing statue forms are registered');
   generateFactoryGateTextures(scene);
-  assert.equal(atlasFrames.size, (FACTORY_GATE_MAX_HEIGHT + 1) + (FACTORY_GATE_MAX_HEIGHT + 1 + 2) + 2,
+  assert.equal(atlasFrames.size, (FACTORY_GATE_MAX_HEIGHT + 1) + ((FACTORY_GATE_MAX_HEIGHT + 1) * 2 + 2) + 3,
     'gate texture generation is idempotent');
 }
 

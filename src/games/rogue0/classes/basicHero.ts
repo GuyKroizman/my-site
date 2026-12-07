@@ -741,15 +741,20 @@ export default class BasicHero extends Entity implements HeroControlHost {
             sfx.gateLock();
             sfx.steamSigh();
           } else {
-            sfx.gateRise();
+            sfx.gateRise(height);
           }
+          context.onGateImpact?.(tx, ty, raised >= GATE_MAX_HEIGHT ? 'lock' : 'rise');
           dungeon.onTerrainChanged?.();
         } else if (isGateGlyph) {
           // No words for a short or wrong-element hit: a dull thud for weak
           // fire, a metallic ping for the wrong element. The sinking itself
           // sounds when the scene's decay tick drops the gate.
-          if (item.damageType === 'fire') sfx.gateThud();
-          else sfx.gatePing();
+          if (item.damageType === 'fire') {
+            sfx.gateThud();
+            context.onGateImpact?.(tx, ty, 'short');
+          } else {
+            sfx.gatePing();
+          }
         } else if (isStatueGlyph) {
           // Any firebolt hit wakes Dwij once he has spoken; before that the
           // stone only dulls the bolt. Damage dealt is irrelevant here.
@@ -762,6 +767,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
             if (statueTile.state === 2) {
               tiles.setFeature(statueTile.x, statueTile.y, 'statue', { statueState: 3 });
               sfx.wakeStone();
+              context.onGateImpact?.(tx, ty, 'wake');
               dungeon.onTerrainChanged?.();
             } else if (statueTile.state === 0 || statueTile.state === 1) {
               sfx.glyphSizzle();

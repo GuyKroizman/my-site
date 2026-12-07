@@ -180,11 +180,13 @@ export const sfx = {
     [440, 554, 659, 880].forEach((f, i) => tone(f, 0.12, 'square', 0.09, i * 0.09));
   },
   // --- Wand Factory gate, distiller, stairs accident and Dwij (plan §8) ---
-  gateRise(): void {
-    tone(110, 0.18, 'square', 0.09, 0, 55);
+  gateRise(height = 0): void {
+    const step = Math.max(0, Math.min(5, Math.floor(height)));
+    const pitch = 1 + step * 0.07;
+    tone(110 * pitch, 0.18, 'square', 0.09, 0, 55 * pitch);
     noise(0.12, 0.08);
-    tone(392, 0.05, 'square', 0.04, 0.05);
-    tone(294, 0.05, 'square', 0.035, 0.11);
+    tone(392 * pitch, 0.05, 'square', 0.04, 0.05);
+    tone(294 * pitch, 0.05, 'square', 0.035, 0.11);
   },
   gateSink(): void {
     tone(85, 0.14, 'sawtooth', 0.055, 0, 45);
