@@ -19,7 +19,7 @@ const cases = [
   ['ghoul', { healthPoints: 30, movementSpeed: 2, attackDamage: 6, evasion: 0, xp: 5 },
     [false, false, false, false]],
   ['brute', { healthPoints: 72, movementSpeed: 1, attackDamage: 12, evasion: 0, xp: 10 },
-    [false, false, false, BerserkPotion]],
+    [false, false, false, false, false, false, false, BerserkPotion]],
   ['quloptsh', { healthPoints: 28, movementSpeed: 1, attackDamage: 7, evasion: 40, xp: 4 },
     [false]],
 ];

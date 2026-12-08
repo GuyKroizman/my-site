@@ -343,8 +343,9 @@ assert.equal(context.scene.input.enabled, true);
   assert.deepEqual(loot('Ghoul'), [false, false, false, false]);
   assert.deepEqual(loot('Cultist'), [false, false, false, false]);
   assert.deepEqual(loot('Mimic'), [false, false]);
-  assert.deepEqual(loot('Brute'), [false, false, false, stub.BerserkPotion]);
-  assert.deepEqual(loot('Skeleton'), [false, false, false, false, false, stub.BerserkPotion]);
+  assert.deepEqual(loot('Brute'), [false, false, false, false, false, false, false, stub.BerserkPotion]);
+  assert.deepEqual(loot('Skeleton'),
+    [false, false, false, false, false, false, false, false, false, false, false, stub.BerserkPotion]);
   assert.deepEqual(loot('Goblin'), []);
 }
 console.log('Rogue0 gem upgrades, scroll targeting, cancellation, cleansing, turn costs and retired Cursed Gem checks passed');

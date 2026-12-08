@@ -25,7 +25,9 @@ export default class Skeleton extends Monster {
       range: 0,
       // No gems: skeletons are the most common enemy, so their loot is
       // potions only. Gems come from rare treasures (see scene0/chest/mimic).
-      loot: [false, false, false, false, false, BerserkPotion]
+      // Berserk is a 1-in-12 roll (halved from 1-in-6): it is a stronger,
+      // longer buff now, so it should turn up less often.
+      loot: [false, false, false, false, false, false, false, false, false, false, false, BerserkPotion]
     }, x, y);
   }
 }

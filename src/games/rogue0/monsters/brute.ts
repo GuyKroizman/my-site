@@ -21,7 +21,8 @@ export default class Brute extends Monster {
       xp: MONSTER_XP.brute,
       range: 0,
       resistance: { physical: 2 },
-      loot: [false, false, false, BerserkPotion]
+      // 1-in-8 Berserk (halved from 1-in-4), matching its longer, stronger buff.
+      loot: [false, false, false, false, false, false, false, BerserkPotion]
     }, x, y);
   }
 

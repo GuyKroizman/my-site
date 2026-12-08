@@ -8,7 +8,7 @@ export const isShopFloor = (floor: number): boolean => SHOP_FLOORS.some(value =>
 // Explicit content pools, not constructor names inferred at runtime. The
 // renderer/item factory will resolve these ids; plans themselves need no DOM.
 const POTIONS = ['healing', 'strength', 'experience', 'invisibility', 'toxic-gas',
-  'liquid-flame', 'frost', 'haste', 'levitation', 'holy', 'berserk'].map(kind => `potion-${kind}`);
+  'liquid-flame', 'frost', 'haste', 'levitation', 'holy'].map(kind => `potion-${kind}`);
 const SCROLLS = ['identify', 'upgrade', 'remove-curse', 'teleport', 'rage', 'terror',
   'recharging', 'beckoning'].map(kind => `scroll-${kind}`);
 const WANDS = ['firebolt', 'frost', 'lightning', 'blast'].map(kind => `wand-${kind}`);
@@ -20,12 +20,16 @@ const ARTIFACTS = ['chalice-of-blood', 'fang-of-the-beast'];
 type WeightedKind = { kind: string; weight: number };
 const weighted = (kinds: string[], weight = 1): WeightedKind[] => kinds.map(kind => ({ kind, weight }));
 
+// Berserk sits outside the ordinary potion list at half weight: it is a
+// stronger, longer buff than the other potions, so shops offer it less often.
+const SHOP_POTIONS: readonly WeightedKind[] = [...weighted(POTIONS), ...weighted(['potion-berserk'], 0.5)];
+
 export const SHOP_POOLS: readonly (readonly WeightedKind[])[] = [
-  [...weighted(POTIONS), ...weighted(SCROLLS), ...weighted(['ration'], 4)],
+  [...SHOP_POTIONS, ...weighted(SCROLLS), ...weighted(['ration'], 4)],
   [...weighted(WANDS, 3), ...weighted(RINGS, 2),
     ...weighted(['stone-blink', 'stone-detect-curse'], 3),
     ...weighted(['stone-infuse'], 1),
-    ...weighted(POTIONS), ...weighted(SCROLLS)],
+    ...SHOP_POTIONS, ...weighted(SCROLLS)],
   [...weighted(['weapon', 'armor'], 10), ...weighted(RINGS, 3), ...weighted(ARTIFACTS)],
 ];
 

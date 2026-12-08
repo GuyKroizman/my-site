@@ -39,6 +39,8 @@ const CRIT_MULTIPLIER = 1.5;
 const SURPRISE_BONUS_DAMAGE = 2;
 const SURPRISE_BLEED_CHANCE = 0.5;
 const WEAKENED_ATTACK_PENALTY = 1;
+// Fallback for Strengthened effects saved before the bonus was stored on the
+// effect itself; current effects carry their own (level-scaled) value.
 const STRENGTHENED_ATTACK_BONUS = 2;
 
 function log(context: GameContext, text: string): void {
@@ -145,12 +147,14 @@ export function resolveAttack(
   if (hasEffect(attacker, "weakened")) {
     damage = Math.max(0, damage - WEAKENED_ATTACK_PENALTY);
   }
-  if (hasEffect(attacker, "strengthened")) {
-    damage += STRENGTHENED_ATTACK_BONUS;
+  const strengthened = (attacker.effects ?? []).find((e) => e.id === "strengthened");
+  if (strengthened) {
+    damage += strengthened.damageBonus ?? STRENGTHENED_ATTACK_BONUS;
   }
 
-  // Crit roll.
-  const crit = Math.random() < CRIT_CHANCE;
+  // Crit roll. Berserk-Strengthened raises the chance by its stored bonus.
+  const critChance = Math.min(1, CRIT_CHANCE + (strengthened?.critBonus ?? 0));
+  const crit = Math.random() < critChance;
   if (crit) {
     damage = Math.round(damage * CRIT_MULTIPLIER);
   }

@@ -48,6 +48,13 @@ export type StatusEffect = {
   poisonDamage?: number;
   // Per-turn damage of a fall wound, scaled to the floor it was earned on.
   woundDamage?: number;
+  // Per-hit bonuses carried by the Strengthened effect: flat attack damage and
+  // extra critical chance (a fraction, so 0.15 means +15 percentage points).
+  // Kept on the effect so a save/load preserves the values rolled when the
+  // buff began; absent on effects from older saves, which fall back to the
+  // original flat bonus in combat.
+  damageBonus?: number;
+  critBonus?: number;
   apply?(entity: Entity, context: GameContext): void;
   tick?(entity: Entity, context: GameContext): void;
   remove?(entity: Entity, context: GameContext): void;
@@ -61,6 +68,22 @@ function logDamage(entity: Entity, text: string): void {
 
 function showFloatingDamage(entity: Entity): boolean {
   return isEnemyVisible(entity.context, entity);
+}
+
+// The original flat Strengthened bonus. Still the default for sources that
+// pass no explicit bonus (the Brute's enrage) and the fallback combat uses
+// for effects saved before bonuses were stored on the effect.
+export const STRENGTHENED_DEFAULT_DAMAGE_BONUS = 2;
+
+// Extra critical chance while Berserk-Strengthened, on top of combat's 10%.
+export const BERSERK_CRIT_BONUS = 0.15;
+
+// Berserk damage grows with the hero: +2 at levels 1-2, then +1 every two
+// levels (level 10 hits for +6, level 19 for +11), roughly tracking the
+// hero's own +1 base attack per level without doubling full damage.
+export function berserkDamageBonusForLevel(heroLevel: number): number {
+  const level = Number.isFinite(heroLevel) ? Math.max(1, Math.floor(heroLevel)) : 1;
+  return STRENGTHENED_DEFAULT_DAMAGE_BONUS + Math.floor((level - 1) / 2);
 }
 
 export function hasEffect(entity: Entity, effectId: string): boolean {
@@ -94,6 +117,15 @@ export function applyEffect(entity: Entity, effect: StatusEffect, affectTerrain 
     }
     if (effect.id === "wounded") {
       existing.woundDamage = Math.max(existing.woundDamage ?? 1, effect.woundDamage ?? 1);
+    }
+    if (effect.id === "strengthened") {
+      // Re-drinking while buffed can only raise the stakes, never dilute a
+      // stronger roll (e.g. after levelling up mid-buff).
+      existing.damageBonus = Math.max(
+        existing.damageBonus ?? STRENGTHENED_DEFAULT_DAMAGE_BONUS,
+        effect.damageBonus ?? STRENGTHENED_DEFAULT_DAMAGE_BONUS
+      );
+      existing.critBonus = Math.max(existing.critBonus ?? 0, effect.critBonus ?? 0);
     }
     existing.nextTick = (entity.context.simulationTime ?? 0) + 1;
     // Refresh silently; the active status remains visible.
@@ -290,12 +322,20 @@ export function createCrippledEffect(duration = 3): StatusEffect {
   };
 }
 
-// Extra timed buff used by the adapted Berserk Potion demonstration.
-export function createStrengthenedEffect(duration = 10): StatusEffect {
+// Extra timed buff behind the Berserk Potion and the Brute's enrage.
+// Defaults keep the original flat +2 with no crit bonus for monster sources;
+// the potion passes its level-scaled bonus and crit bonus explicitly.
+export function createStrengthenedEffect(
+  duration = 10,
+  damageBonus = STRENGTHENED_DEFAULT_DAMAGE_BONUS,
+  critBonus = 0
+): StatusEffect {
   return {
     id: "strengthened",
     name: "Strengthened",
-    duration
+    duration,
+    damageBonus,
+    critBonus
   };
 }
 
@@ -446,7 +486,6 @@ const EFFECT_DESCRIPTIONS: Record<string, string> = {
   chilled: "Moves and attacks at half speed.",
   weakened: "Deals 1 less attack damage.",
   crippled: "Moves at half speed.",
-  strengthened: "Deals 2 bonus attack damage.",
   cursed: "Takes 1 damage per turn while cursed.",
   invisible: "Monsters cannot see you until you attack.",
   haste: "Doubles movement speed.",
@@ -469,6 +508,13 @@ export function describeEffect(effect: StatusEffect): string {
   }
   if (effect.id === "wounded" && !effect.description) {
     return `Takes ${effect.woundDamage ?? 1} damage per turn from a fall.`;
+  }
+  if (effect.id === "strengthened") {
+    const damageBonus = effect.damageBonus ?? STRENGTHENED_DEFAULT_DAMAGE_BONUS;
+    const critBonus = effect.critBonus ?? 0;
+    return critBonus > 0
+      ? `Deals ${damageBonus} bonus attack damage; critical chance +${Math.round(critBonus * 100)}%.`
+      : `Deals ${damageBonus} bonus attack damage.`;
   }
   return effect.description ?? EFFECT_DESCRIPTIONS[effect.id] ?? "";
 }
