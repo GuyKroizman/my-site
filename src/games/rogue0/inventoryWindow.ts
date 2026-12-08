@@ -23,6 +23,8 @@ const GAP = 6;
 // cell so the icons read as big as they do in the dungeon (an even factor keeps
 // the pixel art crisp under pixelArt rendering).
 const ICON_SCALE = 2;
+// Item artwork is 16px, so at ICON_SCALE the icon extends this far from centre.
+const ICON_HALF = 8 * ICON_SCALE;
 const EQUIP_COLS = 5;
 const BACKPACK_COLS = 4;
 const TITLE_BAR_H = 34;
@@ -48,6 +50,10 @@ const C = {
   cellUnknown: 0x352c22,
   cellCursed: 0x49151c,
   curseGlow: 0xd93645,
+  fireDeep: 0xa63824,
+  fireMid: 0xf58427,
+  fireHot: 0xffd66d,
+  fireCore: 0xffe596,
   cellHover: 0x2a2130,
   border: 0x3a3342,
   borderStrong: 0x5a5060,
@@ -365,6 +371,12 @@ export class InventoryWindow {
     if (item) {
       const disabled = (!!this.targetedItem && !this.targetedItem.canTargetItem(item)) ||
         (this.quickslot !== undefined && !this.context.player!.canQuickslot(item));
+      // A fire glyph is visible before identification, like its [Fire] name
+      // suffix, so its flames show on unknown gear too.
+      const fireGlyph = item.glyph === "fire";
+      if (fireGlyph) {
+        this.addFireGlyphFlames(this.winRoot!, x + CELL / 2, y + CELL / 2 + ICON_HALF, false);
+      }
       // Identification hides properties, not the artwork already visible on the floor.
       // Icons draw at ICON_SCALE (not the half-size, centred floor presentation
       // in rendering.presentFloorItem, which applies to the dungeon only).
@@ -374,6 +386,9 @@ export class InventoryWindow {
         .setScale(ICON_SCALE);
       if (item.tint) icon.tint = item.tint;
       this.winRoot!.add(icon);
+      if (fireGlyph) {
+        this.addFireGlyphFlames(this.winRoot!, x + CELL / 2, y + CELL / 2 + ICON_HALF, true);
+      }
 
       // Stack count in the bottom-right corner.
       if (item.count > 1) {
@@ -405,6 +420,69 @@ export class InventoryWindow {
       });
       box.on("pointerup", () => this.openMenu(item));
     }
+  }
+
+  // Flickering flame tongues around a fire-glyph weapon's icon. The Graphics
+  // object sits at the icon's bottom-centre and draws upward, so scaling it
+  // grows the flames from the base instead of moving them. The taller layer
+  // goes behind the icon (flames peek through its transparent pixels) and a
+  // shorter layer in front licks over its base; the two run out of phase.
+  private addFireGlyphFlames(
+    parent: Phaser.GameObjects.Container,
+    centerX: number,
+    bottomY: number,
+    front: boolean
+  ): void {
+    // Fake scenes in logic tests may not offer Graphics; plain icons remain.
+    if (!this.scene.add.graphics) return;
+    const fire = this.scene.add.graphics();
+    fire.setPosition(centerX, bottomY);
+    const tongues = front
+      ? [
+          { dx: -9, height: 7, lean: -1 },
+          { dx: -2, height: 9, lean: 0 },
+          { dx: 5, height: 8, lean: 1 },
+          { dx: 11, height: 6, lean: 1 }
+        ]
+      : [
+          { dx: -12, height: 12, lean: -1 },
+          { dx: -5, height: 16, lean: -1 },
+          { dx: 2, height: 13, lean: 0 },
+          { dx: 9, height: 17, lean: 1 },
+          { dx: 14, height: 11, lean: 1 }
+        ];
+    const rect = (x: number, y: number, w: number, h: number, color: number, alpha: number) => {
+      fire.fillStyle(color, alpha).fillRect(x, y, w, h);
+    };
+    // Glowing base the tongues rise from.
+    rect(-15, -2, 30, 2, C.fireMid, front ? 0.35 : 0.5);
+    for (const { dx, height, lean } of tongues) {
+      const alpha = front ? 0.95 : 0.85;
+      rect(dx - 2, -height + 3, 5, height - 3, C.fireDeep, alpha);
+      rect(dx - 3, -Math.floor(height * 0.55), 7, Math.floor(height * 0.55), C.fireMid, alpha);
+      rect(dx + lean, -height, 3, 4, C.fireMid, alpha);
+      rect(dx - 1, -Math.max(2, Math.floor(height * 0.45)), 2, Math.max(2, Math.floor(height * 0.45)), C.fireHot, alpha);
+    }
+    const embers = front
+      ? [{ dx: -11, dy: -12 }, { dx: 7, dy: -14 }, { dx: 1, dy: -11 }]
+      : [{ dx: -8, dy: -20 }, { dx: 12, dy: -21 }];
+    for (const { dx, dy } of embers) rect(dx, dy, 2, 2, C.fireCore, 0.9);
+
+    parent.add(fire);
+    fire.setAlpha(front ? 0.85 : 0.6);
+    fire.setScale(1.08, 0.82);
+    const flicker = this.scene.tweens.add({
+      targets: fire,
+      alpha: 1,
+      scaleX: 0.94,
+      scaleY: 1.14,
+      duration: front ? 170 : 240,
+      delay: front ? 90 : 0,
+      ease: "Sine.easeInOut",
+      yoyo: true,
+      repeat: -1
+    });
+    fire.once("destroy", () => flicker.remove());
   }
 
   private openMenu(item: Entity): void {
@@ -445,14 +523,23 @@ export class InventoryWindow {
     this.menuRoot.add(panel);
 
     // Use the same artwork as the floor and inventory, even before identification.
+    const iconCenterX = iconX + iconSize / 2;
+    const iconCenterY = ay + iconSize / 2;
+    const fireGlyph = item.glyph === "fire";
+    if (fireGlyph) {
+      this.addFireGlyphFlames(this.menuRoot, iconCenterX, iconCenterY + ICON_HALF, false);
+    }
     const icon = this.scene.add.sprite(
-      iconX + iconSize / 2,
-      ay + iconSize / 2,
+      iconCenterX,
+      iconCenterY,
       item.spriteTextureKey,
       item.spriteFrame
     ).setScale(ICON_SCALE);
     if (item.tint) icon.tint = item.tint;
     this.menuRoot.add(icon);
+    if (fireGlyph) {
+      this.addFireGlyphFlames(this.menuRoot, iconCenterX, iconCenterY + ICON_HALF, true);
+    }
 
     const name = this.scene.add.text(iconX + iconSize + 12, ay, item.displayName, {
       fontFamily: `${FONT_MONO}, monospace`, fontSize: 18,
