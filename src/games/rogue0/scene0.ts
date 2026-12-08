@@ -53,6 +53,7 @@ import {
 } from './chasmVisuals';
 import { TRAP_ALPHA, TRAP_TEXTURE, generateTrapTextures, trapFrame } from './trapVisuals';
 import { createPoisonGas, exposeToGas, nextGasEvent, tickGas, restoreGas } from "./gas";
+import { nextIceMeltEvent, shiftIceMeltTimers, tickIceMelt } from "./iceMelt";
 import { updateGasVisuals, clearGasVisuals } from './gasVisuals';
 import { removeEntity } from './entity';
 import { decodeRunSave, restoreRunState, type RunState, type SavedFloor } from './runPersistence';
@@ -636,10 +637,11 @@ export class Scene0 extends Phaser.Scene {
     this.context.onCreatePoisonGas = (x, y, source) => createPoisonGas(this.context, dungeon.getCurrentLevel(), x, y, source);
     this.context.onGasContact = actor => exposeToGas(this.context, actor);
     this.context.nextTerrainEvent = () => Math.min(
-      nextGasEvent(this.context), this.nextFactoryEvent());
+      nextGasEvent(this.context), this.nextFactoryEvent(), nextIceMeltEvent(this.context));
     this.context.onTerrainEvent = () => {
       tickGas(this.context);
       this.tickFactory();
+      if (tickIceMelt(this.context)) this.syncFeatures();
     };
     // Re-center the camera on the player after a free pan.
     this.context.onResumeFollow = () => this.resumeFollow();
@@ -997,6 +999,10 @@ export class Scene0 extends Phaser.Scene {
     if (restored) this.chasmRoom = undefined;
     this.context.poisonClouds = restoreGas(restored?.poisonClouds,
       restored ? (this.context.simulationTime ?? 0) - restored.savedAt : 0);
+    // Ice clocks pause while their floor is inactive, like gas and effects.
+    if (restored) {
+      shiftIceMeltTimers(this.context, (this.context.simulationTime ?? 0) - restored.savedAt);
+    }
     this.resizeCamera();
     this.stairsHinted = false;
     this.portalHinted = false;
@@ -2420,7 +2426,7 @@ export class Scene0 extends Phaser.Scene {
             ? chasmMask(x, y, (nx, ny) => tiles.getFeature(nx, ny) === 'chasm')
             : 0;
       const frame = state.feature === 'water' ? waterFrame(mask, x, y, this.time.now)
-        : state.feature === 'ice' ? iceFrame(mask, x, y)
+        : state.feature === 'ice' ? iceFrame(mask, x, y, state.iceMeltStage ?? 0)
         : state.feature === 'chasm' ? chasmFrame(mask)
         : visual.frame ?? 0;
 

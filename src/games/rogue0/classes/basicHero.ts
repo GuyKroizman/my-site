@@ -954,7 +954,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
           terrain.clearFeature(cell.x, cell.y);
           changed = true;
         } else if (frost && feature === 'water') {
-          terrain.setFeature(cell.x, cell.y, 'ice');
+          terrain.setFeature(cell.x, cell.y, 'ice', { iceFrozenAt: context.simulationTime ?? 0, iceMeltStage: 0 });
           changed = true;
         }
       }

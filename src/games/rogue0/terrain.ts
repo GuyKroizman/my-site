@@ -18,9 +18,11 @@ export function createTerrain() {
   };
 
   function setFeature(x: number, y: number, feature: TerrainFeature,
-    opts: { door?: DoorState; portal?: 'closed' | 'open'; trap?: TrapState; trapKind?: TrapKind; trapReusable?: boolean; blocksSight?: boolean; gateHeight?: number; glyphKind?: TileState['glyphKind']; statueState?: number; nextDecayAt?: number; bottleEmptySince?: number; bottleReadyAt?: number } = {}): void {
+    opts: { door?: DoorState; portal?: 'closed' | 'open'; trap?: TrapState; trapKind?: TrapKind; trapReusable?: boolean; blocksSight?: boolean; gateHeight?: number; glyphKind?: TileState['glyphKind']; statueState?: number; nextDecayAt?: number; iceFrozenAt?: number; iceMeltStage?: number; bottleEmptySince?: number; bottleReadyAt?: number } = {}): void {
     const k = key(x, y);
-    const stored: StoredTile = features.get(k) ?? { feature, x, y };
+    const existing = features.get(k);
+    const wasIce = existing?.feature === 'ice';
+    const stored: StoredTile = existing ?? { feature, x, y };
     stored.feature = feature;
     if (feature === 'portal') stored.portal = opts.portal ?? stored.portal ?? 'closed';
     else delete stored.portal;
@@ -37,6 +39,24 @@ export function createTerrain() {
     }
     if (feature === 'statue') stored.statueState = Math.max(0, Math.min(5, Math.floor(opts.statueState ?? stored.statueState ?? 0)));
     else delete stored.statueState;
+    if (feature === 'ice') {
+      // A fresh freeze stamps its clock; re-setting an existing ice tile
+      // (stage ticks, snapshot restores) keeps the original freeze time
+      // unless the caller supplies a new one. Stage 0 is the default and
+      // stays absent so bare/legacy ice snapshots round-trip unchanged.
+      stored.iceFrozenAt = Number.isFinite(opts.iceFrozenAt) ? opts.iceFrozenAt
+        : wasIce ? stored.iceFrozenAt : undefined;
+      if (stored.iceFrozenAt === undefined) delete stored.iceFrozenAt;
+      const requestedStage = opts.iceMeltStage;
+      const stage = Number.isFinite(requestedStage)
+        ? Math.max(0, Math.min(4, Math.floor(requestedStage as number)))
+        : wasIce ? (stored.iceMeltStage ?? 0) : 0;
+      if (stage > 0) stored.iceMeltStage = stage;
+      else delete stored.iceMeltStage;
+    } else {
+      delete stored.iceFrozenAt;
+      delete stored.iceMeltStage;
+    }
     if (feature === 'distillerTray') {
       if (opts.bottleEmptySince !== undefined && Number.isFinite(opts.bottleEmptySince)) stored.bottleEmptySince = opts.bottleEmptySince;
       else delete stored.bottleEmptySince;

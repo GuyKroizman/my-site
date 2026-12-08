@@ -33,6 +33,12 @@ export type TileState = {
   statueState?: number;
   // Gate glyph only: simulation time at which the raised gate next sinks.
   nextDecayAt?: number;
+  // Ice only: simulation time the water froze. Ice holds solid for
+  // ICE_SOLID_TURNS, then melts one stage per turn (iceMeltStage 1-4) while
+  // still behaving as ice, and becomes water at the end of the melt (see
+  // iceMelt.ts). Absent on legacy saves; the first melt tick stamps it.
+  iceFrozenAt?: number;
+  iceMeltStage?: number;
   // Distiller tray only: when its tray last stood empty, and when the next
   // flask becomes ready (empty + refill interval).
   bottleEmptySince?: number;
@@ -54,6 +60,8 @@ export type FeaturePlacement = {
   glyphKind?: GlyphKind;
   statueState?: number;
   nextDecayAt?: number;
+  iceFrozenAt?: number;
+  iceMeltStage?: number;
   bottleEmptySince?: number;
   bottleReadyAt?: number;
 };
@@ -151,7 +159,7 @@ export function describeTile(
       case "water":
         return "Water. Douses fire; frost turns it to ice. Shock hits arc through connected water into other grounded actors, including the caster.";
       case "ice":
-        return "Ice. Grounded entry slows movement for 2 time units. Burning actors melt it back to water. Does not conduct shock.";
+        return "Ice. Grounded entry slows movement for 2 time units. Burning actors melt it back to water. Does not conduct shock. Holds solid for 20 turns, then melts over 4 turns — it still slows you while melting — before becoming water.";
       case "grass":
         return "Tall grass. Blocks sight in both directions; only adjacent observers see a hiding occupant, though chests and mimics show above it. Walking onto it tramples it into bare floor, and fire burns it.";
       case "chasm":

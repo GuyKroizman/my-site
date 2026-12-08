@@ -1418,7 +1418,8 @@ for (const trapKind of ['dart', 'fire', 'frost', 'teleport', 'arrow', 'summon', 
   let remaining = 0; tiles.forEachFeature(() => remaining++);
   assert.equal(remaining, 0); assert.equal(refreshes, 1);
 }
-// Frost/ice use existing effect phases; terrain itself persists until melted.
+// Frost/ice use existing effect phases; terrain persists until melted by
+// fire (below) or by age after 20 solid turns plus 4 melt turns (at the end).
 {
   const { ctx, flyer } = flightSetup();
   tiles.clearAllFeatures();
@@ -1484,5 +1485,45 @@ for (const trapKind of ['dart', 'fire', 'frost', 'teleport', 'arrow', 'summon', 
   thrower.resolveThrowLanding(potion, 4, 4);
   assert.equal(tiles.getFeature(4, 4), 'ice');
   assert.equal(ctx.entities.includes(potion), false);
+  // Timed melt: the potion froze (4,4) at simulationTime 2.5. It holds solid
+  // for 20 turns, melts in stages over the next 4 while still slowing
+  // grounded entry, then becomes water.
+  const iceMelt = load('iceMelt', { tiles });
+  assert.equal(tiles.getTileState(4, 4).iceFrozenAt, 2.5, 'thrown frost stamps the freeze time');
+  ctx.simulationTime = 22.49;
+  iceMelt.tickIceMelt(ctx);
+  assert.equal(tiles.getTileState(4, 4).iceMeltStage, undefined, 'solid before 20 turns');
+  ctx.simulationTime = 24.5; // age 22: third melt turn
+  assert.equal(iceMelt.tickIceMelt(ctx), true);
+  assert.equal(tiles.getFeature(4, 4), 'ice');
+  assert.equal(tiles.getTileState(4, 4).iceMeltStage, 3);
+  flyer.effects = [];
+  flyer.x = 3; flyer.y = 4;
+  flightDungeon.moveEntityTo(ctx, flyer, 4, 4);
+  assert.equal(flightEffects.hasEffect(flyer, 'crippled'), true, 'melting ice still slows grounded entry');
+  assert.equal(tiles.getFeature(4, 4), 'ice', 'grounded entry does not consume melting ice');
+  ctx.simulationTime = 26.49; // age 23.99: final melt turn
+  iceMelt.tickIceMelt(ctx);
+  assert.equal(tiles.getTileState(4, 4).iceMeltStage, 4);
+  assert.equal(tiles.getFeature(4, 4), 'ice');
+  ctx.simulationTime = 26.5; // age 24: melt complete
+  assert.equal(iceMelt.tickIceMelt(ctx), true);
+  assert.equal(tiles.getFeature(4, 4), 'water', 'ice finishes melting back to water');
+  assert.equal(tiles.getTileState(4, 4).iceFrozenAt, undefined);
+  flightEffects.removeEffect(flyer, 'crippled');
+  flyer.x = 3; flyer.y = 4;
+  flightDungeon.moveEntityTo(ctx, flyer, 4, 4);
+  assert.equal(flightEffects.hasEffect(flyer, 'crippled'), false, 'meltwater no longer slows entry');
+  // A burning actor still melts a mid-melt tile instantly instead of waiting.
+  tiles.setFeature(4, 4, 'ice', { iceFrozenAt: 26.5, iceMeltStage: 0 });
+  ctx.simulationTime = 46.5; // age 20: first melt turn
+  iceMelt.tickIceMelt(ctx);
+  assert.equal(tiles.getTileState(4, 4).iceMeltStage, 1);
+  flightEffects.applyEffect(flyer, flightEffects.createBurningEffect());
+  flyer.x = 3; flyer.y = 4;
+  flightDungeon.moveEntityTo(ctx, flyer, 4, 4);
+  assert.equal(tiles.getFeature(4, 4), 'water', 'burning entry melts melting ice immediately');
+  assert.equal(flightEffects.hasEffect(flyer, 'burning'), false, 'meltwater extinguishes contact fire');
+  assert.equal(flightEffects.hasEffect(flyer, 'crippled'), false, 'melt before slowing');
 }
 console.log('terrain-pressure: generation, secrets, FOV, paths, persistence, reusable/summon/alarm/geyser/confusion traps, knockback, confused movement/AI, fire spread, frozen water, arrows, stacks, deaths and levitation passed');

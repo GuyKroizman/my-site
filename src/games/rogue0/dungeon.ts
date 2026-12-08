@@ -1298,7 +1298,7 @@ const dungeon = {
     for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, ny = y + dy;
       if (this.currentLevel[ny]?.[nx] !== 0 || tiles.getFeature(nx, ny) !== "water") continue;
-      tiles.setFeature(nx, ny, "ice");
+      tiles.setFeature(nx, ny, "ice", { iceFrozenAt: context.simulationTime ?? 0, iceMeltStage: 0 });
       count++;
     }
     if (count) {
