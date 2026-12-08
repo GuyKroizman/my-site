@@ -114,6 +114,8 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
     // contents, shop stock and pending chasm drops, not only floor entities.
     if (entity instanceof TieredWeapon) {
       entity.textureKey = WEAPON_TEXTURES[entity.tier - 1];
+      // Tier-3 rename migration: old saves still carry 'Broadsword'.
+      if (entity.tier === 3 && entity.name === 'Broadsword') entity.name = 'Falchion';
     }
     // Boss rename migration: old saves still carry 'Bone Lord' or
     // 'The Unblinking Coil'. Both name the creature now called the Writhing Maw.

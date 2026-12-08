@@ -1,10 +1,10 @@
 import type Phaser from "phaser";
 import { WEAPON_TEXTURES } from "./items/tieredEquipment";
 
-// Hand-placed 16px sprites for tiers 1-4: diagonal swords grow in length and
+// Hand-placed 16px sprites for tiers 1-2: diagonal swords grow in length and
 // blade width. No gradients or subpixel strokes, so edges stay crisp at the
-// game's nearest-neighbor zoom. Tier 5 (the greataxe) is a real PNG loaded by
-// scene0.ts as public/rogue0/items/greataxe.png under the same texture key.
+// game's nearest-neighbor zoom. Tiers 3-5 (falchion, greatsword, greataxe) are
+// real PNGs loaded by scene0.ts from public/rogue0/items/ under the same keys.
 // . transparent, # outline, e edge, s steel, d bevel/fullers,
 // g gold/brass, b dark metal, h leather, l leather wrap, j inset jewel.
 const PALETTE: Record<string, number> = {
@@ -51,44 +51,6 @@ const ART = [
     '..###...........',
     '................'
   ],
-  // Tier 3: broad diamond-ground blade with a dark fuller and bronze hilt.
-  [
-    '................',
-    '...........###..',
-    '..........#es#..',
-    '.........#esd#..',
-    '........#esdd#..',
-    '.......#esdd#...',
-    '......#esdd#....',
-    '...##.#sdd#.....',
-    '...#gb#dd#......',
-    '....#ggd#.......',
-    '.....#ggb#......',
-    '....#lh#bg#.....',
-    '...#lh#.###.....',
-    '..#gb#..........',
-    '..###...........',
-    '................'
-  ],
-  // Tier 4: long ice-steel greatsword, gilded swept guard and teal inset.
-  [
-    '............###.',
-    '...........#es#.',
-    '..........#esd#.',
-    '.........#esdd#.',
-    '........#esdd#..',
-    '.......#esdd#...',
-    '..##..#esdd#....',
-    '..#g#.#sdd#.....',
-    '...#gb#dd#......',
-    '....#gjg#.......',
-    '....#lhbg#......',
-    '...#lh#.#g#.....',
-    '..#lh#...##.....',
-    '.#gj#...........',
-    '.###............',
-    '................'
-  ],
 ] as const;
 
 /** Transparent pixels are -1; all other values are opaque RGB. */
@@ -111,8 +73,9 @@ function paint(scene: Phaser.Scene, key: string, pixels: number[], size = 16): v
 }
 
 export function generateWeaponTextures(scene: Phaser.Scene): void {
-  // Tiers 1-4 only: tier 5 (weapon-greataxe) is loaded from greataxe.png.
-  for (let tier = 1; tier <= 4; tier++) {
+  // Tiers 1-2 only: tiers 3-5 (weapon-falchion, weapon-greatsword,
+  // weapon-greataxe) are loaded from falchion.png / greatsword.png / greataxe.png.
+  for (let tier = 1; tier <= 2; tier++) {
     paint(scene, WEAPON_TEXTURES[tier - 1]!, weaponPixels(tier));
   }
 }

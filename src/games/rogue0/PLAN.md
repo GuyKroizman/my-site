@@ -382,7 +382,7 @@ Regression coverage lives in the item-upgrades and progression suites (part of
 the 41 headless suites); all pass, as does the production build. Visual
 verification and balance playtesting remain deferred.
 
-**Tier roster:** Dagger / Shortsword / Broadsword / Greatsword / Greataxe and
+**Tier roster:** Dagger / Shortsword / Falchion / Greatsword / Greataxe and
 Cloth / Leather / Mail / Scale / Plate Armor. At tier `t`, upgrade `u`, weapon
 damage is `t + u` to `5t + (t + 1)u`; base attack delays are 0.8 / 1 / 1 / 1.2 /
 1.4. Armor absorbs `2t + tu` physical damage. Freshly found armor, weapons and

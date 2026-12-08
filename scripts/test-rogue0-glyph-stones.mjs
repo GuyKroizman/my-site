@@ -606,7 +606,7 @@ function infuseScene() {
 {
   const { ctx, player } = infuseScene();
   const weapon = Object.assign(new Entity(), {
-    name: 'Broadsword', type: 'item', equipSlot: 'weapon', tier: 3, level: 0,
+    name: 'Falchion', type: 'item', equipSlot: 'weapon', tier: 3, level: 0,
     identified: false, context: ctx,
   });
   const armor = Object.assign(new Entity(), {

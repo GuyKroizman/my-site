@@ -28,7 +28,7 @@ const ICON_HALF = 8 * ICON_SCALE;
 // Diagonal-blade sword/dagger artwork (see weaponTextures.ts): their fire
 // follows the blade instead of rising from the foot of the icon.
 const BLADE_TEXTURES = new Set([
-  "weapon-dagger", "weapon-shortsword", "weapon-broadsword",
+  "weapon-dagger", "weapon-shortsword", "weapon-falchion",
   "weapon-greatsword"
 ]);
 const EQUIP_COLS = 5;

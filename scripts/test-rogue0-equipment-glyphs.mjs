@@ -22,7 +22,7 @@ assert.deepEqual([...glyphs.WEAPON_GLYPHS], ['fire', 'frost', 'luck', 'range', '
 assert.deepEqual([...glyphs.ARMOR_GLYPHS], ['thorns', 'push']);
 assert.equal(glyphs.EQUIPMENT_GLYPH_CHANCE, 0.25);
 
-const weaponLike = { type: 'item', equipSlot: 'weapon', name: 'Broadsword', glyph: '' };
+const weaponLike = { type: 'item', equipSlot: 'weapon', name: 'Falchion', glyph: '' };
 const armorLike = { type: 'item', equipSlot: 'armor', name: 'Mail Armor', glyph: '' };
 const scrollLike = { type: 'item', equipSlot: 'weapon', name: 'Scroll of Fireball', glyph: '' };
 const ringLike = { type: 'item', equipSlot: 'ring', name: 'Ring', glyph: '' };
@@ -44,17 +44,17 @@ assert.match(glyphs.equipmentGlyphDescription('thorns', 'armor'), /quarter of th
 
 // --- Random glyph assignment ----------------------------------------------
 {
-  const item = { type: 'item', equipSlot: 'weapon', name: 'Broadsword', glyph: '' };
+  const item = { type: 'item', equipSlot: 'weapon', name: 'Falchion', glyph: '' };
   assert.equal(glyphs.rollEquipmentGlyph(item, 0.25, seq([0.99])), false);
   assert.equal(item.glyph, '', 'an over-chance roll leaves the item plain');
 }
 {
-  const item = { type: 'item', equipSlot: 'weapon', name: 'Broadsword', glyph: '' };
+  const item = { type: 'item', equipSlot: 'weapon', name: 'Falchion', glyph: '' };
   assert.equal(glyphs.rollEquipmentGlyph(item, 0.25, seq([0, 0])), true);
   assert.equal(item.glyph, 'fire', 'weapon glyph index zero is fire');
 }
 {
-  const item = { type: 'item', equipSlot: 'weapon', name: 'Broadsword', glyph: '' };
+  const item = { type: 'item', equipSlot: 'weapon', name: 'Falchion', glyph: '' };
   assert.equal(glyphs.rollEquipmentGlyph(item, 0.25, seq([0, 0.999])), true);
   assert.equal(item.glyph, 'push', 'the last weapon glyph is push');
 }
@@ -106,7 +106,7 @@ assert.equal(glyphs.rollRandomGlyph(armorLike, seq([0.999])), 'push');
   };
   const ctx = { entities: [], messages: [] };
 
-  const weapon = { displayName: 'Broadsword [Fire]', glyph: 'fire' };
+  const weapon = { displayName: 'Falchion [Fire]', glyph: 'fire' };
   const attacker = { type: 'player', weapon, x: 1, y: 1 };
   const victim = { type: 'enemy', name: 'Goblin', x: 2, y: 1, healthPoints: 10 };
 

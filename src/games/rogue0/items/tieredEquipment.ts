@@ -18,7 +18,7 @@ export const ARMOR_TEXTURES = [
 export const WEAPON_TEXTURES = [
   "weapon-dagger",
   "weapon-shortsword",
-  "weapon-broadsword",
+  "weapon-falchion",
   "weapon-greatsword",
   "weapon-greataxe"
 ] as const;
@@ -34,7 +34,7 @@ export class TieredWeapon extends Entity {
   constructor(context: GameContext, x?: number, y?: number, tier = 1) {
     super();
     this.tier = Math.max(1, Math.min(5, Math.floor(tier)));
-    this.name = ["Dagger", "Shortsword", "Broadsword", "Greatsword", "Greataxe"][this.tier - 1];
+    this.name = ["Dagger", "Shortsword", "Falchion", "Greatsword", "Greataxe"][this.tier - 1];
     this.attackDelay = [0.8, 1, 1, 1.2, 1.4][this.tier - 1];
     this.textureKey = WEAPON_TEXTURES[this.tier - 1];
     this.init(context, x, y);
