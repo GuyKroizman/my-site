@@ -1,7 +1,6 @@
 // TypeScript errors after site migration - ignoring for game functionality
 import type { GameContext } from "../context";
-import Axe from "../items/axe";
-import Shield from "../items/shield";
+import { TieredWeapon, TieredArmor } from "../items/tieredEquipment";
 import BasicHero from "./basicHero";
 
 export default class Dwarf extends BasicHero {
@@ -15,19 +14,19 @@ export default class Dwarf extends BasicHero {
     this.healthPoints = 35;
     this.maxHealthPoints = 35;
 
-    const axe = new Axe(context);
-    const shield = new Shield(context);
-    this.addItem(axe);
-    this.addItem(shield);
-    this.equipItem(axe);
-    this.equipItem(shield);
+    const weapon = new TieredWeapon(context, undefined, undefined, 1);
+    const armor = new TieredArmor(context, undefined, undefined, 1);
+    this.addItem(weapon);
+    this.addItem(armor);
+    this.equipItem(weapon);
+    this.equipItem(armor);
 
     this.resistance = { physical: 1 };
 
     this.init(context, x, y);
   }
 
-  // Passive: Dwarven Armor — +1 armor (stacks with the equipped shield).
+  // Passive: Dwarven Armor — +1 armor (stacks with the equipped armor).
   protection() {
     return super.protection() + 1;
   }

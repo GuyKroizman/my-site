@@ -23,8 +23,8 @@ export const WEAPON_TEXTURES = [
   "weapon-greataxe"
 ] as const;
 
-// Initial progression curves, independent of hero XP. Legacy class starting
-// equipment remains usable; these are the dungeon's complete tiered roster.
+// Initial progression curves, independent of hero XP. These are the
+// dungeon's complete physical-gear roster, including class starting gear.
 export class TieredWeapon extends Entity {
   type: EntityType = "item";
   equipSlot: EquipSlot = "weapon";

@@ -16,11 +16,6 @@ import Ring from './items/ring';
 import Wand from './items/wand';
 import Chest from './items/chest';
 import { TieredWeapon, WEAPON_TEXTURES } from './items/tieredEquipment';
-import Shield from './items/shield';
-import Sword from './items/sword';
-import LongSword from './items/longSword';
-import Axe from './items/axe';
-import Hammer from './items/hammer';
 import Shoe from './items/Shoe';
 import Skeleton from './monsters/skelaton';
 import { CHEST_TEXTURE } from './chestTextures';
@@ -114,16 +109,6 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
       : entity instanceof Skeleton ? 'skeleton' : undefined;
     if (monsterArt) {
       entity.textureKey = monsterArt;
-    }
-    // Single-tier gear moved from atlas frames to generated silhouettes.
-    const gearArt = entity instanceof Shield ? 'armor-shield'
-      : entity instanceof Sword ? 'weapon-sword'
-      : entity instanceof LongSword ? 'weapon-longsword'
-      : entity instanceof Axe ? 'weapon-axe'
-      : entity instanceof Hammer ? 'weapon-hammer'
-      : entity instanceof Shoe ? 'junk-boot' : undefined;
-    if (gearArt) {
-      entity.textureKey = gearArt;
     }
     // Decode visits every item, including equipped/carried weapons, container
     // contents, shop stock and pending chasm drops, not only floor entities.

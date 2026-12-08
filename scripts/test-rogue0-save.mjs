@@ -124,15 +124,9 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   const Quloptsh = load('src/games/rogue0/monsters/quloptsh.ts', { Monster: Entity }).default;
   const Skeleton = load('src/games/rogue0/monsters/skelaton.ts', { Monster: Entity }).default;
   const Boss = load('src/games/rogue0/monsters/boss.ts', { Monster: Entity }).default;
-  // Real single-tier gear prototypes: art moved from atlas frames to generated
-  // silhouettes, so legacy saves must be re-pointed.
-  const Shield = load('src/games/rogue0/items/shield.ts', { Entity }).default;
-  const Sword = load('src/games/rogue0/items/sword.ts', { Entity }).default;
-  const Axe = load('src/games/rogue0/items/axe.ts', { Entity }).default;
-  const oldGear = [Shield, Sword, Axe].map(Class => Object.assign(Object.create(Class.prototype), {
-    type: 'item', tile: [776, 328, 382][[Shield, Sword, Axe].indexOf(Class)], identified: true,
-  }));
-  Object.assign(oldGear[1], { cursed: true, curseId: 'friendly' });
+  // A floor weapon carrying the retired Friendly curse, cleansed on load.
+  const floorWeapon = new TieredWeapon(savedContext, undefined, undefined, 1);
+  Object.assign(floorWeapon, { cursed: true, curseId: 'friendly' });
   const oldMonsters = [Ghoul, Brute, Quloptsh, Skeleton].map((Class, i) => Object.assign(Object.create(Class.prototype), {
     type: 'enemy', tile: [320, 322, 324, 323][i], healthPoints: 7, sleepTurnsRemaining: 11,
     x: 0, y: 0, effects: [], loot: [false], nextActionTime: 4.5,
@@ -163,7 +157,6 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   }).default;
   const registry = { hero: SavedHero, scroll: ScrollOfUpgrade, removeScroll: ScrollOfRemoveCurse,
     IceElemental, TieredWeapon, Ghoul, Brute, Quloptsh, Skeleton, Boss,
-    Shield, Sword, Axe,
     './items/gold.ts:default': Gold,
     './items/cursedGem.ts:default': Gold,
     './items/PotionOfStrength.ts:default': PotionOfStrength };
@@ -171,7 +164,7 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   const graph = encodeGraph({ player: hero, floor: 1, time: 0, nextTick: 1, messages: [],
     bossesSlain: new Set([5, 10]),
     knowledge: { appearances: [], known: [] }, floors: new Map([[1, {
-      map: [[0]], seen: [[true]], features: [], entities: [legacyIce, legacyRemoveCurse, ...oldMonsters, ...oldGear], savedAt: 0,
+      map: [[0]], seen: [[true]], features: [], entities: [legacyIce, legacyRemoveCurse, ...oldMonsters, floorWeapon], savedAt: 0,
       up: { x: 0, y: 0 }, down: { x: 0, y: 0 },
     }]]) }, registry);
   const { decodeRunSave, restoreRunState } = load('src/games/rogue0/runPersistence.ts', {
@@ -183,7 +176,7 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     Mimic: class {}, SwarmOfFlies: class {}, Chest: class {},
     CHEST_TEXTURE: 'chest-closed',
     IceElemental, Ghoul, Brute, Quloptsh, Skeleton,
-    Shield, Sword, Axe, LongSword: class {}, Hammer: class {}, Shoe: class {},
+    Shoe: class {},
     ICE_ELEMENTAL_TEXTURE: 'monster-ice-elemental',
     // The run decoder validates the saved chasm floor against the generator's
     // own candidate list, so it uses the real helpers.
@@ -200,7 +193,7 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   }
   assert.equal(run.player.weapon, run.player.backpack[5], 'equipped weapon keeps the shared item reference');
   for (const item of [run.player.weapon, run.player.backpack[1],
-    run.floors.get(1).entities.find(entity => entity instanceof Sword)]) {
+    run.floors.get(1).entities.find(entity => entity instanceof TieredWeapon)]) {
     assert.equal(item.cursed, false, 'retired Friendly curse is cleansed on equipped, carried and floor gear');
     assert.equal(item.curseId, '', 'retired curse ID is cleared');
   }
@@ -362,14 +355,6 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     assert.equal(monster.nextActionTime, 4.5);
     assert.deepEqual(monster.loot, [false]);
   }
-  const upgradedGear = run.floors.get(1).entities.slice(-3);
-  for (const [i, item] of upgradedGear.entries()) {
-    assert.ok(item instanceof [Shield, Sword, Axe][i]);
-    assert.equal(item.spriteTextureKey, ['armor-shield', 'weapon-sword', 'weapon-axe'][i]);
-    assert.equal(item.spriteFrame, 0);
-    assert.equal(item.tile, [776, 328, 382][i], 'stale atlas frame is carried, not used');
-    assert.equal(item.identified, true, 'art migration does not hide gear');
-  }
   // Regular Gems are retired: old checkpoints must not require the deleted class.
   {
     const { retireGemsFromSave } = load('src/games/rogue0/saveRetiredGems.ts');
@@ -476,8 +461,7 @@ assert.deepEqual(readRunSave(), {});
     ScrollOfUpgrade: class {}, ScrollOfRemoveCurse: class {}, TieredWeapon: class {},
     WEAPON_TEXTURES: [], Mimic: class {}, SwarmOfFlies: class {}, Chest: class {},
     CHEST_TEXTURE: 'chest-closed', IceElemental: class {}, Ghoul: class {}, Brute: class {},
-    Quloptsh: class {}, Skeleton: class {}, Shield: class {}, Sword: class {},
-    Axe: class {}, LongSword: class {}, Hammer: class {}, Shoe,
+    Quloptsh: class {}, Skeleton: class {}, Shoe,
     ICE_ELEMENTAL_TEXTURE: 'monster-ice-elemental',
     isChasmRoomFloor: mapgen.isChasmRoomFloor, pickChasmRoomFloor: mapgen.pickChasmRoomFloor,
   });

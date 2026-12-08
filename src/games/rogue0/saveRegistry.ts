@@ -5,15 +5,12 @@ import Dwarf from './classes/dwarf';
 import Cleric from './classes/cleric';
 import Elf from './classes/elf';
 import Wizard from './classes/wizard';
-import Axe from './items/axe';
 import BerserkPotion from './items/berserkPotion';
 import ChaliceOfBlood from './items/ChaliceOfBlood';
 import Chest from './items/chest';
 import SkeletalRemains from './items/skeletalRemains';
 import FangOfTheBeast from './items/FangOfTheBeast';
 import Gold from './items/gold';
-import Hammer from './items/hammer';
-import LongSword from './items/longSword';
 import PotionOfExperience from './items/PotionOfExperience';
 import PotionOfFrost from './items/PotionOfFrost';
 import PotionOfHaste from './items/PotionOfHaste';
@@ -40,7 +37,6 @@ import ScrollOfRemoveCurse from './items/ScrollOfRemoveCurse';
 import ScrollOfTeleport from './items/ScrollOfTeleport';
 import ScrollOfTerror from './items/ScrollOfTerror';
 import ScrollOfUpgrade from './items/ScrollOfUpgrade';
-import Shield from './items/shield';
 import Shoe from './items/Shoe';
 import BlessedShoe from './items/BlessedShoe';
 import DroppedBackpack from './items/droppedBackpack';
@@ -48,7 +44,6 @@ import StoneOfBlink from './items/stoneOfBlink';
 import StoneOfDetectCurse from './items/stoneOfDetectCurse';
 import StoneOfInfusion from './items/stoneOfInfusion';
 import StoneOfSwap from './items/stoneOfSwap';
-import Sword from './items/sword';
 import { TieredWeapon, TieredArmor } from './items/tieredEquipment';
 import Wand from './items/wand';
 import WandOfFirebolt from './items/WandOfFirebolt';
@@ -83,7 +78,6 @@ export const saveRegistry: Registry = {
   './classes/elf.ts:default': Elf,
   './classes/warrior.ts:default': Warrior,
   './classes/wizard.ts:default': Wizard,
-  './items/axe.ts:default': Axe,
   './items/berserkPotion.ts:default': BerserkPotion,
   './items/ChaliceOfBlood.ts:default': ChaliceOfBlood,
   './items/chest.ts:default': Chest,
@@ -96,8 +90,6 @@ export const saveRegistry: Registry = {
   // Healing. Their wire IDs stay and resolve to it so existing runs load.
   './items/fullHealPotion.ts:default': PotionOfHealing,
   './items/gold.ts:default': Gold,
-  './items/hammer.ts:default': Hammer,
-  './items/longSword.ts:default': LongSword,
   './items/minorHealPotion.ts:default': PotionOfHealing,
   './items/PotionOfExperience.ts:default': PotionOfExperience,
   './items/PotionOfFrost.ts:default': PotionOfFrost,
@@ -125,7 +117,6 @@ export const saveRegistry: Registry = {
   './items/ScrollOfTeleport.ts:default': ScrollOfTeleport,
   './items/ScrollOfTerror.ts:default': ScrollOfTerror,
   './items/ScrollOfUpgrade.ts:default': ScrollOfUpgrade,
-  './items/shield.ts:default': Shield,
   './items/Shoe.ts:default': Shoe,
   'item:blessed-shoe': BlessedShoe,
   'item:dropped-backpack': DroppedBackpack,
@@ -133,7 +124,6 @@ export const saveRegistry: Registry = {
   'item:stone-of-detect-curse': StoneOfDetectCurse,
   'item:stone-of-infusion': StoneOfInfusion,
   'item:stone-of-swap': StoneOfSwap,
-  './items/sword.ts:default': Sword,
   './items/tieredEquipment.ts:TieredArmor': TieredArmor,
   './items/tieredEquipment.ts:TieredWeapon': TieredWeapon,
   './items/wand.ts:default': Wand,

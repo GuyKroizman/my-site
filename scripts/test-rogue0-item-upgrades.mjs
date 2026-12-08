@@ -49,6 +49,7 @@ const Phaser = { Math: { Between: (min, max) => maximum ? max : min } };
 const dungeon = { log(context, text) { context.messages.push(text); } };
 const bindings = { Entity, upgrade, identify, removeEntity, Phaser, dungeon };
 const itemClass = (name, extra = {}) => load(`src/games/rogue0/items/${name}.ts`, { ...bindings, ...extra }).default;
+const { TieredWeapon, TieredArmor } = load('src/games/rogue0/items/tieredEquipment.ts', bindings);
 // Strength is permanent progression, independent of XP and attack buffs.
 const { actionCost } = load('src/games/rogue0/timing.ts');
 const Hero = load('src/games/rogue0/classes/basicHero.ts', {
@@ -104,8 +105,8 @@ assert.equal(hero.strength, 11);
 assert.equal(hero.baseAttack, attackBefore, 'Strength is not raw attack');
 hero.gainXp(hero.xpForNextLevel());
 assert.equal(hero.strength, 11, 'XP must not increase Strength');
-const heavy = new (itemClass('sword'))(strengthContext);
-heavy.tier = 3;
+const heavy = new TieredWeapon(strengthContext, undefined, undefined, 3);
+heavy.identified = true;
 hero.weapon = heavy;
 assert.equal(heavy.requiredStrength, 14);
 assert.equal(hero.strengthDeficit(heavy), 3);
@@ -127,8 +128,7 @@ hero.strength = 14;
 assert.equal(actionCost(hero, 'attack', 0.75), 0.75);
 assert.equal(hero.effectiveAccuracy, hero.accuracy);
 hero.strength = 10;
-const heavyArmor = new (itemClass('shield'))(strengthContext);
-heavyArmor.tier = 2;
+const heavyArmor = new TieredArmor(strengthContext, undefined, undefined, 2);
 hero.armor = heavyArmor;
 hero.evasion = 20;
 assert.equal(hero.effectiveEvasion, 20 / 1.2 ** 2);
@@ -154,7 +154,6 @@ try {
   Math.random = oldRandom;
 }
 
-const Shield = itemClass('shield');
 const Wand = itemClass('wand');
 const ScrollOfUpgrade = itemClass('ScrollOfUpgrade', { Wand });
 const Ring = itemClass('ring');
@@ -220,7 +219,7 @@ const Ring = itemClass('ring');
   const { InventoryWindow } = load('src/games/rogue0/inventoryWindow.ts', { Wand });
   const ctx = { messages: [], entities: [], scene: { input: { enabled: true } } };
   let ready = true, spent = 0;
-  const sword = new (itemClass('sword'))(ctx);
+  const sword = new TieredWeapon(ctx);
   const scroll = new ScrollOfUpgrade(ctx);
   scroll.count = 3;
   const owned = [sword, scroll];
@@ -247,7 +246,7 @@ const Ring = itemClass('ring');
   picker.dismiss();
   assert.equal(scroll.count, 2, 'cancelling does not spend another copy');
   assert.equal(spent, 0);
-  const backpackSword = new (itemClass('longSword'))(ctx);
+  const backpackSword = new TieredWeapon(ctx, undefined, undefined, 2);
   owned.push(backpackSword);
   player.useItem(scroll);
   picker.openMenu(backpackSword);
@@ -260,7 +259,7 @@ const Ring = itemClass('ring');
   assert.equal(picker.isOpen(), false);
   assert.equal(scroll.useOnItem(sword), false, 'cannot confirm outside your turn');
   ready = true;
-  assert.equal(scroll.canTargetItem(new (itemClass('sword'))(ctx)), false, 'unowned items rejected');
+  assert.equal(scroll.canTargetItem(new TieredWeapon(ctx)), false, 'unowned items rejected');
   assert.equal(scroll.canTargetItem(scroll), false);
   backpackSword.maxLevel = backpackSword.level;
   assert.equal(scroll.useOnItem(backpackSword), false, 'capped items do not waste scrolls');
@@ -286,7 +285,6 @@ const Ring = itemClass('ring');
   assert.equal(scroll.canTargetItem(artifact), false, 'artifacts retain their own progression');
 }
 const equipment = [
-  ['sword', 1, 5], ['axe', 2, 7], ['longSword', 4, 8], ['hammer', 3, 8],
   ['scrolloffireball', 1, 4], ['scrolloflightning', 1, 2],
 ];
 function contextFor(target) {
@@ -307,7 +305,7 @@ for (const [name, min, max] of equipment) {
   const items = contextFor(item);
   for (let level = 0; level <= 3; level++) {
     assert.equal(item.level, level, name);
-    const maxGain = equipment.slice(0, 4).some(([weapon]) => weapon === name) ? item.tier + 1 : 1;
+    const maxGain = 1;
     assert.ok(item.displayDescription.includes(`between ${min + level} and ${max + maxGain * level} damage`), name);
     maximum = false; assert.equal(item.damage(), min + level, name);
     maximum = true; assert.equal(item.damage(), max + maxGain * level, name);
@@ -323,45 +321,40 @@ for (const [name, min, max] of equipment) {
   identify(item);
   assert.equal(item.context.messages[0], `Identified: ${item.name}`);
 }
-// Legacy starting weapons and shields also show only base stats when unknown.
-for (const [name, min, max] of equipment.slice(0, 4)) {
-  const item = new (itemClass(name))({ messages: [] });
+// Tiered weapons and armor also show only base stats when unknown.
+{
+  const item = new TieredWeapon({ messages: [] }, undefined, undefined, 1);
   item.identified = false;
   item.level = 6;
   assert.equal(item.displayDescription,
-    `This tier-1 melee weapon deals ${min}-${max} damage and requires 10 strength to use properly.`);
+    'This tier-1 melee weapon deals 1-5 damage and requires 10 strength to use properly.');
   assert.equal(item.level, 6);
   assert.equal(item.requiredStrength, 7);
-}
-{
-  const shield = new Shield({ messages: [] });
-  shield.identified = false;
-  shield.level = 6;
-  assert.equal(shield.displayDescription,
-    'This tier-1 armor absorbs 1 physical damage and requires 10 strength to use properly.');
-  assert.equal(shield.protection(), 7, 'description does not alter actual protection');
+  const armor = new TieredArmor({ messages: [] }, undefined, undefined, 1);
+  armor.identified = false;
+  armor.level = 6;
+  assert.equal(armor.displayDescription,
+    'This tier-1 armor absorbs 2 physical damage and requires 10 strength to use properly.');
+  assert.equal(armor.protection(), 8, 'description does not alter actual protection');
 }
 
-// Every physical weapon and armor uses tier-sensitive upgrade gains, including
-// legacy starting gear. Scroll spell damage must keep its separate flat curve.
+// Every physical weapon and armor uses tier-sensitive upgrade gains.
+// Scroll spell damage must keep its separate flat curve (tested above).
 for (let tier = 1; tier <= 5; tier++) {
-  for (const [name, min, max] of equipment.slice(0, 4)) {
-    const item = new (itemClass(name))({ messages: [] });
-    item.tier = tier;
-    for (let level = 0; level <= 5; level++) {
-      assert.equal(item.level, level);
-      maximum = false; assert.equal(item.damage(), min + level);
-      maximum = true; assert.equal(item.damage(), max + (tier + 1) * level);
-      assert.ok(item.baseDescription.includes(`between ${min + level} and ${max + (tier + 1) * level} damage`));
-      upgrade(item);
-      assert.equal(item.tier, tier);
-    }
-  }
-  const armor = new Shield({ messages: [] });
-  armor.tier = tier;
+  const item = new TieredWeapon({ messages: [] }, undefined, undefined, tier);
+  item.identified = true;
   for (let level = 0; level <= 5; level++) {
-    assert.equal(armor.protection(), 1 + tier * level);
-    assert.ok(armor.baseDescription.includes(`Gives +${1 + tier * level} protection`));
+    assert.equal(item.level, level);
+    maximum = false; assert.equal(item.damage(), tier + level);
+    maximum = true; assert.equal(item.damage(), 5 * tier + (tier + 1) * level);
+    assert.ok(item.baseDescription.includes(`between ${tier + level} and ${5 * tier + (tier + 1) * level} damage`));
+    upgrade(item);
+    assert.equal(item.tier, tier);
+  }
+  const armor = new TieredArmor({ messages: [] }, undefined, undefined, tier);
+  for (let level = 0; level <= 5; level++) {
+    assert.equal(armor.protection(), 2 * tier + tier * level);
+    assert.ok(armor.baseDescription.includes(`Absorbs ${2 * tier + tier * level} physical damage`));
     upgrade(armor);
     assert.equal(armor.tier, tier);
   }
@@ -395,11 +388,12 @@ for (let tier = 1; tier <= 5; tier++) {
   assert.equal(armor.identified, true, 'armor learns from blows taken, using the same threshold');
   assert.equal(armor.displayName, 'Mail Armor +1 (Tier 3)');
 }
-const shield = new Shield({ messages: [] });
+const shield = new TieredArmor({ messages: [] }, undefined, undefined, 1);
+shield.identified = true;
 const shieldItems = contextFor(shield);
 for (let level = 0; level <= 2; level++) {
-  assert.equal(shield.protection(), 1 + level);
-  assert.ok(shield.displayDescription.includes(`+${1 + level} protection`));
+  assert.equal(shield.protection(), 2 + level);
+  assert.ok(shield.displayDescription.includes(`Absorbs ${2 + level} physical damage`));
   if (level === 0) {
     const scroll = new ScrollOfUpgrade(shield.context); shieldItems.push(scroll);
     assert.equal(scroll.useOnItem(shield), true);
@@ -565,7 +559,6 @@ chalice.identified = false; inventory.renderCell(0, 0, chalice, false);
 chalice.identified = true; inventory.renderCell(0, 0, chalice, true);
 assert.deepEqual(drawn, [['chalice-of-blood', 0], ['chalice-of-blood', 0]]);
 
-const Sword = itemClass('sword');
 class BasicHeroStub {
   talentRank() { return 0; }
   constructor(context) { this.context = context; this.items = []; this.turns = 0; this.hits = 0; }
@@ -573,9 +566,9 @@ class BasicHeroStub {
   equipItem(item) { this.weapon = item; }
   init() {}
 }
-const Elf = load('src/games/rogue0/classes/elf.ts', { BasicHero: BasicHeroStub, Sword, dungeon }).default;
+const Elf = load('src/games/rogue0/classes/elf.ts', { BasicHero: BasicHeroStub, TieredWeapon, dungeon }).default;
 const elf = new Elf({ messages: [] }, 0, 0);
-assert.ok(elf.weapon instanceof Sword);
+assert.ok(elf.weapon instanceof TieredWeapon);
 assert.equal(elf.skill, undefined, 'Elf has no active special');
 assert.equal(typeof elf.useSkill, 'undefined');
 assert.equal(fs.existsSync('src/games/rogue0/items/bow.ts'), false);

@@ -5,20 +5,20 @@ import fs from 'node:fs';
 import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 const { Entity, upgrade, removeEntity } = load('src/games/rogue0/entity.ts');
 let rollMaximum = false;
-const Axe = load('src/games/rogue0/items/axe.ts', {
+const { TieredWeapon, TieredArmor } = load('src/games/rogue0/items/tieredEquipment.ts', {
   Entity, Phaser: { Math: { Between: (min, max) => rollMaximum ? max : min } },
-}).default;
-const axe = new Axe({ messages: [] });
+});
+const axe = new TieredWeapon({ messages: [] }, undefined, undefined, 1);
+axe.identified = true;
 for (let level = 0; level <= 3; level++) {
   assert.equal(axe.level, level);
-  assert.ok(axe.displayDescription.includes(`between ${2 + level} and ${7 + 2 * level} damage`));
+  assert.ok(axe.displayDescription.includes(`between ${1 + level} and ${5 + 2 * level} damage`));
   rollMaximum = false;
-  assert.equal(axe.damage(), 2 + level);
+  assert.equal(axe.damage(), 1 + level);
   rollMaximum = true;
-  assert.equal(axe.damage(), 7 + 2 * level);
+  assert.equal(axe.damage(), 5 + 2 * level);
   if (level < 3) upgrade(axe);
 }
-const Shield = load('src/games/rogue0/items/shield.ts', { Entity }).default;
 const { identify } = load('src/games/rogue0/entity.ts');
 const ScrollOfUpgrade = load('src/games/rogue0/items/ScrollOfUpgrade.ts', {
   Entity, upgrade, identify, removeEntity, Wand: class {},
@@ -28,7 +28,7 @@ const ScrollOfUpgrade = load('src/games/rogue0/items/ScrollOfUpgrade.ts', {
 const context = { entities: [], messages: [] };
 const gem = Object.assign(new ScrollOfUpgrade(context), { count: 2 });
 // Prototype-only stubs carry no class-field defaults, so state maxLevel here.
-const shield = Object.assign(Object.create(Shield.prototype), { context, level: 0, maxLevel: 3, tier: 1, name: 'Shield', type: 'item', equipSlot: 'armor', identified: true });
+const shield = Object.assign(Object.create(TieredArmor.prototype), { context, level: 0, maxLevel: 3, tier: 1, name: 'Cloth Armor', type: 'item', equipSlot: 'armor', identified: true });
 let ready = true, turns = 0;
 const items = [gem];
 context.entities.push(gem);
@@ -47,8 +47,8 @@ ready = false;
 assert.equal(gem.useOnItem(shield), false);
 ready = true;
 assert.equal(gem.useOnItem(shield), true);
-assert.equal(shield.protection(), 2);
-assert.equal(shield.displayName, 'Shield +1 (Tier 1)');
+assert.equal(shield.protection(), 3);
+assert.equal(shield.displayName, 'Cloth Armor +1 (Tier 1)');
 assert.equal(gem.count, 1);
 assert.ok(context.entities.includes(gem));
 context.player.weapon = Object.assign(Object.create(Entity.prototype), { context, level: 2, maxLevel: 3, name: 'Sword', equipSlot: 'weapon' });
@@ -282,7 +282,7 @@ assert.equal(context.scene.input.enabled, true);
   assert.equal(ctx.messages[0], 'You have no other unidentified items.');
   assert.equal(uses, 4);
   assert.ok(hero.getAllItems().includes(spareScroll));
-  const gear = [new Axe(ctx), new Shield(ctx), ...['weapon', 'armor', 'ring', 'artifact', 'consumable', 'junk'].map(equipSlot =>
+  const gear = [new TieredWeapon(ctx, undefined, undefined, 1), new TieredArmor(ctx, undefined, undefined, 1), ...['weapon', 'armor', 'ring', 'artifact', 'consumable', 'junk'].map(equipSlot =>
     Object.assign(new Entity(), { context: ctx, type: 'item', equipSlot, description: 'Original item properties.' }))];
   hero.backpack = gear;
   for (const item of gear) {

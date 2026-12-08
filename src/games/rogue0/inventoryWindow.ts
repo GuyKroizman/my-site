@@ -29,7 +29,7 @@ const ICON_HALF = 8 * ICON_SCALE;
 // follows the blade instead of rising from the foot of the icon.
 const BLADE_TEXTURES = new Set([
   "weapon-dagger", "weapon-shortsword", "weapon-broadsword",
-  "weapon-greatsword", "weapon-sword", "weapon-longsword"
+  "weapon-greatsword"
 ]);
 const EQUIP_COLS = 5;
 const BACKPACK_COLS = 4;

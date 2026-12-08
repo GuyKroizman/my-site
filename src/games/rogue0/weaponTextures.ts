@@ -12,6 +12,25 @@ const PALETTE: Record<string, number> = {
 };
 
 const ART = [
+  // Tier 1: plain dagger.
+  [
+    '................',
+    '...........###..',
+    '..........#es#..',
+    '.........#es#...',
+    '........#esd#...',
+    '.......#esd#....',
+    '....##.#sd#.....',
+    '....#gb#d#......',
+    '.....#gg#.......',
+    '....#lhbg#......',
+    '...#lh#.##......',
+    '..##h#..........',
+    '....#...........',
+    '................',
+    '................',
+    '................'
+  ],
   // Tier 2: compact steel shortsword, brass crossguard, leather grip.
   [
     '................',
@@ -92,112 +111,10 @@ const ART = [
 
 /** Transparent pixels are -1; all other values are opaque RGB. */
 export function weaponPixels(tier: number): number[] {
-  const rows = ART[tier - 2];
+  const rows = ART[tier - 1];
   if (!rows) throw new RangeError(`No dedicated weapon artwork for tier ${tier}`);
   const palette = tier === 5 ? { ...PALETTE, j: 0xef7c78, d: 0x667393 } : PALETTE;
   return rows.flatMap(row => [...row].map(pixel => pixel === '.' ? -1 : palette[pixel]));
-}
-
-// Legacy single-tier weapons keep their own silhouettes instead of borrowing a
-// tiered blade, so a plain sword never reads as a tier-3 broadsword.
-export const LEGACY_WEAPON_ART = {
-  'weapon-dagger': [
-    '................',
-    '...........###..',
-    '..........#es#..',
-    '.........#es#...',
-    '........#esd#...',
-    '.......#esd#....',
-    '....##.#sd#.....',
-    '....#gb#d#......',
-    '.....#gg#.......',
-    '....#lhbg#......',
-    '...#lh#.##......',
-    '..##h#..........',
-    '....#...........',
-    '................',
-    '................',
-    '................'
-  ],
-  'weapon-sword': [
-    '................',
-    '...........###..',
-    '..........#es#..',
-    '..........#es#..',
-    '.........#esd#..',
-    '.........#esd#..',
-    '........#esdd#..',
-    '....###.#sdd#...',
-    '...#gbg##dd#....',
-    '....#gg#d#......',
-    '....#lhbg#......',
-    '...#lh#.#g#.....',
-    '..##h#...##.....',
-    '....#...........',
-    '................',
-    '................'
-  ],
-  'weapon-longsword': [
-    '............###.',
-    '...........#es#.',
-    '..........#es#..',
-    '..........#es#..',
-    '.........#esd#..',
-    '.........#esd#..',
-    '........#esdd#..',
-    '..##...#esdd#...',
-    '..#g#..#sdd#....',
-    '...#gb#dd#......',
-    '....#ggg#.......',
-    '...#lhbg#.......',
-    '..#lh#..#g#.....',
-    '.##h#....##.....',
-    '...#............',
-    '................'
-  ],
-  'weapon-axe': [
-    '................',
-    '.....##.........',
-    '....#es#........',
-    '...#esd#####....',
-    '...#esddddde#...',
-    '...#esddddde#...',
-    '....#sd#####....',
-    '.....##.........',
-    '......#lh#......',
-    '......#hh#......',
-    '......#lh#......',
-    '......#hh#......',
-    '......#lh#......',
-    '......#gb#......',
-    '.......##.......',
-    '................'
-  ],
-  'weapon-hammer': [
-    '................',
-    '................',
-    '....########....',
-    '...#esssssse#...',
-    '...#dddddddd#...',
-    '....#g####g#....',
-    '......#lh#......',
-    '......#hh#......',
-    '......#lh#......',
-    '......#hh#......',
-    '......#lh#......',
-    '......#hh#......',
-    '......#lh#......',
-    '......#gb#......',
-    '.......##.......',
-    '................'
-  ]
-} as const satisfies Record<string, readonly string[]>;
-
-export type LegacyWeaponTexture = keyof typeof LEGACY_WEAPON_ART;
-
-/** Pixels for a legacy single-tier weapon key; -1 is transparent. */
-export function legacyWeaponPixels(key: LegacyWeaponTexture): number[] {
-  return LEGACY_WEAPON_ART[key].flatMap(row => [...row].map(pixel => pixel === '.' ? -1 : PALETTE[pixel]));
 }
 
 function paint(scene: Phaser.Scene, key: string, pixels: number[], size = 16): void {
@@ -213,10 +130,7 @@ function paint(scene: Phaser.Scene, key: string, pixels: number[], size = 16): v
 }
 
 export function generateWeaponTextures(scene: Phaser.Scene): void {
-  for (let tier = 2; tier <= 5; tier++) {
+  for (let tier = 1; tier <= 5; tier++) {
     paint(scene, WEAPON_TEXTURES[tier - 1]!, weaponPixels(tier));
-  }
-  for (const key of Object.keys(LEGACY_WEAPON_ART) as LegacyWeaponTexture[]) {
-    paint(scene, key, legacyWeaponPixels(key));
   }
 }

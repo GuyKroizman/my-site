@@ -106,7 +106,7 @@ function categoryOf(ctor: ScenarioCtor): ScenarioCategory {
   if (proto instanceof Wand) return 'wand';
   if (/Potion/.test(ctor.name)) return 'potion';
   if (/Scroll/.test(ctor.name)) return 'scroll';
-  if (isOrExtends(ctor, TieredArmor) || /^(Shield)$/.test(ctor.name)) return 'armor';
+  if (isOrExtends(ctor, TieredArmor)) return 'armor';
   if (/^(Ration)$/.test(ctor.name)) return 'food';
   if (/^(Gold|Chest|ChaliceOfBlood|FangOfTheBeast|Shoe|StoneOfBlink|StoneOfDetectCurse|StoneOfSwap)$/.test(ctor.name)) {
     return 'treasure';

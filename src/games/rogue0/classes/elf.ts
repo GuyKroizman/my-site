@@ -1,7 +1,7 @@
 // TypeScript errors after site migration - ignoring for game functionality
 import BasicHero from "./basicHero";
 import type { GameContext } from "../context";
-import Sword from "../items/sword";
+import { TieredWeapon } from "../items/tieredEquipment";
 
 export default class Elf extends BasicHero {
   constructor(context : GameContext, x: number, y: number) {
@@ -14,9 +14,9 @@ export default class Elf extends BasicHero {
     this.healthPoints = 20;
     this.maxHealthPoints = 20;
 
-    const sword = new Sword(context);
-    this.addItem(sword);
-    this.equipItem(sword);
+    const weapon = new TieredWeapon(context, undefined, undefined, 1);
+    this.addItem(weapon);
+    this.equipItem(weapon);
 
     this.evasion = 10;
 

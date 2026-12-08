@@ -84,7 +84,7 @@ for (const glyph of ['', 'frost']) {
   assert.ok(!plain.children.some(child => child.rects), `a ${glyph || 'plain'} glyph draws no flames`);
 }
 {
-  const fired = render({ ...item, glyph: 'fire', spriteTextureKey: 'weapon-sword', spriteFrame: 0 });
+  const fired = render({ ...item, glyph: 'fire', spriteTextureKey: 'weapon-dagger', spriteFrame: 0 });
   const flames = fired.children.filter(child => child.rects);
   assert.equal(fired.icons.length, 1, 'flames are graphics, not extra item sprites');
   assert.equal(flames.length, 2, 'fire sword has a back and a front flame layer');
