@@ -61,7 +61,7 @@ for (const floor of [6, 11, 16, 21]) for (let roll = 0; roll < 20; roll++) {
   assert.equal(generated.map[portal.y][portal.x], 0);
   assert.equal(generated.map[portal.y + 1][portal.x], 0);
   assert.equal(generated.map[portal.y - 1][portal.x], 0);
-  assert.notDeepEqual([portal.x, portal.y], [generated.rooms[0].cx, generated.rooms[0].cy]);
+  assert.notDeepEqual([portal.x, portal.y], [spawnRoom.cx, spawnRoom.cy], 'the door never lands on the spawn tile');
 }
 for (let floor = 1; floor <= 26; floor++) {
   if (![6, 11, 16, 21].includes(floor)) {

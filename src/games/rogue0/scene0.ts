@@ -37,6 +37,7 @@ import { updateHeroBurning, clearHeroBurning } from './heroBurningVisuals';
 import { updateMonsterStatusVisuals, clearMonsterStatusVisuals } from './monsterStatusVisuals';
 import { updateHeroChilled, clearHeroChilled } from './heroChilledVisuals';
 import { updateHeroLevitating, clearHeroLevitating } from './heroLevitatingVisuals';
+import { updateHeroHaste, clearHeroHaste } from './heroHasteVisuals';
 import { showWandZap, showShockArc, updateWandZaps, clearWandZaps } from './wandZapVisuals';
 import {
   showFirePotionThrown, clearFirePotionThrows, showFireBurstFlames, clearFireBurstFlames,
@@ -390,6 +391,7 @@ export class Scene0 extends Phaser.Scene {
       clearHeroBurning(this);
       clearHeroChilled(this);
       clearHeroLevitating(this);
+      clearHeroHaste(this);
       clearWandZaps(this);
       clearWandFusionVisuals(this);
       clearWandFactoryVisuals(this);
@@ -841,6 +843,7 @@ export class Scene0 extends Phaser.Scene {
     updateHeroBurning(this, this.context.player, this.time.now);
     updateHeroChilled(this, this.context.player, this.time.now);
     updateHeroLevitating(this, this.context.player, this.time.now);
+    updateHeroHaste(this, this.context.player, this.time.now);
     // Music keeps playing (and reacting) while a modal is open, just quieter.
     setMusicDucked(isModalOpen(this.context));
     this.updateMusicState();
@@ -981,6 +984,7 @@ export class Scene0 extends Phaser.Scene {
     clearHeroBurning(this);
     clearHeroChilled(this);
     clearHeroLevitating(this);
+    clearHeroHaste(this);
     clearWandZaps(this);
     clearWandFusionVisuals(this);
     clearWandFactoryVisuals(this);

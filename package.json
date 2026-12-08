@@ -44,6 +44,7 @@
     "test:rogue0:hero-burning": "node scripts/test-rogue0-hero-burning.mjs",
     "test:rogue0:hero-chilled": "node scripts/test-rogue0-hero-chilled.mjs",
     "test:rogue0:hero-levitating": "node scripts/test-rogue0-hero-levitating.mjs",
+    "test:rogue0:hero-haste": "node scripts/test-rogue0-hero-haste.mjs",
     "test:rogue0:status-icons": "node scripts/test-rogue0-status-icons.mjs",
     "test:rogue0:grass-fire": "node scripts/test-rogue0-grass-fire.mjs",
     "test:rogue0:burning-grass": "node scripts/test-rogue0-burning-grass.mjs",
