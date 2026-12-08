@@ -322,9 +322,12 @@ assert.equal(context.scene.input.enabled, true);
 }
 // Removing Gems must preserve other monster loot probabilities.
 {
-  class ConfigMonster { constructor(_context, config) { this.loot = config.loot ?? []; } }
+  class ConfigMonster { constructor(_context, config) { this.loot = config.loot ?? []; this.gold = config.gold; } }
   const stub = {
-    Monster: ConfigMonster, BerserkPotion: class {},
+    Monster: ConfigMonster, BerserkPotion: class {}, PotionOfHealing: class {}, Ration: class {},
+    StoneOfInfusion: class {}, WandOfFirebolt: class {}, WandOfFrost: class {}, WandOfLightning: class {},
+    WandOfBlast: class {}, RingOfAccuracy: class {}, RingOfEvasion: class {}, RingOfElements: class {},
+    RingOfHaste: class {}, RingOfMight: class {},
     dungeon: { log() {} }, createBleedingEffect: () => [], createRegenerationEffect: () => ({}),
     applyEffect() {}, hasEffect: () => false, createStrengthenedEffect: () => ({}),
     GOBLIN_ARROW_TEXTURE: 'goblin-arrow', generateGoblinArrowTexture() {},
@@ -342,7 +345,21 @@ assert.equal(context.scene.input.enabled, true);
   const loot = name => new kinds[name]({ floor: 5 }).loot;
   assert.deepEqual(loot('Ghoul'), [false, false, false, false]);
   assert.deepEqual(loot('Cultist'), [false, false, false, false]);
-  assert.deepEqual(loot('Mimic'), [false, false]);
+  // The mimic always pays out: empty slots fall back to its guaranteed purse
+  // (15 gold at floor 5's band) — 50% gold, 20% healing, 20% berserk, 5% the
+  // enchantment stone, 5% a wand or a ring. No rations.
+  assert.deepEqual(loot('Mimic'), [
+    false, false, false, false, false, false, false, false, false, false,
+    stub.PotionOfHealing, stub.PotionOfHealing, stub.PotionOfHealing, stub.PotionOfHealing,
+    stub.BerserkPotion, stub.BerserkPotion, stub.BerserkPotion, stub.BerserkPotion,
+    stub.StoneOfInfusion,
+    [[stub.WandOfFirebolt, stub.WandOfFrost, stub.WandOfLightning, stub.WandOfBlast],
+     [stub.RingOfAccuracy, stub.RingOfEvasion, stub.RingOfElements, stub.RingOfHaste, stub.RingOfMight]],
+  ]);
+  const mimic = new kinds.Mimic({ floor: 5 });
+  assert.equal(mimic.gold, 15, 'mimic purse matches a real chest at this depth');
+  assert.equal(mimic.guaranteedDrop, true, 'a mimic always drops something');
+  assert.equal(new kinds.Mimic({ floor: 25 }).gold, 35, 'mimic purse scales to the deepest band');
   assert.deepEqual(loot('Brute'), [false, false, false, false, false, false, false, stub.BerserkPotion]);
   assert.deepEqual(loot('Skeleton'),
     [false, false, false, false, false, false, false, false, false, false, false, stub.BerserkPotion]);

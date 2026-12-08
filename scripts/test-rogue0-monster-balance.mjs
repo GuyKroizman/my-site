@@ -95,7 +95,9 @@ const Monster = load('src/games/rogue0/monsters/monster.ts', {
   Entity, dungeon, Phaser: { Math: { Between: () => 8 } },
 }).default;
 class Loot {}
-const bindings = { Monster, BerserkPotion: Loot, PotionOfHealing: Loot, Shoe: Loot,
+const bindings = { Monster, BerserkPotion: Loot, PotionOfHealing: Loot, Ration: Loot, Shoe: Loot,
+  StoneOfInfusion: Loot, WandOfFirebolt: Loot, WandOfFrost: Loot, WandOfLightning: Loot, WandOfBlast: Loot,
+  RingOfAccuracy: Loot, RingOfEvasion: Loot, RingOfElements: Loot, RingOfHaste: Loot, RingOfMight: Loot,
   BOSS_TEXTURE: 'boss', WRAITH_TEXTURE: 'wraith', FLY_SWARM_TEXTURE: 'swarm',
   DEADLY_FROG_TEXTURE: 'frog', FIRE_ELEMENTAL_TEXTURE: 'fire', ICE_ELEMENTAL_TEXTURE: 'ice',
   LIGHTNING_ELEMENTAL_TEXTURE: 'shock', CHEST_TEXTURE: 'chest' };
@@ -119,6 +121,9 @@ for (const [kind, Cls] of Object.entries(classes)) {
     } else if (kind === 'mimic') {
       const tier = Math.ceil(floor / 5);
       assert.deepEqual([actor.healthPoints, actor.attack()], [24 + tier * 8, 10 + tier * 4]);
+      assert.equal(actor.guaranteedDrop, true, 'mimic always drops something');
+      assert.equal(actor.gold, 10 + tier * 5, 'mimic purse matches a real chest at this tier');
+      assert.equal(actor.loot.length, 20, 'mimic loot table is the 20-slot guaranteed table');
     } else if (kind === 'swarm') {
       assert.deepEqual([actor.healthPoints, actor.attack()], [28, 6]);
     } else {

@@ -9,7 +9,10 @@ import { resolveEntityVisibility } from '../src/games/rogue0/actorVisibility.ts'
 const { Entity } = load('src/games/rogue0/entity.ts');
 Entity.prototype.init = function(context, x, y) { Object.assign(this, { context, x, y }); };
 const rewards = {};
-for (const name of ['Gold', 'Ration', 'PotionOfHealing', 'TieredWeapon', 'TieredArmor']) {
+for (const name of ['Gold', 'Ration', 'PotionOfHealing', 'BerserkPotion', 'StoneOfInfusion',
+  'WandOfFirebolt', 'WandOfFrost', 'WandOfLightning', 'WandOfBlast',
+  'RingOfAccuracy', 'RingOfEvasion', 'RingOfElements', 'RingOfHaste', 'RingOfMight',
+  'TieredWeapon', 'TieredArmor']) {
   rewards[name] = class extends Entity {};
 }
 const dungeon = { canStepBetween: () => true, log: () => {}, getCurrentLevel: () => [] };
@@ -28,6 +31,12 @@ const Monster = class extends Entity {
 };
 const Mimic = load('src/games/rogue0/monsters/mimic.ts', {
   Monster, CHEST_TEXTURE: 'chest-closed', MIMIC_TEXTURE: 'mimic-revealed',
+  PotionOfHealing: rewards.PotionOfHealing, BerserkPotion: rewards.BerserkPotion, Ration: rewards.Ration,
+  StoneOfInfusion: rewards.StoneOfInfusion,
+  WandOfFirebolt: rewards.WandOfFirebolt, WandOfFrost: rewards.WandOfFrost,
+  WandOfLightning: rewards.WandOfLightning, WandOfBlast: rewards.WandOfBlast,
+  RingOfAccuracy: rewards.RingOfAccuracy, RingOfEvasion: rewards.RingOfEvasion,
+  RingOfElements: rewards.RingOfElements, RingOfHaste: rewards.RingOfHaste, RingOfMight: rewards.RingOfMight,
 }).default;
 
 const context = { floor: 11, messages: [], entities: [] };
@@ -110,6 +119,7 @@ try {
   const [restoredChest, restoredMimic] = decodeGraph(graph, registry);
   assert.equal(restoredChest.visibleAboveGrass, true, 'restored chest keeps the tall-object rule');
   assert.equal(restoredMimic.visibleAboveGrass, true, 'restored mimic keeps the tall-object rule');
+  assert.equal(restoredMimic.guaranteedDrop, true, 'restored mimic keeps its guaranteed drop');
   tiles.clearAllFeatures();
 } finally {
   tiles.clearAllFeatures();

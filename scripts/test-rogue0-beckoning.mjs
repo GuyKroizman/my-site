@@ -24,8 +24,12 @@ const ai = load('src/games/rogue0/ai.ts', { dungeon, tiles, ...sight, hasEffect,
 const Monster = load('src/games/rogue0/monsters/monster.ts', {
   Entity, ...ai, dungeon, Gold: class {}, Phaser: { Math: { Between: () => 8 } },
 }).default;
+const MimicLootClasses = { PotionOfHealing: class {}, BerserkPotion: class {}, Ration: class {},
+  StoneOfInfusion: class {}, WandOfFirebolt: class {}, WandOfFrost: class {}, WandOfLightning: class {},
+  WandOfBlast: class {}, RingOfAccuracy: class {}, RingOfEvasion: class {}, RingOfElements: class {},
+  RingOfHaste: class {}, RingOfMight: class {} };
 const Mimic = load('src/games/rogue0/monsters/mimic.ts', {
-  Monster, CHEST_TEXTURE: 'chest', MIMIC_TEXTURE: 'mimic',
+  Monster, CHEST_TEXTURE: 'chest', MIMIC_TEXTURE: 'mimic', ...MimicLootClasses,
 }).default;
 const Scroll = load('src/games/rogue0/items/ScrollOfBeckoning.ts', { Entity, removeEntity, dungeon }).default;
 const config = { name: 'Listener', description: '', healthPoints: 10, movementSpeed: 1,
@@ -152,7 +156,7 @@ for (const turn of [ai.enemyTurn, ai.swarmTurn]) {
   const before = [mimic.x, mimic.y];
   mimic.turn();
   assert.notDeepEqual([mimic.x, mimic.y], before);
-  const registry = { mimic: Mimic, scroll: Scroll };
+  const registry = { mimic: Mimic, scroll: Scroll, ...MimicLootClasses };
   const saved = JSON.parse(JSON.stringify(encodeGraph({ mimic, scroll }, registry)));
   const restored = decodeGraph(saved, registry, e => { e.context = context; });
   assert.ok(restored.scroll instanceof Scroll, 'new scroll survives save/load');

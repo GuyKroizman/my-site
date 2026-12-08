@@ -223,6 +223,13 @@ export default class Monster extends Entity {
     return this.rangeValue;
   }
 
+  // Whether an empty item roll still always pays the gold purse. Ordinary
+  // monsters leave gold to chance (see onDestroy); treasure-guarding kinds
+  // override this on the prototype, so saved instances stay guaranteed too.
+  get guaranteedDrop(): boolean {
+    return false;
+  }
+
   playDeathAnimation(sprite: Phaser.GameObjects.Sprite): boolean {
     return playMonsterDeath(this.context, sprite, this.name, this.x, this.y, this.footprint);
   }
@@ -258,7 +265,13 @@ export default class Monster extends Entity {
       if (lucky && !this.loot[lootIndex]) {
         lootIndex = Phaser.Math.Between(0, this.loot.length - 1);
       }
-      const item = this.loot[lootIndex];
+      let item = this.loot[lootIndex];
+      // A slot may be a nested group of constructors (e.g. a mimic's
+      // wand-or-ring slot): roll down through groups until a constructor
+      // remains, choosing a category group before a kind within it.
+      while (Array.isArray(item) && item.length > 0) {
+        item = item[Phaser.Math.Between(0, item.length - 1)];
+      }
       if (item) {
         drop(new item(this.context, x, y));
         return; // An item or gold, never both.
@@ -266,10 +279,11 @@ export default class Monster extends Entity {
     }
 
     // If the item roll produced nothing, give a 25% chance of floor currency
-    // (50% with a Luck weapon glyph). Death never credits the wallet; gold
-    // uses the normal floor pickup flow.
+    // (50% with a Luck weapon glyph), unless this monster always pays out
+    // its purse (guaranteedDrop, e.g. a mimic). Death never credits the
+    // wallet; gold uses the normal floor pickup flow.
     const lucky = this.context.player?.weapon?.glyph === 'luck';
-    if (this.gold > 0 && Phaser.Math.Between(1, lucky ? 2 : 4) === 1) {
+    if (this.gold > 0 && (this.guaranteedDrop || Phaser.Math.Between(1, lucky ? 2 : 4) === 1)) {
       drop(new Gold(this.context, x, y, this.gold));
     } else {
       announceDeath(this.context, this, `${this.name} was killed.`);

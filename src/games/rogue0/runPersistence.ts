@@ -200,7 +200,10 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
         !Array.isArray(data.features) || !Array.isArray(data.entities) || !Array.isArray(data.seen) ||
         !Number.isFinite(data.savedAt) || !data.up || !data.down) throw new Error('Invalid saved floor');
     for (const entity of data.entities) {
-      if (entity instanceof Mimic) entity.restoreLegacyStrength(floor);
+      if (entity instanceof Mimic) {
+        entity.restoreLegacyStrength(floor);
+        entity.restoreLegacyLoot(floor);
+      }
       if (entity instanceof SwarmOfFlies) entity.flying = true;
       // Older saves stored the flat tilesheet chest for both containers and
       // dormant mimics; point them at the generated chest art.

@@ -2,6 +2,40 @@ import Monster from "./monster";
 import type { GameContext } from "../context";
 import type { Entity } from '../entity';
 import { CHEST_TEXTURE, MIMIC_TEXTURE } from '../chestTextures';
+import PotionOfHealing from "../items/PotionOfHealing";
+import BerserkPotion from "../items/berserkPotion";
+// Kept only to recognise ration-era saved tables in restoreLegacyLoot.
+import Ration from "../items/ration";
+import StoneOfInfusion from "../items/stoneOfInfusion";
+import WandOfFirebolt from "../items/WandOfFirebolt";
+import WandOfFrost from "../items/WandOfFrost";
+import WandOfLightning from "../items/WandOfLightning";
+import WandOfBlast from "../items/WandOfBlast";
+import RingOfAccuracy from "../items/RingOfAccuracy";
+import RingOfEvasion from "../items/RingOfEvasion";
+import RingOfElements from "../items/RingOfElements";
+import RingOfHaste from "../items/RingOfHaste";
+import RingOfMight from "../items/RingOfMight";
+
+// Mimics scale across the same five region bands as the real chests.
+const tierForFloor = (floor: number | undefined): number =>
+  Math.max(1, Math.min(5, Math.ceil((floor ?? 1) / 5)));
+
+// The purse inside a real chest at this depth (see items/chest.ts).
+const mimicPurse = (floor: number | undefined): number => 10 + tierForFloor(floor) * 5;
+
+// Twenty slots, rolled uniformly. The ten empty slots pay the purse instead:
+// guaranteedDrop makes the gold fallback unconditional, so no slot drops
+// nothing. The last slot is a nested group (see Monster.onDestroy): a wand
+// or a ring, chosen by category first, then by kind within the category.
+const mimicLoot = (): any[] => [
+  false, false, false, false, false, false, false, false, false, false, // 50% purse
+  PotionOfHealing, PotionOfHealing, PotionOfHealing, PotionOfHealing, // 20%
+  BerserkPotion, BerserkPotion, BerserkPotion, BerserkPotion, // 20%
+  StoneOfInfusion, // 5% enchantment stone
+  [[WandOfFirebolt, WandOfFrost, WandOfLightning, WandOfBlast],
+   [RingOfAccuracy, RingOfEvasion, RingOfElements, RingOfHaste, RingOfMight]], // 5% a wand or a ring
+];
 
 export default class Mimic extends Monster {
   private provoked = false;
@@ -20,6 +54,11 @@ export default class Mimic extends Monster {
   // chest-shaped obstacle and walks around it rather than waking the mimic.
   get isDormantMimic(): boolean {
     return !this.provoked;
+  }
+
+  // The fake chest always pays out: an empty item roll still drops its purse.
+  get guaranteedDrop(): boolean {
+    return true;
   }
 
   private provoke(): void {
@@ -56,9 +95,23 @@ export default class Mimic extends Monster {
     if (amount > 0) this.provoke();
   }
 
+  // Saves from before the guaranteed payout stored the old no-item table
+  // ([false, false]) and the default 3-gold purse; the first guaranteed
+  // table then paid Rations. Upgrade either legacy table in place, priced
+  // for the floor the mimic is stored on; mimics already carrying the
+  // current table are untouched.
+  restoreLegacyLoot(floor: number): void {
+    if (!Array.isArray(this.loot)) return;
+    const noItemTable = this.loot.length === 2 && !this.loot.some(Boolean);
+    const rationTable = this.loot.length === 8 && this.loot.includes(Ration);
+    if (!noItemTable && !rationTable) return;
+    this.loot = mimicLoot();
+    this.gold = mimicPurse(floor);
+  }
+
   restoreLegacyStrength(floor: number): void {
     if (this.maxHealthPoints !== 4) return;
-    const tier = Math.max(1, Math.min(5, Math.ceil(floor / 5)));
+    const tier = tierForFloor(floor);
     this.maxHealthPoints = 24 + tier * 8;
     if (this.healthPoints > 0) this.healthPoints += this.maxHealthPoints - 4;
     this.attackDamage = 10 + tier * 4;
@@ -68,7 +121,7 @@ export default class Mimic extends Monster {
   }
 
   constructor(context: GameContext, x?: number, y?: number) {
-    const tier = Math.max(1, Math.min(5, Math.ceil((context.floor ?? 1) / 5)));
+    const tier = tierForFloor(context.floor);
     super(context, {
       name: "Mimic",
       musicCue: 'mimic',
@@ -83,8 +136,12 @@ export default class Mimic extends Monster {
       protection: 1 + Math.floor(tier / 2),
       xp: 8 + tier * 4,
       range: 0,
-      // Regular Gems were retired; keep the no-item slots and normal gold.
-      loot: [false, false]
+      // Improved treasure, guaranteed (see guaranteedDrop): empty slots pay
+      // a chest-sized purse instead of nothing, the rest roll healing,
+      // berserk, an enchantment stone, or a wand or ring — the reward for
+      // fighting the chest itself. No rations.
+      gold: mimicPurse(context.floor),
+      loot: mimicLoot()
     }, x, y);
   }
 }

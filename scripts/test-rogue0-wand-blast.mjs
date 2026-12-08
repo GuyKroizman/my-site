@@ -152,7 +152,11 @@ const pushMonsters = [
   load('monsters/goblin', { Monster, generateGoblinArrowTexture() {} }).default,
   load('monsters/swarmOfFlies', { Monster, FLY_SWARM_TEXTURE: 'flies',
     generateFlySwarmTexture() {} }).default,
-  load('monsters/mimic', { Monster, CHEST_TEXTURE: 'chest', MIMIC_TEXTURE: 'mimic' }).default,
+  load('monsters/mimic', { Monster, CHEST_TEXTURE: 'chest', MIMIC_TEXTURE: 'mimic',
+    PotionOfHealing: class {}, BerserkPotion: class {}, Ration: class {}, StoneOfInfusion: class {},
+    WandOfFirebolt: class {}, WandOfFrost: class {}, WandOfLightning: class {}, WandOfBlast: class {},
+    RingOfAccuracy: class {}, RingOfEvasion: class {}, RingOfElements: class {}, RingOfHaste: class {},
+    RingOfMight: class {} }).default,
 ];
 const directions = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 for (const Creature of pushMonsters) {

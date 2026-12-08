@@ -40,6 +40,23 @@ roll = 1;
 monster.onDestroy();
 assert.equal(context.entities.length, 2);
 assert.equal(player.gold, 0);
+// A guaranteed-drop monster (a mimic) pays its purse even when the item roll
+// and the ordinary gold roll both miss.
+roll = 2;
+monster = makeMonster({ loot: [false], gold: 15 });
+Object.defineProperty(monster, 'guaranteedDrop', { value: true });
+monster.onDestroy();
+assert.equal(context.entities.length, 3, 'guaranteed drop still pays out');
+assert.ok(context.entities[2] instanceof Gold);
+assert.equal(context.entities[2].goldAmount, 15);
+assert.equal(context.messages.at(0), 'Rat was killed, dropping 15 gold.');
+// A nested loot group (a mimic's wand-or-ring slot) rolls down to a concrete
+// constructor before dropping.
+roll = 0;
+monster = makeMonster({ loot: [[class { name = 'Wand'; }, class { name = 'Ring'; }]], gold: 0 });
+monster.onDestroy();
+assert.equal(context.entities.length, 4, 'grouped loot still drops an item');
+assert.equal(context.entities[3].name, 'Wand');
 const Hero = load('src/games/rogue0/classes/basicHero.ts', { Entity }).default;
 assert.equal(Hero.prototype.addItem.call(player, pile), true);
 assert.equal(player.gold, 3);

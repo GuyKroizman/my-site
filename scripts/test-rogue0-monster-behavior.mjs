@@ -475,8 +475,12 @@ assert.equal(offspring.sprite.scale, 0.7, 'small swarm scale survives floor recr
 
 // Mimic chest dormancy is indefinite and distinct from timed monster sleep.
 {
+  const MimicLoot = { PotionOfHealing: class {}, BerserkPotion: class {}, Ration: class {},
+    StoneOfInfusion: class {}, WandOfFirebolt: class {}, WandOfFrost: class {}, WandOfLightning: class {},
+    WandOfBlast: class {}, RingOfAccuracy: class {}, RingOfEvasion: class {}, RingOfElements: class {},
+    RingOfHaste: class {}, RingOfMight: class {} };
   const Mimic = load('src/games/rogue0/monsters/mimic.ts', {
-    Monster, CHEST_TEXTURE: 'chest-closed', MIMIC_TEXTURE: 'mimic-revealed',
+    Monster, CHEST_TEXTURE: 'chest-closed', MIMIC_TEXTURE: 'mimic-revealed', ...MimicLoot,
   }).default;
   const combat = load('src/games/rogue0/combat.ts', {
     ...sight, hasEffect, createBleedingEffect: () => ({ id: 'bleeding' }),
@@ -504,6 +508,34 @@ assert.equal(offspring.sprite.scale, 0.7, 'small swarm scale survives floor recr
   assert.equal(deep.healthPoints, 63, 'legacy upgrade preserves damage already taken');
   deep.restoreLegacyStrength(25);
   assert.equal(deep.healthPoints, 63, 'legacy upgrade only runs once');
+  // Guaranteed improved drops: empty slots pay the purse, never nothing.
+  assert.equal(chest.guaranteedDrop, true, 'a mimic always drops something');
+  assert.equal(chest.gold, 15, 'the purse matches a real chest in the first band');
+  assert.equal(deep.gold, 35, 'the purse scales to the deepest band');
+  assert.deepEqual(deep.loot, [
+    false, false, false, false, false, false, false, false, false, false,
+    MimicLoot.PotionOfHealing, MimicLoot.PotionOfHealing, MimicLoot.PotionOfHealing, MimicLoot.PotionOfHealing,
+    MimicLoot.BerserkPotion, MimicLoot.BerserkPotion, MimicLoot.BerserkPotion, MimicLoot.BerserkPotion,
+    MimicLoot.StoneOfInfusion,
+    [[MimicLoot.WandOfFirebolt, MimicLoot.WandOfFrost, MimicLoot.WandOfLightning, MimicLoot.WandOfBlast],
+     [MimicLoot.RingOfAccuracy, MimicLoot.RingOfEvasion, MimicLoot.RingOfElements, MimicLoot.RingOfHaste, MimicLoot.RingOfMight]],
+  ]);
+  assert.ok(!deep.loot.flat(2).includes(MimicLoot.Ration), 'mimics never drop rations');
+  // Saves under either legacy table (no-item, then ration-era) upgrade to the
+  // new payout, once.
+  Object.assign(deep, { loot: [false, false], gold: 3 });
+  deep.restoreLegacyLoot(25);
+  assert.equal(deep.gold, 35, 'legacy loot table pays the deepest-band purse');
+  assert.equal(deep.loot.length, 20, 'legacy loot table gains the item slots');
+  assert.ok(deep.loot.includes(MimicLoot.StoneOfInfusion), 'legacy mimic can drop the enchantment stone');
+  Object.assign(deep, { loot: [false, false, false, false, MimicLoot.PotionOfHealing,
+    MimicLoot.BerserkPotion, MimicLoot.Ration, MimicLoot.Ration], gold: 15 });
+  deep.restoreLegacyLoot(25);
+  assert.equal(deep.loot.length, 20, 'ration-era table upgrades to the current table');
+  assert.ok(!deep.loot.flat(2).includes(MimicLoot.Ration), 'upgraded mimic drops no rations');
+  const upgradedLoot = deep.loot;
+  deep.restoreLegacyLoot(25);
+  assert.equal(deep.loot, upgradedLoot, 'loot upgrade only runs once');
   const initialAttacks = attacks;
   for (let i = 0; i < 40; i++) { chest.refresh(); chest.turn(); }
   chest.hearNoise(hero.x, hero.y);

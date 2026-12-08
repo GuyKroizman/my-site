@@ -225,7 +225,11 @@ a duplicate. Flasks can be found as floor loot or bought from shops.
 Mimics stay dormant until attacked or damaged. Their stats now scale across the
 five dungeon regions: 32–64 HP, 14–30 damage, 1–3 protection, and 6-tile vision.
 Legacy 4-HP mimics in browser saves are upgraded once while preserving existing
-damage and provocation state.
+damage and provocation state. A mimic always pays out when killed: 50% of the
+time a chest-sized purse of 15–35 gold (by region band), 20% a Potion of
+Healing, 20% a Berserk Potion, 5% a Stone of Infusion, and 5% a wand or a ring
+(random kind) — never nothing, and never a Ration. Mimics saved under an older
+loot table are upgraded to this payout on load.
 
 ## Monster depth progression and balance
 
