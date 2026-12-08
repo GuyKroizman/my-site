@@ -768,15 +768,21 @@ guards, and `scripts/test-rogue0-cursed-items.mjs`.
       lists per wand type, chilled monster tempo through the real scheduler,
       monster/player trap parity, player-only hazards, levitation, refresh and
       potion splash effects.
-- [x] Fire spreads through grass: a grounded burning actor's movement ignites
-      grass underfoot/cardinally adjacent, immediately consuming every connected
-      cardinal grass patch. Water, bare floor, walls and diagonal-only contact
-      break the spread. Living grounded actors on burned tiles gain burning;
-      levitating actors, items and corpses do not. Terrain/FOV refresh once per
-      ignition; removed cover stays gone on floor revisits. Existing effect tick
-      phases control subsequent damage—no extra action or terrain timer. Regression
-      coverage includes offscreen actors, firebreaks, sight, persistence and large
-      cyclic patches. Visual playtesting remains deferred.
+- [x] Fire spreads through grass: grass underfoot or cardinally adjacent to a
+      grounded burning actor catches fire on the turn after—at the actor's next
+      burning tick—whether the actor caught fire, moved beside it, or is still
+      standing there (movement queues the tiles on the burning effect, so a
+      patch the actor brushed past still burns after it moves on). Ignition
+      consumes every connected cardinal grass patch. Water, bare floor, walls
+      and diagonal-only contact break the spread, and stepping into water
+      douses the actor and its pending burn. Living grounded actors on burned
+      tiles gain burning; levitating actors, items and corpses do not.
+      Terrain/FOV refresh once per ignition; removed cover stays gone on floor
+      revisits. Existing effect tick phases control the delay and subsequent
+      damage—no extra action or terrain timer. Regression coverage includes
+      offscreen actors, firebreaks, sight, persistence, large cyclic patches
+      and the delayed stationary/moving burn. Visual playtesting remains
+      deferred.
 - [x] Shock conducts through cardinally connected water. A successful shock
       hit dealing positive damage to a grounded target in water arcs once into
       every other living grounded actor in that pool—including the caster.

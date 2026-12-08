@@ -48,6 +48,11 @@ export type StatusEffect = {
   poisonDamage?: number;
   // Per-turn damage of a fall wound, scaled to the floor it was earned on.
   woundDamage?: number;
+  // Grass tiles a burning actor has stood on or next to since its last tick.
+  // They catch fire at the next burning tick — the turn after the actor
+  // caught fire or moved beside them — even if it has since moved away.
+  // Plain data only, so a pending burn survives save/load with the effect.
+  pendingGrassIgnition?: Array<{ x: number; y: number }>;
   // Per-hit bonuses carried by the Strengthened effect: flat attack damage and
   // extra critical chance (a fraction, so 0.15 means +15 percentage points).
   // Kept on the effect so a save/load preserves the values rolled when the
@@ -149,12 +154,68 @@ export function tickEffects(entity: Entity, context: GameContext): void {
   tickStatusEffects(entity, context);
 }
 
+// Grass underfoot or cardinally adjacent to a tile. Diagonal contact never
+// ignites grass, matching the spread rule in dungeon.igniteGrass.
+function grassTilesAtOrAdjacentTo(context: GameContext, x: number, y: number): Array<{ x: number; y: number }> {
+  const tiles = terrainFor(context);
+  if (typeof tiles?.getFeature !== "function") return [];
+  const found: Array<{ x: number; y: number }> = [];
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (tiles.getFeature(nx, ny) === "grass") found.push({ x: nx, y: ny });
+  }
+  return found;
+}
+
+// Queue tiles on the effect instance itself. Always reassign, never mutate in
+// place: applyEffect shallow-copies the factory object, so a shared array
+// would leak one actor's pending burn into the next application.
+export function queueGrassIgnition(effect: StatusEffect, tiles: Array<{ x: number; y: number }>): void {
+  if (!tiles.length) return;
+  const queued = new Map((effect.pendingGrassIgnition ?? [])
+    .map(tile => [`${tile.x},${tile.y}`, tile] as const));
+  for (const tile of tiles) queued.set(`${tile.x},${tile.y}`, tile);
+  effect.pendingGrassIgnition = [...queued.values()];
+}
+
 export function createBurningEffect(duration = 9): StatusEffect {
   return {
     id: "burning",
     name: "Burning",
     duration,
-    tick(entity) {
+    apply(entity, context) {
+      if (entity.x === undefined || entity.y === undefined || entity.isFlying) return;
+      queueGrassIgnition(this, grassTilesAtOrAdjacentTo(context, entity.x, entity.y));
+    },
+    tick(entity, context) {
+      // Adjacent grass catches fire on the turn after: at this tick, ignite
+      // the grass queued when the actor caught fire or moved (even if it has
+      // since moved away), plus whatever grass is underfoot or cardinally
+      // adjacent right now. A grounded actor in water is doused instead.
+      // Headless fixtures may load this module without the dungeon binding;
+      // the typeof guard keeps the tick a plain damage tick there.
+      if ((entity.type === "player" || entity.type === "enemy") &&
+          entity.healthPoints > 0 && !entity.isFlying &&
+          entity.x !== undefined && entity.y !== undefined &&
+          context && typeof dungeon !== "undefined" && typeof dungeon.igniteGrass === "function") {
+        const queued = this.pendingGrassIgnition ?? [];
+        this.pendingGrassIgnition = undefined;
+        const tiles = terrainFor(context);
+        const inWater = typeof tiles?.getFeature === "function" &&
+          tiles.getFeature(entity.x, entity.y) === "water";
+        const toIgnite = inWater ? []
+          : [...queued, ...grassTilesAtOrAdjacentTo(context, entity.x, entity.y)];
+        // Ignite before the damage below: the actor is alive at the tick that
+        // spreads its fire, even when that same tick kills it.
+        const seen = new Set<string>();
+        for (const tile of toIgnite) {
+          const key = `${tile.x},${tile.y}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          dungeon.igniteGrass(context, entity, tile.x, tile.y);
+        }
+      }
       const amount = 1;
       entity.takeDamage(amount);
       if (showFloatingDamage(entity)) spawnEntityFloatingText(entity, `-${amount}`);
@@ -475,7 +536,7 @@ export function createStunnedEffect(duration = 3): StatusEffect {
 }
 
 const EFFECT_DESCRIPTIONS: Record<string, string> = {
-  burning: "Takes 1 fire damage per turn.",
+  burning: "Takes 1 fire damage per turn. Grass underfoot or next to the burning actor catches fire on the following turn.",
   poisoned: "Takes 1 poison damage per turn.",
   bleeding: "Takes 1 physical damage per turn.",
   wounded: "Takes damage per turn from a fall.",

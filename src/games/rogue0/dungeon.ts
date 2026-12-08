@@ -929,9 +929,15 @@ const dungeon = {
       }
     }
 
-    // Grass is flammable: a burning creature ignites grass on or next to it.
+    // Grass is flammable: a burning creature marks the grass on or next to
+    // it — where it stood and where it lands — and that grass catches fire
+    // on the turn after, at the creature's next burning tick, even if the
+    // creature has moved on by then. The tick itself lives in effects.ts.
     if (!flying && hasEffect(entity, "burning")) {
-      this.igniteGrass(context, entity, destX, destY);
+      if (entering && oldX !== undefined && oldY !== undefined) {
+        this.queueGrassIgnition(context, entity, oldX, oldY);
+      }
+      this.queueGrassIgnition(context, entity, destX, destY);
     }
 
     if (entity.type === "player") {
@@ -1301,6 +1307,31 @@ const dungeon = {
       if (context.visibleTiles.has(`${x},${y}`)) this.log(context, "The water freezes into ice.");
     }
     return count;
+  },
+
+  // Mark grass underfoot or cardinally adjacent to (x, y) to catch fire at
+  // the burning actor's next tick. Queued on the burning effect instance
+  // (reassigned, never mutated in place, so reusable effect templates and
+  // save/load keep working); tiles are deduplicated.
+  queueGrassIgnition: function (
+    context: GameContext,
+    entity: Entity,
+    x: number,
+    y: number
+  ): void {
+    const effect = entity.effects?.find(e => e.id === "burning");
+    if (!effect) return;
+    const tiles = terrainFor(context);
+    if (typeof tiles?.getFeature !== "function") return;
+    const queued = new Map((effect.pendingGrassIgnition ?? [])
+      .map(tile => [`${tile.x},${tile.y}`, tile] as const));
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (this.currentLevel?.[ny]?.[nx] !== 0 || tiles.getFeature(nx, ny) !== "grass") continue;
+      queued.set(`${nx},${ny}`, { x: nx, y: ny });
+    }
+    if (queued.size) effect.pendingGrassIgnition = [...queued.values()];
   },
 
   igniteGrass: function (

@@ -46,6 +46,7 @@
     "test:rogue0:hero-levitating": "node scripts/test-rogue0-hero-levitating.mjs",
     "test:rogue0:status-icons": "node scripts/test-rogue0-status-icons.mjs",
     "test:rogue0:grass-fire": "node scripts/test-rogue0-grass-fire.mjs",
+    "test:rogue0:burning-grass": "node scripts/test-rogue0-burning-grass.mjs",
     "test:rogue0:water": "node scripts/test-rogue0-water.mjs",
     "test:rogue0:save": "node scripts/test-rogue0-save.mjs",
     "test:rogue0:door-styles": "node scripts/test-rogue0-door-styles.mjs",
