@@ -75,8 +75,9 @@ for (const identified of [false, true]) {
     assert.deepEqual([icons[0].key, icons[0].frame, icons[0].tint], [key, frame, item.tint]);
   }
 }
-// A fire glyph (visible even before identification) gets flickering flames:
-// a tall layer behind the icon and a shorter out-of-phase layer in front.
+// A fire glyph (visible even before identification) gets flickering flames
+// along the sword's diagonal blade: a halo/tongues layer behind the icon and
+// shorter licks over the blade in front, running out of phase.
 for (const glyph of ['', 'frost']) {
   const plain = render({ ...item, glyph });
   assert.equal(plain.tweens.length, 0, `a ${glyph || 'plain'} glyph animates nothing`);
@@ -89,18 +90,34 @@ for (const glyph of ['', 'frost']) {
   assert.equal(flames.length, 2, 'fire sword has a back and a front flame layer');
   const iconIndex = fired.children.indexOf(fired.icons[0]);
   assert.ok(fired.children.indexOf(flames[0]) < iconIndex, 'tall flames sit behind the icon');
-  assert.ok(fired.children.indexOf(flames[1]) > iconIndex, 'short flames lick over the icon base');
+  assert.ok(fired.children.indexOf(flames[1]) > iconIndex, 'short flames lick over the blade');
   const fireColors = new Set([0xa63824, 0xf58427, 0xffd66d, 0xffe596]);
+  // The blade runs from the guard near the icon centre to the tip at the
+  // upper-right: every flame rect must hug that line, on both of its edges,
+  // and none may sit down at the hilt/foot of the icon.
+  const bladeA = [1, -2], bladeB = [9, -13];
+  const bladeDir = [bladeB[0] - bladeA[0], bladeB[1] - bladeA[1]];
+  const bladeLen2 = bladeDir[0] ** 2 + bladeDir[1] ** 2;
+  const sides = new Set();
   for (const flame of flames) {
-    // Icon centre (19, 19) in the 38px cell, anchored at its bottom edge.
-    assert.deepEqual(flame.position, [19, 35]);
+    // Icon centre (19, 19) in the 38px cell; flames are anchored there.
+    assert.deepEqual(flame.position, [19, 19]);
     assert.ok(flame.rects.length > 10, 'flames are drawn as coloured tongues');
     for (const [x, y, w, h, color] of flame.rects) {
-      assert.ok(x >= -16 && x + w <= 18, 'flames stay within the icon width');
-      assert.ok(y >= -22 && y + h <= 0, 'flames rise from the icon base and stay in the cell');
+      assert.ok(x >= -19 && x + w <= 19, 'flames stay within the cell width');
+      assert.ok(y >= -19 && y + h <= 19, 'flames stay within the cell height');
       assert.ok(fireColors.has(color), 'flame rects use the fire palette');
+      const cx = x + w / 2, cy = y + h / 2;
+      const t = Math.min(1, Math.max(0, ((cx - bladeA[0]) * bladeDir[0] + (cy - bladeA[1]) * bladeDir[1]) / bladeLen2));
+      const dist = Math.hypot(cx - (bladeA[0] + t * bladeDir[0]), cy - (bladeA[1] + t * bladeDir[1]));
+      assert.ok(dist <= 10, `flame at (${cx}, ${cy}) hugs the blade line`);
+      assert.ok(cy <= 2, 'no flames at the hilt or foot of the icon');
+      const cross = bladeDir[0] * (cy - bladeA[1]) - bladeDir[1] * (cx - bladeA[0]);
+      if (cross > 20) sides.add('nw');
+      if (cross < -20) sides.add('se');
     }
   }
+  assert.deepEqual([...sides].sort(), ['nw', 'se'], 'flames wrap both edges of the blade');
   assert.equal(fired.tweens.length, 2, 'each flame layer flickers');
   assert.deepEqual(fired.tweens.map(tween => tween.targets), flames);
   assert.notEqual(fired.tweens[0].duration, fired.tweens[1].duration, 'layers flicker out of phase');
@@ -108,11 +125,17 @@ for (const glyph of ['', 'frost']) {
     assert.equal(tween.yoyo, true);
     assert.equal(tween.repeat, -1);
     assert.equal(tween.alpha, 1);
-    assert.equal(tween.scaleY, 1.14, 'flames grow from their base anchor');
+    assert.equal(tween.scaleY, 1.04, 'blade flames breathe around the icon centre');
     flames[index].emit('destroy');
     assert.equal(tween.removed, true, 'closing the inventory stops the flicker tween');
   }
   // A cursed fire sword keeps its curse pulse alongside the flames.
   assert.equal(render({ ...item, glyph: 'fire', cursed: true, identified: true }).tweens.length, 3);
+  // Non-blade weapons (axe/hammer art) keep the foot-of-icon flame anchor.
+  const axe = render({ ...item, glyph: 'fire', spriteTextureKey: 'weapon-axe', spriteFrame: 0 });
+  const axeFlames = axe.children.filter(child => child.rects);
+  assert.equal(axeFlames.length, 2);
+  assert.deepEqual(axeFlames[0].position, [19, 35], 'axe flames rise from the icon foot');
+  assert.equal(axe.tweens[0].scaleY, 1.14);
 }
 console.log('Rogue0 inventory curse colors, hidden status, selection, pulse cleanup, fire glyph flames and item artwork passed');

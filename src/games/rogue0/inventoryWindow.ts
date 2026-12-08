@@ -25,6 +25,12 @@ const GAP = 6;
 const ICON_SCALE = 2;
 // Item artwork is 16px, so at ICON_SCALE the icon extends this far from centre.
 const ICON_HALF = 8 * ICON_SCALE;
+// Diagonal-blade sword/dagger artwork (see weaponTextures.ts): their fire
+// follows the blade instead of rising from the foot of the icon.
+const BLADE_TEXTURES = new Set([
+  "weapon-dagger", "weapon-shortsword", "weapon-broadsword",
+  "weapon-greatsword", "weapon-sword", "weapon-longsword"
+]);
 const EQUIP_COLS = 5;
 const BACKPACK_COLS = 4;
 const TITLE_BAR_H = 34;
@@ -374,8 +380,9 @@ export class InventoryWindow {
       // A fire glyph is visible before identification, like its [Fire] name
       // suffix, so its flames show on unknown gear too.
       const fireGlyph = item.glyph === "fire";
+      const blade = fireGlyph && BLADE_TEXTURES.has(item.spriteTextureKey);
       if (fireGlyph) {
-        this.addFireGlyphFlames(this.winRoot!, x + CELL / 2, y + CELL / 2 + ICON_HALF, false);
+        this.addFireGlyphFlames(this.winRoot!, x + CELL / 2, y + CELL / 2, false, blade);
       }
       // Identification hides properties, not the artwork already visible on the floor.
       // Icons draw at ICON_SCALE (not the half-size, centred floor presentation
@@ -387,7 +394,7 @@ export class InventoryWindow {
       if (item.tint) icon.tint = item.tint;
       this.winRoot!.add(icon);
       if (fireGlyph) {
-        this.addFireGlyphFlames(this.winRoot!, x + CELL / 2, y + CELL / 2 + ICON_HALF, true);
+        this.addFireGlyphFlames(this.winRoot!, x + CELL / 2, y + CELL / 2, true, blade);
       }
 
       // Stack count in the bottom-right corner.
@@ -422,60 +429,105 @@ export class InventoryWindow {
     }
   }
 
-  // Flickering flame tongues around a fire-glyph weapon's icon. The Graphics
-  // object sits at the icon's bottom-centre and draws upward, so scaling it
-  // grows the flames from the base instead of moving them. The taller layer
-  // goes behind the icon (flames peek through its transparent pixels) and a
-  // shorter layer in front licks over its base; the two run out of phase.
+  // Flickering flames around a fire-glyph weapon's icon. Blade artwork gets
+  // its flames along the diagonal blade (guard near the icon centre, tip at
+  // the upper-right in weaponTextures.ts): a halo and tongues on both edges
+  // behind the icon, shorter licks over the blade in front. Other weapons
+  // keep flames rising from the foot of the icon. The two layers run out of
+  // phase; scaling grows the flames from their anchor instead of moving them.
   private addFireGlyphFlames(
     parent: Phaser.GameObjects.Container,
     centerX: number,
-    bottomY: number,
-    front: boolean
+    centerY: number,
+    front: boolean,
+    blade: boolean
   ): void {
     // Fake scenes in logic tests may not offer Graphics; plain icons remain.
     if (!this.scene.add.graphics) return;
     const fire = this.scene.add.graphics();
-    fire.setPosition(centerX, bottomY);
-    const tongues = front
-      ? [
-          { dx: -9, height: 7, lean: -1 },
-          { dx: -2, height: 9, lean: 0 },
-          { dx: 5, height: 8, lean: 1 },
-          { dx: 11, height: 6, lean: 1 }
-        ]
-      : [
-          { dx: -12, height: 12, lean: -1 },
-          { dx: -5, height: 16, lean: -1 },
-          { dx: 2, height: 13, lean: 0 },
-          { dx: 9, height: 17, lean: 1 },
-          { dx: 14, height: 11, lean: 1 }
-        ];
+    fire.setPosition(centerX, blade ? centerY : centerY + ICON_HALF);
     const rect = (x: number, y: number, w: number, h: number, color: number, alpha: number) => {
       fire.fillStyle(color, alpha).fillRect(x, y, w, h);
     };
-    // Glowing base the tongues rise from.
-    rect(-15, -2, 30, 2, C.fireMid, front ? 0.35 : 0.5);
-    for (const { dx, height, lean } of tongues) {
-      const alpha = front ? 0.95 : 0.85;
-      rect(dx - 2, -height + 3, 5, height - 3, C.fireDeep, alpha);
-      rect(dx - 3, -Math.floor(height * 0.55), 7, Math.floor(height * 0.55), C.fireMid, alpha);
-      rect(dx + lean, -height, 3, 4, C.fireMid, alpha);
-      rect(dx - 1, -Math.max(2, Math.floor(height * 0.45)), 2, Math.max(2, Math.floor(height * 0.45)), C.fireHot, alpha);
+    if (blade) {
+      // Points along the blade axis, from just above the guard to the tip.
+      const anchors = [
+        { x: 1, y: -2 }, { x: 3, y: -5 }, { x: 4, y: -7 },
+        { x: 6, y: -9 }, { x: 7, y: -11 }, { x: 9, y: -13 }
+      ];
+      if (!front) {
+        // Halo band behind the blade, peeking out on both edges. It tapers
+        // at the tip so it does not square off past the point.
+        anchors.forEach(({ x, y }, index) => {
+          const tip = index === anchors.length - 1;
+          rect(x - (tip ? 3 : 5), y - (tip ? 3 : 5), tip ? 7 : 11, tip ? 7 : 11, C.fireDeep, 0.3);
+          rect(x - (tip ? 2 : 3), y - (tip ? 2 : 3), tip ? 5 : 7, tip ? 5 : 7, C.fireMid, 0.3);
+        });
+        // Tongues stepping away from each edge of the blade.
+        for (const { x, y } of anchors.slice(1)) {
+          rect(x - 6, y - 2, 4, 3, C.fireDeep, 0.9);
+          rect(x - 8, y - 3, 3, 3, C.fireMid, 0.9);
+          rect(x - 9, y - 4, 2, 2, C.fireHot, 0.9);
+        }
+        for (const { x, y } of anchors.slice(0, -1)) {
+          rect(x + 2, y + 1, 4, 3, C.fireDeep, 0.85);
+          rect(x + 4, y + 3, 3, 2, C.fireMid, 0.85);
+        }
+        // Flame curling off the tip.
+        rect(7, -16, 4, 3, C.fireMid, 0.95);
+        rect(7, -18, 2, 2, C.fireCore, 0.95);
+        for (const [x, y] of [[-4, -12], [1, -17], [13, -5]]) rect(x, y, 2, 2, C.fireCore, 0.9);
+      } else {
+        // Short licks over the cutting (upper-left) and bevel (lower-right)
+        // edges of the blade.
+        for (const { x, y } of [anchors[1], anchors[3], anchors[5]]) {
+          rect(x - 5, y - 2, 3, 3, C.fireMid, 0.95);
+          rect(x - 7, y - 3, 2, 2, C.fireHot, 0.95);
+        }
+        for (const { x, y } of [anchors[0], anchors[2], anchors[4]]) {
+          rect(x + 3, y + 1, 3, 2, C.fireMid, 0.95);
+          rect(x + 5, y + 2, 2, 2, C.fireHot, 0.9);
+        }
+        for (const [x, y] of [[-4, -9], [5, -15], [11, -3]]) rect(x, y, 2, 2, C.fireCore, 0.9);
+      }
+    } else {
+      const tongues = front
+        ? [
+            { dx: -9, height: 7, lean: -1 },
+            { dx: -2, height: 9, lean: 0 },
+            { dx: 5, height: 8, lean: 1 },
+            { dx: 11, height: 6, lean: 1 }
+          ]
+        : [
+            { dx: -12, height: 12, lean: -1 },
+            { dx: -5, height: 16, lean: -1 },
+            { dx: 2, height: 13, lean: 0 },
+            { dx: 9, height: 17, lean: 1 },
+            { dx: 14, height: 11, lean: 1 }
+          ];
+      // Glowing base the tongues rise from.
+      rect(-15, -2, 30, 2, C.fireMid, front ? 0.35 : 0.5);
+      for (const { dx, height, lean } of tongues) {
+        const alpha = front ? 0.95 : 0.85;
+        rect(dx - 2, -height + 3, 5, height - 3, C.fireDeep, alpha);
+        rect(dx - 3, -Math.floor(height * 0.55), 7, Math.floor(height * 0.55), C.fireMid, alpha);
+        rect(dx + lean, -height, 3, 4, C.fireMid, alpha);
+        rect(dx - 1, -Math.max(2, Math.floor(height * 0.45)), 2, Math.max(2, Math.floor(height * 0.45)), C.fireHot, alpha);
+      }
+      const embers = front
+        ? [{ dx: -11, dy: -12 }, { dx: 7, dy: -14 }, { dx: 1, dy: -11 }]
+        : [{ dx: -8, dy: -20 }, { dx: 12, dy: -21 }];
+      for (const { dx, dy } of embers) rect(dx, dy, 2, 2, C.fireCore, 0.9);
     }
-    const embers = front
-      ? [{ dx: -11, dy: -12 }, { dx: 7, dy: -14 }, { dx: 1, dy: -11 }]
-      : [{ dx: -8, dy: -20 }, { dx: 12, dy: -21 }];
-    for (const { dx, dy } of embers) rect(dx, dy, 2, 2, C.fireCore, 0.9);
 
     parent.add(fire);
     fire.setAlpha(front ? 0.85 : 0.6);
-    fire.setScale(1.08, 0.82);
+    if (blade) fire.setScale(0.98, 0.98); else fire.setScale(1.08, 0.82);
     const flicker = this.scene.tweens.add({
       targets: fire,
       alpha: 1,
-      scaleX: 0.94,
-      scaleY: 1.14,
+      scaleX: blade ? 1.04 : 0.94,
+      scaleY: blade ? 1.04 : 1.14,
       duration: front ? 170 : 240,
       delay: front ? 90 : 0,
       ease: "Sine.easeInOut",
@@ -526,8 +578,9 @@ export class InventoryWindow {
     const iconCenterX = iconX + iconSize / 2;
     const iconCenterY = ay + iconSize / 2;
     const fireGlyph = item.glyph === "fire";
+    const blade = fireGlyph && BLADE_TEXTURES.has(item.spriteTextureKey);
     if (fireGlyph) {
-      this.addFireGlyphFlames(this.menuRoot, iconCenterX, iconCenterY + ICON_HALF, false);
+      this.addFireGlyphFlames(this.menuRoot, iconCenterX, iconCenterY, false, blade);
     }
     const icon = this.scene.add.sprite(
       iconCenterX,
@@ -538,7 +591,7 @@ export class InventoryWindow {
     if (item.tint) icon.tint = item.tint;
     this.menuRoot.add(icon);
     if (fireGlyph) {
-      this.addFireGlyphFlames(this.menuRoot, iconCenterX, iconCenterY + ICON_HALF, true);
+      this.addFireGlyphFlames(this.menuRoot, iconCenterX, iconCenterY, true, blade);
     }
 
     const name = this.scene.add.text(iconX + iconSize + 12, ay, item.displayName, {
