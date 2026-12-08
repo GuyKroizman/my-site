@@ -12,6 +12,11 @@ export type { MusicNoteEvent } from './musicComposer.ts';
 
 let ctx: AudioContext | null = null;
 let muted = false;
+// True only while setAudioSuspended(true) has suspended ctx because the page
+// was hidden. Distinct from a browser/autoplay suspension: getCtx() must not
+// undo it, and only setAudioSuspended(false) resumes it.
+let suspendedForHiddenPage = false;
+let hiddenSuspendPromise: Promise<void> | undefined;
 
 export function setMuted(m: boolean): void {
   muted = m;
@@ -37,7 +42,7 @@ function getCtx(): AudioContext | null {
       return null;
     }
   }
-  if (ctx.state === 'suspended') {
+  if (ctx.state === 'suspended' && !suspendedForHiddenPage) {
     ctx.resume().catch(() => {});
   }
   return ctx;
@@ -45,6 +50,48 @@ function getCtx(): AudioContext | null {
 
 export function unlockAudio(): void {
   getCtx();
+}
+
+/**
+ * Suspend/resume the shared AudioContext while the page is hidden.
+ *
+ * Phaser pauses its game loop on a tab switch, but this WebAudio engine (and
+ * its interval scheduler) is independent of that loop, and browsers keep a
+ * running context audible in a background tab. Suspending freezes
+ * `currentTime`, so already-scheduled notes neither play nor pile up (the
+ * scheduler simply re-offers the same lookahead window), and the instrument
+ * samples and music bus stay loaded — resuming is instant, unlike
+ * stopMusic(), which throws the samples away and would need a full reload.
+ * No-ops when there is no context yet, repeated, or unbalanced, so a stray
+ * "visible" event never overrides a browser autoplay suspension.
+ */
+export function setAudioSuspended(suspended: boolean): void {
+  if (suspended) {
+    if (!ctx || suspendedForHiddenPage) return;
+    suspendedForHiddenPage = true;
+    const pending = ctx.suspend().catch(() => {
+      if (hiddenSuspendPromise === pending) {
+        suspendedForHiddenPage = false;
+        hiddenSuspendPromise = undefined;
+      }
+    });
+    hiddenSuspendPromise = pending;
+    return;
+  }
+  if (!suspendedForHiddenPage) return;
+  suspendedForHiddenPage = false;
+  // Chain after a still-pending suspend, or a fast hidden→visible switch
+  // could check the state while it is still 'running' and never resume.
+  const pending = hiddenSuspendPromise;
+  hiddenSuspendPromise = undefined;
+  void Promise.resolve(pending)
+    .then(() => {
+      if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
+        return ctx.resume();
+      }
+      return undefined;
+    })
+    .catch(() => {});
 }
 
 function tone(
@@ -397,6 +444,10 @@ export function stopMusic(): void {
   musicBus = undefined;
   musicStart = undefined;
   musicDucked = false;
+  // A new run starts through getCtx(), which resumes a suspended context;
+  // don't leave a stale hidden-page suspension armed to fire on it.
+  suspendedForHiddenPage = false;
+  hiddenSuspendPromise = undefined;
 }
 
 /** Lower the music (not the SFX) while a modal is open. */

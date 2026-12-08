@@ -10,6 +10,7 @@ import {
   type GameContext,
 } from '../games/rogue0/context'
 import {
+  setAudioSuspended,
   setMusicMuted,
   setMusicVolume,
   startMusic,
@@ -183,6 +184,21 @@ export default function Rogue0() {
     setMusicVolume(musicVolume)
     writeMusicPrefs(musicMuted, musicVolume)
   }, [musicMuted, musicVolume])
+
+  // Phaser pauses its game loop when the tab is hidden, but Rogue0's WebAudio
+  // music engine is independent of that loop and would keep playing (audibly,
+  // on mobile) in a background tab. Suspend the context while hidden instead
+  // of stopping the music: returning to the tab resumes the same notes
+  // without reloading the instrument samples. Deliberately keyed to
+  // visibilitychange rather than window blur/focus, which fire spuriously
+  // (DevTools, browser chrome) and are unreliable on mobile browsers.
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      setAudioSuspended(document.visibilityState === 'hidden')
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [])
 
   useEffect(() => {
     if (!menuOpen) return
