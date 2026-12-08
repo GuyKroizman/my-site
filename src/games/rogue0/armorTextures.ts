@@ -1,14 +1,12 @@
-// Armor textures for tiers 3-5: a distinct runtime-drawn cuirass for each
-// material so Mail, Scale, and Plate Armor read correctly both on the floor
-// and in the inventory. Tiers 1-2 (Cloth, Leather) are real PNGs loaded by
-// scene0.ts from public/rogue0/items/ under the same texture keys.
+// Armor texture for tier 5: a distinct runtime-drawn cuirass so Plate Armor
+// reads correctly both on the floor and in the inventory. Tiers 1-4 (Cloth,
+// Leather, Mail, Scale) are real PNGs loaded by scene0.ts from
+// public/rogue0/items/ under the same texture keys.
 import Phaser from "phaser";
 import { ARMOR_TEXTURES } from "./items/tieredEquipment";
 
 export function generateArmorTextures(scene: Phaser.Scene): void {
-  // Tiers 1-2 (armor-cloth, armor-leather) are loaded PNGs; tiers 3-5 generated.
-  if (!scene.textures.exists(ARMOR_TEXTURES[2])) drawMail(scene);
-  if (!scene.textures.exists(ARMOR_TEXTURES[3])) drawScale(scene);
+  // Tiers 1-4 (armor-cloth/leather/mail/scale) are loaded PNGs; tier 5 generated.
   if (!scene.textures.exists(ARMOR_TEXTURES[4])) drawPlate(scene);
 }
 
@@ -43,52 +41,6 @@ function drawCuirass(
   // Soft highlight down the left side of the torso.
   g.fillStyle(light, 0.35);
   g.fillRect(4, 3, 1, 9);
-}
-
-function drawMail(scene: Phaser.Scene): void {
-  const key = ARMOR_TEXTURES[2];
-  if (scene.textures.exists(key)) scene.textures.remove(key);
-  const g = scene.make.graphics(undefined, false);
-  const base = 0x9faab2;
-  const dark = 0x4f5b64;
-  const light = 0xd6dee4;
-  drawCuirass(g, base, dark, light);
-  // Chainmail ring pattern, clipped to the torso by drawing inside it.
-  for (let y = 4; y <= 11; y += 2) {
-    for (let x = 4 + (y % 4 === 0 ? 0 : 1); x <= 11; x += 2) {
-      g.fillStyle(dark, 0.8);
-      g.fillRect(x, y, 1, 1);
-    }
-  }
-  // Ring highlights catch light on the upper left.
-  g.fillStyle(light, 0.7);
-  g.fillRect(4, 4, 1, 1);
-  g.fillRect(6, 4, 1, 1);
-  g.generateTexture(key, 16, 16);
-  g.destroy();
-}
-
-function drawScale(scene: Phaser.Scene): void {
-  const key = ARMOR_TEXTURES[3];
-  if (scene.textures.exists(key)) scene.textures.remove(key);
-  const g = scene.make.graphics(undefined, false);
-  const base = 0x3f9b74;
-  const dark = 0x1e5c43;
-  const light = 0x7fd6a8;
-  drawCuirass(g, base, dark, light);
-  // Overlapping scale rows, each row a set of small arcs.
-  for (let row = 0; row < 3; row++) {
-    const y = 4 + row * 3;
-    for (let x = 4 + (row % 2); x <= 10; x += 3) {
-      g.fillStyle(light, 1);
-      g.fillRect(x, y, 2, 1);
-      g.fillStyle(dark, 1);
-      g.fillRect(x, y + 1, 2, 1);
-      g.fillRect(x, y + 2, 2, 1);
-    }
-  }
-  g.generateTexture(key, 16, 16);
-  g.destroy();
 }
 
 function drawPlate(scene: Phaser.Scene): void {

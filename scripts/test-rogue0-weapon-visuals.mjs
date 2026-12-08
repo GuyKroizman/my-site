@@ -104,8 +104,8 @@ for (const [tier, file] of [[3, 'falchion.png'], [4, 'greatsword.png'], [5, 'gre
   silhouettes.add(alphas.map(value => value === 0 ? '.' : '#').join(''));
 }
 assert.equal(silhouettes.size, 5, 'every weapon differs in shape, not just palette');
-// Tiers 1-2 armor: cloth-armor.png / leather-armor.png under their armor keys.
-for (const [tier, file] of [[1, 'cloth-armor.png'], [2, 'leather-armor.png']]) {
+// Tiers 1-4 armor: cloth/leather/mail/scale PNGs under their armor keys.
+for (const [tier, file] of [[1, 'cloth-armor.png'], [2, 'leather-armor.png'], [3, 'mail-armor.png'], [4, 'scale-armor.png']]) {
   const armor = new TieredArmor({}, 2, 3, tier);
   assert.equal(armor.textureKey, ARMOR_TEXTURES[tier - 1]);
   assert.equal(armor.spriteTextureKey, ARMOR_TEXTURES[tier - 1]);
@@ -139,5 +139,7 @@ assert.match(source, /load\.image\("weapon-greatsword", "\/rogue0\/items\/greats
 assert.match(source, /load\.image\("weapon-greataxe", "\/rogue0\/items\/greataxe\.png"\)/, 'scene loads the greataxe PNG');
 assert.match(source, /load\.image\("armor-cloth", "\/rogue0\/items\/cloth-armor\.png"\)/, 'scene loads the cloth armor PNG');
 assert.match(source, /load\.image\("armor-leather", "\/rogue0\/items\/leather-armor\.png"\)/, 'scene loads the leather armor PNG');
-assert.doesNotMatch(fs.readFileSync('src/games/rogue0/armorTextures.ts', 'utf8'), /drawCloth|drawLeather/, 'tiers 1-2 armor are loaded PNG art, not generated');
-console.log('Weapon visuals: tier art, cloth/leather armor PNGs, sprite selection, unchanged stats, transparent pixels and texture lifecycle passed.');
+assert.match(source, /load\.image\("armor-mail", "\/rogue0\/items\/mail-armor\.png"\)/, 'scene loads the mail armor PNG');
+assert.match(source, /load\.image\("armor-scale", "\/rogue0\/items\/scale-armor\.png"\)/, 'scene loads the scale armor PNG');
+assert.doesNotMatch(fs.readFileSync('src/games/rogue0/armorTextures.ts', 'utf8'), /drawCloth|drawLeather|drawMail|drawScale/, 'tiers 1-4 armor are loaded PNG art, not generated');
+console.log('Weapon visuals: tier art, cloth/leather/mail/scale armor PNGs, sprite selection, unchanged stats, transparent pixels and texture lifecycle passed.');
