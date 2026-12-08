@@ -430,11 +430,12 @@ export class InventoryWindow {
   }
 
   // Flickering flames around a fire-glyph weapon's icon. Blade artwork gets
-  // its flames along the diagonal blade (guard near the icon centre, tip at
-  // the upper-right in weaponTextures.ts): a halo and tongues on both edges
-  // behind the icon, shorter licks over the blade in front. Other weapons
-  // keep flames rising from the foot of the icon. The two layers run out of
-  // phase; scaling grows the flames from their anchor instead of moving them.
+  // small flames along one side of the diagonal blade (the upper-left
+  // cutting edge; guard near the icon centre, tip at the upper-right in
+  // weaponTextures.ts): a slim halo and tongues behind the icon, shorter
+  // licks over that edge in front. Other weapons keep flames rising from
+  // the foot of the icon. The two layers run out of phase; scaling grows
+  // the flames from their anchor instead of moving them.
   private addFireGlyphFlames(
     parent: Phaser.GameObjects.Container,
     centerX: number,
@@ -456,39 +457,29 @@ export class InventoryWindow {
         { x: 6, y: -9 }, { x: 7, y: -11 }, { x: 9, y: -13 }
       ];
       if (!front) {
-        // Halo band behind the blade, peeking out on both edges. It tapers
-        // at the tip so it does not square off past the point.
+        // Slim halo behind the cutting edge only, tapering at the tip so
+        // it does not square off past the point.
         anchors.forEach(({ x, y }, index) => {
           const tip = index === anchors.length - 1;
-          rect(x - (tip ? 3 : 5), y - (tip ? 3 : 5), tip ? 7 : 11, tip ? 7 : 11, C.fireDeep, 0.3);
-          rect(x - (tip ? 2 : 3), y - (tip ? 2 : 3), tip ? 5 : 7, tip ? 5 : 7, C.fireMid, 0.3);
+          rect(x - (tip ? 4 : 5), y - (tip ? 3 : 4), tip ? 5 : 7, tip ? 5 : 7, C.fireDeep, 0.3);
+          rect(x - (tip ? 3 : 4), y - (tip ? 2 : 3), tip ? 3 : 5, tip ? 3 : 5, C.fireMid, 0.3);
         });
-        // Tongues stepping away from each edge of the blade.
+        // Small tongues stepping away from the cutting edge.
         for (const { x, y } of anchors.slice(1)) {
-          rect(x - 6, y - 2, 4, 3, C.fireDeep, 0.9);
-          rect(x - 8, y - 3, 3, 3, C.fireMid, 0.9);
-          rect(x - 9, y - 4, 2, 2, C.fireHot, 0.9);
+          rect(x - 5, y - 2, 3, 2, C.fireDeep, 0.9);
+          rect(x - 7, y - 3, 2, 2, C.fireHot, 0.9);
         }
-        for (const { x, y } of anchors.slice(0, -1)) {
-          rect(x + 2, y + 1, 4, 3, C.fireDeep, 0.85);
-          rect(x + 4, y + 3, 3, 2, C.fireMid, 0.85);
-        }
-        // Flame curling off the tip.
-        rect(7, -16, 4, 3, C.fireMid, 0.95);
-        rect(7, -18, 2, 2, C.fireCore, 0.95);
-        for (const [x, y] of [[-4, -12], [1, -17], [13, -5]]) rect(x, y, 2, 2, C.fireCore, 0.9);
+        // Small flame curling off the tip.
+        rect(8, -16, 3, 2, C.fireMid, 0.95);
+        rect(9, -18, 2, 2, C.fireCore, 0.95);
+        for (const [x, y] of [[-3, -11], [0, -16]]) rect(x, y, 2, 2, C.fireCore, 0.9);
       } else {
-        // Short licks over the cutting (upper-left) and bevel (lower-right)
-        // edges of the blade.
+        // Short licks over the cutting (upper-left) edge of the blade.
         for (const { x, y } of [anchors[1], anchors[3], anchors[5]]) {
-          rect(x - 5, y - 2, 3, 3, C.fireMid, 0.95);
-          rect(x - 7, y - 3, 2, 2, C.fireHot, 0.95);
+          rect(x - 4, y - 2, 3, 2, C.fireMid, 0.95);
+          rect(x - 6, y - 3, 2, 2, C.fireHot, 0.95);
         }
-        for (const { x, y } of [anchors[0], anchors[2], anchors[4]]) {
-          rect(x + 3, y + 1, 3, 2, C.fireMid, 0.95);
-          rect(x + 5, y + 2, 2, 2, C.fireHot, 0.9);
-        }
-        for (const [x, y] of [[-4, -9], [5, -15], [11, -3]]) rect(x, y, 2, 2, C.fireCore, 0.9);
+        for (const [x, y] of [[-3, -8], [4, -14]]) rect(x, y, 2, 2, C.fireCore, 0.9);
       }
     } else {
       const tongues = front

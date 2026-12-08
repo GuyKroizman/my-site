@@ -75,9 +75,9 @@ for (const identified of [false, true]) {
     assert.deepEqual([icons[0].key, icons[0].frame, icons[0].tint], [key, frame, item.tint]);
   }
 }
-// A fire glyph (visible even before identification) gets flickering flames
-// along the sword's diagonal blade: a halo/tongues layer behind the icon and
-// shorter licks over the blade in front, running out of phase.
+// A fire glyph (visible even before identification) gets small flickering
+// flames along one side of the sword's diagonal blade: a slim halo/tongues
+// layer behind the icon and shorter licks over that edge in front.
 for (const glyph of ['', 'frost']) {
   const plain = render({ ...item, glyph });
   assert.equal(plain.tweens.length, 0, `a ${glyph || 'plain'} glyph animates nothing`);
@@ -93,31 +93,36 @@ for (const glyph of ['', 'frost']) {
   assert.ok(fired.children.indexOf(flames[1]) > iconIndex, 'short flames lick over the blade');
   const fireColors = new Set([0xa63824, 0xf58427, 0xffd66d, 0xffe596]);
   // The blade runs from the guard near the icon centre to the tip at the
-  // upper-right: every flame rect must hug that line, on both of its edges,
-  // and none may sit down at the hilt/foot of the icon.
+  // upper-right: every flame rect must hug that line on its upper-left
+  // (cutting-edge) side only, stay small, and none may sit at the hilt.
   const bladeA = [1, -2], bladeB = [9, -13];
   const bladeDir = [bladeB[0] - bladeA[0], bladeB[1] - bladeA[1]];
   const bladeLen2 = bladeDir[0] ** 2 + bladeDir[1] ** 2;
-  const sides = new Set();
+  let minCross = 0, flameArea = 0;
   for (const flame of flames) {
     // Icon centre (19, 19) in the 38px cell; flames are anchored there.
     assert.deepEqual(flame.position, [19, 19]);
-    assert.ok(flame.rects.length > 10, 'flames are drawn as coloured tongues');
+    assert.ok(flame.rects.length >= 8, 'flames are drawn as coloured tongues');
     for (const [x, y, w, h, color] of flame.rects) {
       assert.ok(x >= -19 && x + w <= 19, 'flames stay within the cell width');
       assert.ok(y >= -19 && y + h <= 19, 'flames stay within the cell height');
+      assert.ok(w <= 7 && h <= 7, 'flame rects stay small');
       assert.ok(fireColors.has(color), 'flame rects use the fire palette');
+      flameArea += w * h;
       const cx = x + w / 2, cy = y + h / 2;
       const t = Math.min(1, Math.max(0, ((cx - bladeA[0]) * bladeDir[0] + (cy - bladeA[1]) * bladeDir[1]) / bladeLen2));
       const dist = Math.hypot(cx - (bladeA[0] + t * bladeDir[0]), cy - (bladeA[1] + t * bladeDir[1]));
-      assert.ok(dist <= 10, `flame at (${cx}, ${cy}) hugs the blade line`);
+      assert.ok(dist <= 8, `flame at (${cx}, ${cy}) hugs the blade line`);
       assert.ok(cy <= 2, 'no flames at the hilt or foot of the icon');
+      // Cross < 0 is the upper-left side of the blade; > 0 would be the
+      // lower-right edge, which must stay clean.
       const cross = bladeDir[0] * (cy - bladeA[1]) - bladeDir[1] * (cx - bladeA[0]);
-      if (cross > 20) sides.add('nw');
-      if (cross < -20) sides.add('se');
+      assert.ok(cross <= 0, `flame at (${cx}, ${cy}) stays on the cutting-edge side`);
+      minCross = Math.min(minCross, cross);
     }
   }
-  assert.deepEqual([...sides].sort(), ['nw', 'se'], 'flames wrap both edges of the blade');
+  assert.ok(minCross < -50, 'flames actually reach out on the cutting-edge side');
+  assert.ok(flameArea < 650, `total flame area stays small (was ${flameArea})`);
   assert.equal(fired.tweens.length, 2, 'each flame layer flickers');
   assert.deepEqual(fired.tweens.map(tween => tween.targets), flames);
   assert.notEqual(fired.tweens[0].duration, fired.tweens[1].duration, 'layers flicker out of phase');
