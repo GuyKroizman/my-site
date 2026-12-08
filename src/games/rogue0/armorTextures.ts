@@ -1,12 +1,12 @@
-// Runtime-generated armor textures for the tiered armor roster: a distinct
-// cuirass for each material so Cloth, Leather, Mail, Scale, and Plate Armor
-// read correctly both on the floor and in the inventory.
+// Armor textures for tiers 3-5: a distinct runtime-drawn cuirass for each
+// material so Mail, Scale, and Plate Armor read correctly both on the floor
+// and in the inventory. Tiers 1-2 (Cloth, Leather) are real PNGs loaded by
+// scene0.ts from public/rogue0/items/ under the same texture keys.
 import Phaser from "phaser";
 import { ARMOR_TEXTURES } from "./items/tieredEquipment";
 
 export function generateArmorTextures(scene: Phaser.Scene): void {
-  if (!scene.textures.exists(ARMOR_TEXTURES[0])) drawCloth(scene);
-  if (!scene.textures.exists(ARMOR_TEXTURES[1])) drawLeather(scene);
+  // Tiers 1-2 (armor-cloth, armor-leather) are loaded PNGs; tiers 3-5 generated.
   if (!scene.textures.exists(ARMOR_TEXTURES[2])) drawMail(scene);
   if (!scene.textures.exists(ARMOR_TEXTURES[3])) drawScale(scene);
   if (!scene.textures.exists(ARMOR_TEXTURES[4])) drawPlate(scene);
@@ -43,46 +43,6 @@ function drawCuirass(
   // Soft highlight down the left side of the torso.
   g.fillStyle(light, 0.35);
   g.fillRect(4, 3, 1, 9);
-}
-
-function drawCloth(scene: Phaser.Scene): void {
-  const key = ARMOR_TEXTURES[0];
-  if (scene.textures.exists(key)) scene.textures.remove(key);
-  const g = scene.make.graphics(undefined, false);
-  const base = 0xc9b98a;
-  const dark = 0x7d6f4e;
-  const light = 0xf0e6c8;
-  drawCuirass(g, base, dark, light);
-  // Plain woven texture: a few horizontal threads.
-  g.fillStyle(light, 0.5);
-  for (const y of [5, 8, 11]) g.fillRect(5, y, 6, 1);
-  // Simple crew neckline.
-  g.fillStyle(dark, 1);
-  g.fillRect(6, 2, 4, 1);
-  g.generateTexture(key, 16, 16);
-  g.destroy();
-}
-
-function drawLeather(scene: Phaser.Scene): void {
-  const key = ARMOR_TEXTURES[1];
-  if (scene.textures.exists(key)) scene.textures.remove(key);
-  const g = scene.make.graphics(undefined, false);
-  const base = 0x9c6432;
-  const dark = 0x4f2f16;
-  const light = 0xd39a5a;
-  drawCuirass(g, base, dark, light);
-  // Center lacing.
-  g.lineStyle(1, dark, 1);
-  g.lineBetween(8, 4, 8, 11);
-  for (const y of [4, 6, 8, 10]) {
-    g.lineBetween(6, y, 10, y);
-  }
-  // Rivets at the shoulders.
-  g.fillStyle(light, 1);
-  g.fillRect(3, 2, 1, 1);
-  g.fillRect(12, 2, 1, 1);
-  g.generateTexture(key, 16, 16);
-  g.destroy();
 }
 
 function drawMail(scene: Phaser.Scene): void {

@@ -376,8 +376,11 @@ export class Scene0 extends Phaser.Scene {
     this.load.image("ration", "/rogue0/items/ration.png");
     this.load.image("chalice-of-blood", "/rogue0/items/chalice-of-blood.png");
     this.load.image("fang-of-the-beast", "/rogue0/items/fang-of-the-beast.png");
-    // Tier-3 falchion, tier-4 greatsword and tier-5 greataxe are real PNG
-    // assets (downscaled from 1024px sources); tiers 1-2 are generated.
+    // Tier-3 falchion, tier-4 greatsword, tier-5 greataxe, tier-1 cloth armor
+    // and tier-2 leather armor are real PNG assets (from 1024px sources);
+    // weapon tiers 1-2 and armor tiers 3-5 are generated in create().
+    this.load.image("armor-cloth", "/rogue0/items/cloth-armor.png");
+    this.load.image("armor-leather", "/rogue0/items/leather-armor.png");
     this.load.image("weapon-falchion", "/rogue0/items/falchion.png");
     this.load.image("weapon-greatsword", "/rogue0/items/greatsword.png");
     this.load.image("weapon-greataxe", "/rogue0/items/greataxe.png");

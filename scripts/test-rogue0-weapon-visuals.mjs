@@ -10,7 +10,7 @@ Entity.prototype.init = function(context, x, y) {
   Object.assign(this, { context, x, y });
   this.initialTexture = this.spriteTextureKey;
 };
-const { TieredWeapon, WEAPON_TEXTURES } = load('src/games/rogue0/items/tieredEquipment.ts', { Entity });
+const { TieredWeapon, TieredArmor, WEAPON_TEXTURES, ARMOR_TEXTURES } = load('src/games/rogue0/items/tieredEquipment.ts', { Entity });
 const { weaponPixels, generateWeaponTextures } =
   load('src/games/rogue0/weaponTextures.ts', { WEAPON_TEXTURES });
 const silhouettes = new Set();
@@ -104,6 +104,23 @@ for (const [tier, file] of [[3, 'falchion.png'], [4, 'greatsword.png'], [5, 'gre
   silhouettes.add(alphas.map(value => value === 0 ? '.' : '#').join(''));
 }
 assert.equal(silhouettes.size, 5, 'every weapon differs in shape, not just palette');
+// Tiers 1-2 armor: cloth-armor.png / leather-armor.png under their armor keys.
+for (const [tier, file] of [[1, 'cloth-armor.png'], [2, 'leather-armor.png']]) {
+  const armor = new TieredArmor({}, 2, 3, tier);
+  assert.equal(armor.textureKey, ARMOR_TEXTURES[tier - 1]);
+  assert.equal(armor.spriteTextureKey, ARMOR_TEXTURES[tier - 1]);
+  assert.equal(armor.spriteFrame, 0, `${file} draws its loaded PNG art`);
+  assert.equal(armor.protection(), 2 * tier);
+  const pixels = pngPixels(`public/rogue0/items/${file}`);
+  const alphas = Array.from({ length: 256 }, (_v, i) => pixels[i * 4 + 3]);
+  assert.ok(alphas.every(value => value === 0 || value === 255), 'no semi-transparent fringe');
+  for (const corner of [0, 15, 240, 255]) assert.equal(alphas[corner], 0, `${file} corners are transparent`);
+  const opaque = pixels.length / 4 - alphas.filter(value => value === 0).length;
+  assert.ok(opaque >= 45, `${file} has a readable silhouette`);
+  const colors = new Set();
+  for (let i = 0; i < 256; i++) if (alphas[i] === 255) colors.add(pixels.readUInt32BE(i * 4) >> 8);
+  assert.ok(colors.size >= 6, `${file} keeps its dull material palette`);
+}
 generateWeaponTextures(scene);
 assert.equal(created, 2, 'scene restarts reuse existing textures');
 assert.equal(destroyed, created, 'temporary graphics are released');
@@ -120,4 +137,7 @@ assert.match(source, /generateWeaponTextures\(this\)/, 'scene registers weapon t
 assert.match(source, /load\.image\("weapon-falchion", "\/rogue0\/items\/falchion\.png"\)/, 'scene loads the falchion PNG');
 assert.match(source, /load\.image\("weapon-greatsword", "\/rogue0\/items\/greatsword\.png"\)/, 'scene loads the greatsword PNG');
 assert.match(source, /load\.image\("weapon-greataxe", "\/rogue0\/items\/greataxe\.png"\)/, 'scene loads the greataxe PNG');
-console.log('Weapon visuals: tier art, sprite selection, unchanged stats, transparent pixels and texture lifecycle passed.');
+assert.match(source, /load\.image\("armor-cloth", "\/rogue0\/items\/cloth-armor\.png"\)/, 'scene loads the cloth armor PNG');
+assert.match(source, /load\.image\("armor-leather", "\/rogue0\/items\/leather-armor\.png"\)/, 'scene loads the leather armor PNG');
+assert.doesNotMatch(fs.readFileSync('src/games/rogue0/armorTextures.ts', 'utf8'), /drawCloth|drawLeather/, 'tiers 1-2 armor are loaded PNG art, not generated');
+console.log('Weapon visuals: tier art, cloth/leather armor PNGs, sprite selection, unchanged stats, transparent pixels and texture lifecycle passed.');
