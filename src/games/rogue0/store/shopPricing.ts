@@ -35,7 +35,7 @@ export function baseValue(item: PricedItem): number {
   if (Object.prototype.hasOwnProperty.call(NAMED_VALUES, item.name)) return NAMED_VALUES[item.name];
   if (item.textureKey?.startsWith('glyph-stone-')) return 18;
   if (item.textureKey?.startsWith('potion-') || /potion/i.test(item.name)) return 15;
-  if (item.textureKey?.startsWith('scroll-') || /scroll/i.test(item.name)) return 18;
+  if (item.textureKey?.startsWith('scroll') || /scroll/i.test(item.name)) return 18;
   return 5; // Legacy/junk backpack items can still be sold.
 }
 

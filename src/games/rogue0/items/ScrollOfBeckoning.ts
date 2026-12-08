@@ -4,7 +4,7 @@ import { Entity, removeEntity } from "../entity";
 import dungeon from "../dungeon";
 
 export default class ScrollOfBeckoning extends Entity {
-  textureKey = "scroll-beckoning";
+  textureKey = "scroll";
   type: EntityType = "item";
   tier = 1;
   equipSlot: "consumable" = "consumable";

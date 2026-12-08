@@ -13,7 +13,7 @@ export default class ScrollOfUpgrade extends Entity {
   noItemTargetsMessage = "You have no items that can be upgraded.";
   moving: boolean = false;
   type: EntityType = "item";
-  textureKey = "scroll-upgrade";
+  textureKey = "scroll";
   consumable = true;
   protected locallyIdentified = false;
   tier = 1;

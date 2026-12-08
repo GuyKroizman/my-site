@@ -45,7 +45,9 @@ const consumableAppearances = new WeakMap<GameContext, Map<string, string>>();
 const knownConsumables = new WeakMap<GameContext, Set<string>>();
 function consumableKind(item: Entity): string | undefined {
   const category = item.textureKey?.startsWith('potion-') ? 'potion'
-    : item.textureKey?.startsWith('scroll-') ? 'scroll'
+    // Scroll classes carry the generic 'scroll' marker; 'scroll_1'… and legacy
+    // 'scroll-<type>' save markers are recognised too (see SCROLL_APPEARANCES).
+    : item.textureKey?.startsWith('scroll') ? 'scroll'
     : item.textureKey?.startsWith('wand-') ? 'wand'
     // Rings carry the generic gold-ring marker; their gem colour is assigned
     // per run, so key their knowledge by their true name instead.
@@ -60,8 +62,32 @@ export function saveConsumableKnowledge(context: GameContext) {
   return { appearances: [...(consumableAppearances.get(context) ?? new Map())],
     known: [...(knownConsumables.get(context) ?? new Set<string>())] };
 }
+// Scroll artwork is a shuffled appearance pool, so its files/textures use
+// neutral numbered names (scroll_1…scroll_10, public/rogue0/items/scroll_*.png).
+// They must not be named after scroll types: the glyph assigned to a type is
+// rerolled every run, so a type-named file would falsely imply a fixed mapping.
+export const SCROLL_APPEARANCES: readonly string[] =
+  Array.from({ length: 10 }, (_, i) => `scroll_${i + 1}`);
+// Legacy saves stored appearances as scroll-<glyph>; each old name mapped to
+// the renamed file holding that same artwork (scroll-fireball.png → scroll_1.png…).
+const LEGACY_SCROLL_APPEARANCES: Readonly<Record<string, string>> = {
+  'scroll-fireball': 'scroll_1',
+  'scroll-lightning': 'scroll_2',
+  'scroll-identify': 'scroll_3',
+  'scroll-upgrade': 'scroll_4',
+  'scroll-remove-curse': 'scroll_5',
+  'scroll-teleport': 'scroll_6',
+  'scroll-rage': 'scroll_7',
+  'scroll-terror': 'scroll_8',
+  'scroll-recharging': 'scroll_9',
+  'scroll-beckoning': 'scroll_10',
+};
 export function restoreConsumableKnowledge(context: GameContext, data: ReturnType<typeof saveConsumableKnowledge>) {
-  consumableAppearances.set(context, new Map(data.appearances));
+  // Older saves stored scroll appearances under type-named glyphs
+  // (scroll-fireball, …). Map each onto the neutral scroll_1…scroll_10 file
+  // holding the same artwork, so a restored run keeps its established look.
+  consumableAppearances.set(context, new Map(data.appearances.map(([kind, appearance]) =>
+    [kind, kind.startsWith('scroll:') ? (LEGACY_SCROLL_APPEARANCES[appearance] ?? appearance) : appearance])));
   knownConsumables.set(context, new Set(data.known));
 }
 
@@ -77,7 +103,6 @@ export function rememberIdentifiedTypes(context: GameContext, items: Iterable<En
   }
 }
 export const rememberIdentifiedWandTypes = rememberIdentifiedTypes;
-const scrollAppearances = ['fireball', 'lightning', 'identify', 'upgrade', 'remove-curse', 'teleport', 'rage', 'terror', 'recharging', 'beckoning'];
 
 // Rings use the same shuffled-appearance rule as potions: the gem colour says
 // which ring it is, but the colour-to-ring mapping is rerolled for every run.
@@ -196,7 +221,9 @@ export function prewarmConsumableAppearances(context: GameContext): void {
 function itemAppearanceCategory(item: Entity): AppearanceCategory | undefined {
   const key = item.textureKey;
   if (key?.startsWith('potion-')) return 'potion';
-  if (key?.startsWith('scroll-')) return 'scroll';
+  // Generic 'scroll' class marker, neutral 'scroll_1'… appearances, and legacy
+  // 'scroll-<type>' markers from older saves all mean the scroll category.
+  if (key?.startsWith('scroll')) return 'scroll';
   if (key?.startsWith('ring-')) return 'ring';
   // Rings use the shared gold-ring marker before and after identification;
   // their gem colour comes from the per-run assignment, not the marker.
@@ -233,7 +260,7 @@ function assignConsumableAppearance(
   const keys = category === 'potion'
     ? Array.from({ length: 12 }, (_, i) => `potion-${i}`)
     : category === 'ring' ? RING_APPEARANCES
-    : scrollAppearances.map(glyph => `scroll-${glyph}`);
+    : SCROLL_APPEARANCES;
   const used = new Set(assignments.values());
   const available = keys.filter(key => !used.has(key));
   if (!available.length) throw new Error(`No unused ${category} appearances`);
@@ -577,7 +604,7 @@ export abstract class Entity {
   get unidentifiedTextureKey(): string {
     // Preserve visible scroll glyphs and potion colours before identification,
     // while still hiding the item's name/effect.
-    if (this.textureKey?.startsWith("scroll-") || this.textureKey?.startsWith("potion-")) {
+    if (this.textureKey?.startsWith("scroll") || this.textureKey?.startsWith("potion-")) {
       return this.spriteTextureKey;
     }
     switch (this.equipSlot) {

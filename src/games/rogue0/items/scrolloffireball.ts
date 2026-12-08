@@ -6,7 +6,7 @@ import { FIREBOLT_TEXTURE } from '../projectileTextures';
 
 export default class ScrollOfFireball extends Entity {
   type: EntityType = "item";
-  textureKey = "scroll-fireball";
+  textureKey = "scroll";
   tier = 1;
   equipSlot: "weapon" = "weapon";
 

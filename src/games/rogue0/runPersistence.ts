@@ -145,6 +145,11 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
     }
     // Boot rename migration (keeps old saves readable).
     if (entity instanceof Shoe) entity.textureKey = 'junk-boot';
+    // Scroll classes now carry the generic 'scroll' marker; older saves stored
+    // a type-named texture (scroll-teleport, …). Normalise it — the visible
+    // glyph comes from the per-run scroll_1…scroll_10 appearance assignment,
+    // whose legacy names are migrated in restoreConsumableKnowledge.
+    if (entity.textureKey?.startsWith('scroll-')) entity.textureKey = 'scroll';
     if ((entity as any)?.name === 'Blessed Shoe' || (entity as any)?.textureKey === 'blessed-shoe') {
       if (entity.textureKey === 'blessed-shoe') entity.textureKey = 'blessed-boot';
       if (entity.name === 'Blessed Shoe') entity.name = 'Blessed Boot';
@@ -280,7 +285,7 @@ export function restoreRunState(context: GameContext, run: RunState): void {
       const item = slot.item;
       if (!item) continue;
       const knowledgeTracked = item.textureKey?.startsWith('potion-') ||
-        item.textureKey?.startsWith('scroll-') || item.textureKey?.startsWith('wand-') ||
+        item.textureKey?.startsWith('scroll') || item.textureKey?.startsWith('wand-') ||
         item.equipSlot === 'ring' || item.equipSlot === 'weapon' ||
         item.equipSlot === 'armor' || item.equipSlot === 'artifact';
       if (knowledgeTracked) item.identified = false;

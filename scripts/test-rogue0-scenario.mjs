@@ -137,7 +137,7 @@ class PotionOfFrost extends Item {
   constructor(context) { super(context); this.name = 'Potion of Frost'; this.consumable = true; this.textureKey = 'potion-3'; }
 }
 class ScrollOfUpgrade extends Item {
-  constructor(context) { super(context); this.name = 'Scroll of Upgrade'; this.consumable = true; this.textureKey = 'scroll-upgrade'; }
+  constructor(context) { super(context); this.name = 'Scroll of Upgrade'; this.consumable = true; this.textureKey = 'scroll'; }
 }
 class TieredWeapon extends Item {
   constructor(context, _x, _y, tier = 1) { super(context); this.tier = tier; this.equipSlot = 'weapon'; this.name = `Tier ${tier} weapon`; }

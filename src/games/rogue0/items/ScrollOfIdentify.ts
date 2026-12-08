@@ -11,7 +11,7 @@ export default class ScrollOfIdentify extends Entity {
   noItemTargetsMessage = "You have no other unidentified items.";
   moving: boolean = false;
   type: EntityType = "item";
-  textureKey = "scroll-identify";
+  textureKey = "scroll";
   consumable = true;
   protected locallyIdentified = false;
   tier = 1;

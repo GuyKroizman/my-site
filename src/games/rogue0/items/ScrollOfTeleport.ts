@@ -9,7 +9,7 @@ import { actorBodyAtTile } from "../actorBodies.ts";
 const MAX_VISIBLE_X = 67;
 
 export default class ScrollOfTeleport extends Entity {
-  textureKey = "scroll-teleport";
+  textureKey = "scroll";
   type: EntityType = "item";
   tier = 1;
   equipSlot: "consumable" = "consumable";

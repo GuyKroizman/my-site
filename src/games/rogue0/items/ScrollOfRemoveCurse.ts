@@ -11,7 +11,7 @@ export default class ScrollOfRemoveCurse extends Entity {
   noItemTargetsMessage = "You have no other items to cleanse.";
   moving: boolean = false;
   type: EntityType = "item";
-  textureKey = "scroll-remove-curse";
+  textureKey = "scroll";
   consumable = true;
   protected locallyIdentified = false;
   tier = 1;

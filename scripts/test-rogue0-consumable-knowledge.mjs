@@ -7,7 +7,7 @@ import * as rendering from '../src/games/rogue0/rendering.ts';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
 const {
   Entity, identify, consumableKnowledge, appearanceLabel, resetConsumableAppearances,
-  prewarmConsumableAppearances, CONSUMABLE_NAMES,
+  prewarmConsumableAppearances, restoreConsumableKnowledge, CONSUMABLE_NAMES, SCROLL_APPEARANCES,
 } = loadLogic('src/games/rogue0/entity.ts', rendering);
 
 const context = {
@@ -32,7 +32,10 @@ const itemFiles = fs.readdirSync('src/games/rogue0/items').filter(name => name.e
 const declared = { potion: new Set(), scroll: new Set() };
 for (const file of itemFiles) {
   const text = fs.readFileSync(`src/games/rogue0/items/${file}`, 'utf8');
-  const category = /textureKey\s*=\s*["'](potion|scroll)-/.exec(text)?.[1];
+  // Potions carry a colour texture (potion-red…); scroll classes carry the
+  // generic 'scroll' marker, since their visible glyph is a shuffled
+  // scroll_1…scroll_10 appearance rather than anything type-named.
+  const category = /textureKey\s*=\s*["'](potion|scroll)(?:-|["'])/.exec(text)?.[1];
   if (!category) continue;
   const name = /(?:this\.)?name(?:: string)?\s*=\s*["']([^"']+)["']/.exec(text)?.[1];
   assert.ok(name, `${file} declares a name`);
@@ -57,8 +60,18 @@ for (const [category, entries] of [['potion', potions], ['scroll', page('scroll'
     assert.equal(entry.identified, false);
     assert.match(entry.alias, /^[A-Z][a-z]+$/);
     assert.equal(entry.alias, appearanceLabel(entry.appearance));
+    if (category === 'scroll') {
+      // Neutral numbered artwork only: no appearance may be named after a
+      // scroll type, since the assignment is shuffled every run.
+      assert.match(entry.appearance, /^scroll_\d+$/, `${entry.name} uses a numbered scroll glyph`);
+    }
   }
 }
+assert.deepEqual(
+  new Set(page('scroll').map(entry => entry.appearance)),
+  new Set(SCROLL_APPEARANCES),
+  'scroll appearances are exactly scroll_1…scroll_10',
+);
 
 // The listing is stable: opening it again changes neither order nor labels.
 const order = potions.map(entry => entry.appearance);
@@ -94,6 +107,28 @@ assert.equal(page('scroll').filter(entry => entry.identified).length, 0);
 resetConsumableAppearances(context);
 assert.equal(page('potion').length, CONSUMABLE_NAMES.potion.length);
 assert.equal(page('potion').filter(entry => entry.identified).length, 0);
+
+// Older saves stored scroll appearances under type-named glyphs. Restoring
+// maps each onto the neutral numbered file holding the same artwork
+// (scroll-fireball was renamed to scroll_1.png), leaving potions untouched.
+restoreConsumableKnowledge(context, {
+  appearances: [
+    ['scroll:Scroll of Teleport', 'scroll-fireball'],
+    ['potion:Potion of Frost', 'potion-3'],
+  ],
+  known: [],
+});
+assert.equal(
+  page('scroll').find(entry => entry.name === 'Scroll of Teleport').appearance,
+  'scroll_1',
+  'legacy scroll appearance migrates to its renamed neutral file',
+);
+assert.equal(
+  page('potion').find(entry => entry.name === 'Potion of Frost').appearance,
+  'potion-3',
+  'legacy migration leaves potion appearances alone',
+);
+resetConsumableAppearances(context);
 
 // Finding a kind never opens or closes anything by itself, but the knowledge
 // modal must pause the world while it is up.

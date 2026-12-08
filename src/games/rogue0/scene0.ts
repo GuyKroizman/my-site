@@ -170,7 +170,7 @@ import { decalFrameFor, flatDecalFrameFor, generateWallDecalTextures, DECAL_TEXT
 import { generateArmorTextures } from "./armorTextures";
 import { generateJunkTextures } from "./junkTextures";
 import { generateWeaponTextures } from "./weaponTextures";
-import { prewarmConsumableAppearances, resetConsumableAppearances, saveConsumableKnowledge } from "./entity";
+import { prewarmConsumableAppearances, resetConsumableAppearances, saveConsumableKnowledge, SCROLL_APPEARANCES } from "./entity";
 import type { Entity } from "./entity";
 import { maybeCurse } from "./curses";
 import { rollFoundUpgrade } from "./foundUpgrades";
@@ -375,8 +375,10 @@ export class Scene0 extends Phaser.Scene {
     this.load.image("ration", "/rogue0/items/ration.png");
     this.load.image("chalice-of-blood", "/rogue0/items/chalice-of-blood.png");
     this.load.image("fang-of-the-beast", "/rogue0/items/fang-of-the-beast.png");
-    for (const kind of ["fireball", "lightning", "identify", "upgrade", "remove-curse", "teleport", "rage", "terror", "recharging", "beckoning"]) {
-      this.load.image(`scroll-${kind}`, `/rogue0/items/scroll-${kind}.png`);
+    // Neutral numbered glyphs (scroll_1…scroll_10): shuffled per run, so the
+    // file/texture names must not be tied to a scroll type.
+    for (const key of SCROLL_APPEARANCES) {
+      this.load.image(key, `/rogue0/items/${key}.png`);
     }
     this.load.image("unknown-scroll", "/rogue0/items/scroll.png");
   }

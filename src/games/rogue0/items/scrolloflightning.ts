@@ -6,7 +6,7 @@ import { SHOCKBOLT_TEXTURE } from '../projectileTextures';
 
 export default class ScrollOfLightning extends Entity {
   type: EntityType = "item";
-  textureKey = "scroll-lightning";
+  textureKey = "scroll";
   tier = 1;
   equipSlot: "weapon" = "weapon";
 
