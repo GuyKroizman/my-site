@@ -2,9 +2,9 @@ import Phaser from "phaser";
 import { Entity, type EntityType, type EquipSlot } from "../entity";
 import type { GameContext } from "../context";
 
-// One generated texture per armor tier, drawn at runtime by armorTextures.ts.
-// Keeping the keys here lets the simulation tests load this module without
-// resolving the Phaser-only rendering helper.
+// One texture key per armor tier; the PNGs are loaded by scene0.ts from
+// public/rogue0/items/. Keeping the keys here lets the simulation tests load
+// this module without resolving any Phaser rendering helper.
 export const ARMOR_TEXTURES = [
   "armor-cloth",
   "armor-leather",

@@ -168,7 +168,6 @@ import { generateRingTextures } from "./ringTextures";
 import { generateGlyphStoneTextures } from './glyphStoneTextures';
 import { dropTrampledGlyphStone } from './glyphStoneDrop';
 import { decalFrameFor, flatDecalFrameFor, generateWallDecalTextures, DECAL_TEXTURE, BOOT_RITUAL_MURAL_FRAME } from './wallDecals';
-import { generateArmorTextures } from "./armorTextures";
 import { generateJunkTextures } from "./junkTextures";
 import { generateWeaponTextures } from "./weaponTextures";
 import { prewarmConsumableAppearances, resetConsumableAppearances, saveConsumableKnowledge, SCROLL_APPEARANCES } from "./entity";
@@ -376,13 +375,14 @@ export class Scene0 extends Phaser.Scene {
     this.load.image("ration", "/rogue0/items/ration.png");
     this.load.image("chalice-of-blood", "/rogue0/items/chalice-of-blood.png");
     this.load.image("fang-of-the-beast", "/rogue0/items/fang-of-the-beast.png");
-    // Tier-3 falchion, tier-4 greatsword, tier-5 greataxe, tier-1 cloth,
-    // tier-2 leather, tier-3 mail and tier-4 scale armor are real PNG assets
-    // (from 1024px sources); weapon tiers 1-2 and armor tier 5 are generated.
+    // Tier-3 falchion, tier-4 greatsword, tier-5 greataxe and all five armor
+    // tiers are real PNG assets (from 1024px sources); only weapon tiers 1-2
+    // are generated in create().
     this.load.image("armor-cloth", "/rogue0/items/cloth-armor.png");
     this.load.image("armor-leather", "/rogue0/items/leather-armor.png");
     this.load.image("armor-mail", "/rogue0/items/mail-armor.png");
     this.load.image("armor-scale", "/rogue0/items/scale-armor.png");
+    this.load.image("armor-plate", "/rogue0/items/plate-armor.png");
     this.load.image("weapon-falchion", "/rogue0/items/falchion.png");
     this.load.image("weapon-greatsword", "/rogue0/items/greatsword.png");
     this.load.image("weapon-greataxe", "/rogue0/items/greataxe.png");
@@ -475,7 +475,6 @@ export class Scene0 extends Phaser.Scene {
     generatePotionTextures(this);
     generateRingTextures(this);
     generateGlyphStoneTextures(this);
-    generateArmorTextures(this);
     generateJunkTextures(this);
     generateWeaponTextures(this);
     generateRemainsTexture(this);
