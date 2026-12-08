@@ -17,6 +17,11 @@ assert.equal(low.filter(slot => slot.kind === 'boot').length, 1, 'low roll store
 assert.equal(high.filter(slot => slot.kind === 'boot').length, 1, 'high roll store stocks one boot');
 assert.equal(low[5 + (6 % 5)].kind, 'boot', 'boot replaces a deterministic tools-row slot');
 assert.equal(high[5 + (6 % 5)].kind, 'boot', 'boot replaces a deterministic tools-row slot');
+// Strength potions are a bounded dungeon supply, never shop stock.
+assert.ok(SHOP_POOLS.every(pool => pool.every(entry => entry.kind !== 'potion-strength')),
+  'no shop pool offers a Strength potion');
+assert.ok(low.every(slot => slot.kind !== 'potion-strength'), 'low-roll store has no Strength potion');
+assert.ok(high.every(slot => slot.kind !== 'potion-strength'), 'high-roll store has no Strength potion');
 // Sweep weighted intervals deterministically rather than using a flaky sample.
 const seen = SHOP_POOLS.map(() => new Set());
 for (let roll = 0; roll < 1000; roll++) {

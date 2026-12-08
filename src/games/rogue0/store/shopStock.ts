@@ -7,7 +7,10 @@ export const isShopFloor = (floor: number): boolean => SHOP_FLOORS.some(value =>
 
 // Explicit content pools, not constructor names inferred at runtime. The
 // renderer/item factory will resolve these ids; plans themselves need no DOM.
-const POTIONS = ['healing', 'strength', 'experience', 'invisibility', 'toxic-gas',
+// Strength potions are deliberately absent: they are a bounded, guaranteed
+// dungeon supply (two per five-floor band, see progression.ts), so the store
+// must never offer them for sale.
+const POTIONS = ['healing', 'experience', 'invisibility', 'toxic-gas',
   'liquid-flame', 'frost', 'haste', 'levitation', 'holy'].map(kind => `potion-${kind}`);
 const SCROLLS = ['identify', 'upgrade', 'remove-curse', 'teleport', 'rage', 'terror',
   'recharging', 'beckoning'].map(kind => `scroll-${kind}`);

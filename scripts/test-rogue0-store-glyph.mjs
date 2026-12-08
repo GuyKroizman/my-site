@@ -33,6 +33,13 @@ const { SHOP_ITEM_IDS, ensureShopState } = load('src/games/rogue0/store/shopItem
   createShopState, isShopFloor, planShopStock,
 });
 assert.equal(SHOP_ITEM_IDS['stone-infuse'], 'item:stone-of-infusion');
+// Strength potions are never stocked for sale, so they have no shop factory
+// entry and an injected strength plan cannot be shelved.
+assert.equal(SHOP_ITEM_IDS['potion-strength'], undefined, 'no shop factory entry for Strength potions');
+const strengthPlan = Array.from({ length: STORE_SLOTS }, () => ({ kind: 'ration', tier: 1, level: 0, count: 1 }));
+strengthPlan[0] = { kind: 'potion-strength', tier: 1, level: 0, count: 1 };
+assert.throws(() => ensureShopState({ floor: 6, messages: [], entities: [] }, strengthPlan),
+  /Unknown shop item: potion-strength/, 'a Strength potion cannot be shelved');
 
 // Fixed plan: the charm is built through the real shop factory, not a stub.
 const plan = Array.from({ length: STORE_SLOTS }, () => ({ kind: 'ration', tier: 1, level: 0, count: 1 }));

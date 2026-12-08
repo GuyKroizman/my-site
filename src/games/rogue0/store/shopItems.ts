@@ -8,7 +8,7 @@ import { isShopFloor, planShopStock, type StockSlot } from './shopStock';
 
 export const SHOP_ITEM_IDS: Record<string, string> = {
   'potion-healing': './items/PotionOfHealing.ts:default',
-  'potion-strength': './items/PotionOfStrength.ts:default',
+  // No 'potion-strength': Strength potions are never stocked for sale (see shopStock.ts).
   'potion-experience': './items/PotionOfExperience.ts:default',
   'potion-invisibility': './items/PotionOfInvisibility.ts:default',
   'potion-toxic-gas': './items/PotionOfToxicGas.ts:default',

@@ -158,11 +158,15 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     itemTargetTitle: 'CLEANSE: CHOOSE ITEM',
     noItemTargetsMessage: 'You have no cursed items to cleanse.',
     description: 'Lifts every curse on your equipment.', locallyIdentified: false });
+  const PotionOfStrength = load('src/games/rogue0/items/PotionOfStrength.ts', {
+    Entity, removeEntity, dungeon: { log() {} },
+  }).default;
   const registry = { hero: SavedHero, scroll: ScrollOfUpgrade, removeScroll: ScrollOfRemoveCurse,
     IceElemental, TieredWeapon, Ghoul, Brute, Quloptsh, Skeleton, Boss,
     Shield, Sword, Axe,
     './items/gold.ts:default': Gold,
-    './items/cursedGem.ts:default': Gold };
+    './items/cursedGem.ts:default': Gold,
+    './items/PotionOfStrength.ts:default': PotionOfStrength };
   const mapgen = load('src/games/rogue0/mapgen.ts', { isBlocking: () => false });
   const graph = encodeGraph({ player: hero, floor: 1, time: 0, nextTick: 1, messages: [],
     bossesSlain: new Set([5, 10]),
@@ -289,6 +293,31 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   restoreRunState(storeContext, legacyRun);
   assert.equal(storeContext.shop, undefined, 'floor 11 must not reuse the old floor-6 store');
   assert.equal(decodeRunSave(buildStoreSave({}), {}).shops.size, 0, 'pre-store saves still load');
+  // A store generated before Strength potions left the shop pools cannot
+  // sell one after a reload, while a carried Strength potion is untouched.
+  {
+    let firstStock = true;
+    const legacyStrengthShops = new Map([[6, createShopState(planShopStock(6, () => 0), spec => {
+      const item = firstStock ? new PotionOfStrength(savedContext)
+        : new TieredWeapon(savedContext, undefined, undefined, spec.tier);
+      firstStock = false;
+      return item;
+    }, 6)]]);
+    const baseWithStrength = decodeGraph(graph, registry);
+    baseWithStrength.player.backpack.push(new PotionOfStrength(savedContext));
+    const strengthSave = { ...save, floor: 11, graph: JSON.parse(JSON.stringify(encodeGraph({
+      ...baseWithStrength, floor: 11, floors: new Map([[11, baseWithStrength.floors.get(1)]]),
+      shops: legacyStrengthShops,
+    }, registry))) };
+    const strengthRun = decodeRunSave(strengthSave, {});
+    const legacySlot = strengthRun.shops.get(6).stock[0];
+    assert.equal(legacySlot.sold, true, 'legacy Strength shop slot is emptied as sold');
+    assert.equal(legacySlot.item, undefined, 'legacy shop no longer holds the Strength potion');
+    assert.ok(strengthRun.shops.get(6).stock.slice(1).every(slot => slot.item),
+      'other legacy stock is left in place');
+    assert.equal(strengthRun.player.backpack.filter(item => item instanceof PotionOfStrength).length, 1,
+      'a carried Strength potion survives the shop purge');
+  }
   for (const extra of [
     { shops: [] }, { shops: null },
     { shops: new Map([[7, { ...shops.get(6), floor: 7 }]]) },

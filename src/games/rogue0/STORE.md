@@ -7,6 +7,11 @@
   independent 15-slot inventory.
 - Gear uses that floor's progression tier: **2, 3, 4, and 5**, respectively.
   Stock is generated once on first entry; revisits and reloads never restock.
+- **Strength potions are never stocked for sale** in any store. They are a
+  bounded, guaranteed dungeon supply (two per five-floor band), so selling
+  them would bypass that cap. A store generated before this exclusion has
+  any Strength slot emptied as sold when the save loads; carried or found
+  Strength potions are unaffected (and can still be sold to the store).
 - `context.shops` / `RunState.shops` is a map keyed by floor, saved in the run
   root. `context.shop` is only the active floor's UI reference.
 - Older single-store saves migrate `shop` into map entry 6 without changing
@@ -499,7 +504,7 @@ Starter table (tuned low; the economy is deliberately tight):
 | category | base | notes |
 |---|---:|---|
 | Ration | 8 | buy 10, sell 3 |
-| common potion | 15 | Healing 18, Strength 30, Experience 45 |
+| common potion | 15 | Healing 18, Strength 30 (valuation when selling a found potion; never stocked), Experience 45 |
 | common scroll | 18 | Identify 20, Remove Curse 26, Upgrade 38 |
 | glyph stone | 18 | Blink, Detect Curse |
 | Stone of Infusion | 60 | rare charm; buy 90 / sell 24 |

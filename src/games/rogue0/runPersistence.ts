@@ -253,6 +253,15 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
   }
   run.shops = shops;
   delete run.shop;
+  // Stores generated before Strength potions left the shop pools may still
+  // hold one for sale. Empty those slots as sold (never restocked) so a
+  // legacy save cannot sell what new stores never stock. Strength potions
+  // carried or lying on floors are untouched.
+  for (const shop of shops.values()) {
+    for (const slot of shop.stock) {
+      if (slot.item?.name === 'Potion of Strength') { slot.item = undefined; slot.sold = true; }
+    }
+  }
   if (run.shoeShopFloor !== undefined && !isShopFloor(run.shoeShopFloor)) throw new Error('Invalid saved store');
   const active = run.floors.get(run.floor)!;
   if (!Number.isInteger(run.player.x) || !Number.isInteger(run.player.y) ||
