@@ -8,7 +8,8 @@ import {
 } from '../src/games/rogue0/glyphStoneTextures.ts';
 import { bresenhamLine } from '../src/games/rogue0/fov.ts';
 import { floorItemView, presentFloorItem } from '../src/games/rogue0/rendering.ts';
-import { createTerrain } from '../src/games/rogue0/terrain.ts';
+import { createTerrain, terrainFor } from '../src/games/rogue0/terrain.ts';
+import { placeChasmFallen } from '../src/games/rogue0/chasmDrops.ts';
 import { createHeroNavigation } from '../src/games/rogue0/heroNavigation.ts';
 
 // Entity imports Phaser for sprites only; the stone suites use the established
@@ -45,6 +46,11 @@ const StoneOfDetectCurse = load('src/games/rogue0/items/stoneOfDetectCurse.ts', 
 const StoneOfInfusion = load('src/games/rogue0/items/stoneOfInfusion.ts', {
   Entity, GlyphStone, removeEntity, dungeon, GLYPH_STONE_TEXTURES,
 }).default;
+const swapModule = load('src/games/rogue0/items/stoneOfSwap.ts', {
+  Entity, GlyphStone, dungeon, terrainFor: () => terrain, GLYPH_STONE_TEXTURES,
+});
+const StoneOfSwap = swapModule.default;
+const { canSwap } = swapModule;
 
 let terrain = createTerrain();
 
@@ -53,10 +59,12 @@ const metaCtx = { messages: [] };
 const blinkMeta = new StoneOfBlink(metaCtx);
 const curseMeta = new StoneOfDetectCurse(metaCtx);
 const infuseMeta = new StoneOfInfusion(metaCtx);
+const swapMeta = new StoneOfSwap(metaCtx);
 assert.equal(blinkMeta.name, 'Stone of Blink');
 assert.equal(curseMeta.name, 'Stone of Detect Curse');
 assert.equal(infuseMeta.name, 'Stone of Infusion');
-for (const stone of [blinkMeta, curseMeta, infuseMeta]) {
+assert.equal(swapMeta.name, 'Stone of Swap');
+for (const stone of [blinkMeta, curseMeta, infuseMeta, swapMeta]) {
   assert.equal(stone.type, 'item');
   assert.equal(stone.consumable, true);
   assert.equal(stone.equipSlot, 'consumable');
@@ -67,10 +75,16 @@ for (const stone of [blinkMeta, curseMeta, infuseMeta]) {
 assert.equal(blinkMeta.textureKey, GLYPH_STONE_TEXTURES.blink);
 assert.equal(curseMeta.textureKey, GLYPH_STONE_TEXTURES.detectCurse);
 assert.equal(infuseMeta.textureKey, GLYPH_STONE_TEXTURES.infuse);
+assert.equal(swapMeta.textureKey, GLYPH_STONE_TEXTURES.swap);
 assert.equal(blinkMeta.spriteTextureKey, GLYPH_STONE_TEXTURES.blink);
 assert.equal(curseMeta.spriteTextureKey, GLYPH_STONE_TEXTURES.detectCurse);
 assert.equal(infuseMeta.spriteTextureKey, GLYPH_STONE_TEXTURES.infuse);
+assert.equal(swapMeta.spriteTextureKey, GLYPH_STONE_TEXTURES.swap);
 assert.equal(blinkMeta.throwToUse, true, 'using blink starts throw targeting');
+assert.equal(swapMeta.throwToUse, true, 'using swap starts throw targeting');
+assert.equal(swapMeta.landsOnGroundWhenThrown, true,
+  'a declined swap lands as a stone, not a splashed flask');
+assert.equal(blinkMeta.landsOnGroundWhenThrown, false);
 assert.equal(curseMeta.throwToUse, false);
 assert.equal(infuseMeta.throwToUse, false);
 assert.equal(curseMeta.requiresItemTarget, true);
@@ -78,7 +92,7 @@ assert.equal(infuseMeta.requiresItemTarget, true);
 
 // --- each stone kind has its own artwork -----------------------------------
 const STONE_SIZE = 16;
-assert.deepEqual([...GLYPH_STONE_KINDS].sort(), ['blink', 'detectCurse', 'infuse']);
+assert.deepEqual([...GLYPH_STONE_KINDS].sort(), ['blink', 'detectCurse', 'infuse', 'swap']);
 const silhouettes = new Map();
 const runeInks = new Map();
 for (const kind of GLYPH_STONE_KINDS) {
@@ -112,6 +126,10 @@ assert.notEqual(GLYPH_STONE_PALETTES.infuse.body, GLYPH_STONE_PALETTES.blink.bod
 assert.notEqual(GLYPH_STONE_PALETTES.infuse.body, GLYPH_STONE_PALETTES.detectCurse.body);
 assert.notEqual(GLYPH_STONE_PALETTES.infuse.ink, GLYPH_STONE_PALETTES.blink.ink);
 assert.notEqual(GLYPH_STONE_PALETTES.infuse.ink, GLYPH_STONE_PALETTES.detectCurse.ink);
+assert.notEqual(GLYPH_STONE_PALETTES.swap.body, GLYPH_STONE_PALETTES.blink.body);
+assert.notEqual(GLYPH_STONE_PALETTES.swap.body, GLYPH_STONE_PALETTES.detectCurse.body);
+assert.notEqual(GLYPH_STONE_PALETTES.swap.body, GLYPH_STONE_PALETTES.infuse.body);
+assert.notEqual(GLYPH_STONE_PALETTES.swap.ink, GLYPH_STONE_PALETTES.infuse.ink);
 
 // --- both textures are generated once, under their own keys -----------------
 {
@@ -184,9 +202,9 @@ assert.deepEqual(floorItemView(undefined), { scale: 1, centred: false },
 }
 
 // --- Trample drop odds: independent chance then a rune choice ---
-const { GLYPH_STONE_TRAMPLE_CHANCE, INFUSE_STONE_SHARE, rollGlyphStoneKind, createGlyphStone,
+const { GLYPH_STONE_TRAMPLE_CHANCE, INFUSE_STONE_SHARE, SWAP_STONE_SHARE, rollGlyphStoneKind, createGlyphStone,
   dropTrampledGlyphStone } =
-  load('src/games/rogue0/glyphStoneDrop.ts', { StoneOfBlink, StoneOfDetectCurse, StoneOfInfusion });
+  load('src/games/rogue0/glyphStoneDrop.ts', { StoneOfBlink, StoneOfDetectCurse, StoneOfInfusion, StoneOfSwap });
 const seq = values => {
   let index = 0;
   return () => values[index++] ?? 0.99;
@@ -200,9 +218,14 @@ assert.equal(rollGlyphStoneKind(seq([0, 0.0199])), 'infuse');
 assert.equal(rollGlyphStoneKind(seq([0, 0.02])), 'blink');
 assert.equal(rollGlyphStoneKind(seq([0, 0.499])), 'blink');
 assert.equal(rollGlyphStoneKind(seq([0, 0.51])), 'detect-curse');
+assert.equal(SWAP_STONE_SHARE, 0.1, 'swap takes the rarer tail share of finds');
+assert.equal(rollGlyphStoneKind(seq([0, 0.8999])), 'detect-curse');
+assert.equal(rollGlyphStoneKind(seq([0, 0.9])), 'swap');
+assert.equal(rollGlyphStoneKind(seq([0, 0.99])), 'swap');
 assert.ok(createGlyphStone(metaCtx, 'blink') instanceof StoneOfBlink);
 assert.ok(createGlyphStone(metaCtx, 'detect-curse') instanceof StoneOfDetectCurse);
 assert.ok(createGlyphStone(metaCtx, 'infuse') instanceof StoneOfInfusion);
+assert.ok(createGlyphStone(metaCtx, 'swap') instanceof StoneOfSwap);
 
 // --- A trample find stays on the floor, never in the backpack ---
 {
@@ -340,6 +363,157 @@ function blinkScene() {
   const before = [player.x, player.y];
   assert.equal(stone.onThrownLand(2, 2), false);
   assert.deepEqual([player.x, player.y], before);
+}
+
+// --- Swap: a hit trades places and spends the stone; a miss declines ---
+function swapScene() {
+  terrain = createTerrain();
+  const player = Object.assign(new Entity(), {
+    type: 'player', x: 1, y: 1, healthPoints: 10,
+    walkPath: [2, 2], inputBuffer: ['x'],
+    sprite: { position: undefined,
+      setPosition(x, y) { this.position = { x, y }; } },
+  });
+  const ctx = {
+    entities: [player], messages: [], player,
+    currentLevel: Array.from({ length: 6 }, () => Array(7).fill(0)),
+    map: { tileToWorldX: x => x * 16, tileToWorldY: y => y * 16 },
+  };
+  player.context = ctx;
+  return { ctx, player };
+}
+
+function swapGoblin(ctx, x, y, overrides = {}) {
+  // footprint is a getter on Entity: a wide fixture body shadows it directly.
+  const { footprint, ...rest } = overrides;
+  const goblin = Object.assign(new Entity(), {
+    type: 'enemy', name: 'Goblin', x, y, healthPoints: 5,
+    sprite: { position: undefined,
+      setPosition(wx, wy) { this.position = { x: wx, y: wy }; } },
+  }, rest);
+  if (footprint) Object.defineProperty(goblin, 'footprint', { value: footprint });
+  ctx.entities.push(goblin);
+  return goblin;
+}
+
+{
+  // A hit on an ordinary monster: both anchors and both sprites trade over,
+  // the hero's buffered walk is dropped, and the monster notices the hit
+  // from its new tile.
+  const { ctx, player } = swapScene();
+  const goblin = swapGoblin(ctx, 4, 2);
+  const noticed = [];
+  goblin.onAttacked = attacker => noticed.push(attacker);
+  const stone = new StoneOfSwap(ctx, 1, 1);
+  ctx.entities.push(stone);
+
+  assert.equal(canSwap(ctx, player, goblin), true);
+  assert.equal(stone.onThrownLand(4, 2), true, 'a successful swap spends the stone');
+  assert.deepEqual([player.x, player.y], [4, 2], 'the hero takes the monster tile');
+  assert.deepEqual([goblin.x, goblin.y], [1, 1], 'the monster takes the hero tile');
+  assert.deepEqual(player.sprite.position, { x: 64, y: 32 });
+  assert.deepEqual(goblin.sprite.position, { x: 16, y: 16 });
+  assert.deepEqual(player.walkPath, []);
+  assert.deepEqual(player.inputBuffer, []);
+  assert.deepEqual(noticed, [player], 'the struck monster wakes to the exchange');
+  assert.match(dungeon.logs.at(-1), /trades places with Goblin/);
+}
+
+{
+  // A miss on empty floor declines without moving anyone, so the hero's
+  // normal landing leaves the stone on that tile to pick up again.
+  const { ctx, player } = swapScene();
+  const goblin = swapGoblin(ctx, 4, 2);
+  const stone = new StoneOfSwap(ctx, 1, 1);
+  ctx.entities.push(stone);
+  const logCount = dungeon.logs.length;
+
+  assert.equal(stone.onThrownLand(5, 4), false);
+  assert.deepEqual([player.x, player.y], [1, 1]);
+  assert.deepEqual([goblin.x, goblin.y], [4, 2]);
+  assert.equal(dungeon.logs.length, logCount, 'a plain miss adds no swap message');
+}
+
+{
+  // A miss into a chasm also declines: the normal landing drops the stone
+  // through to the floor below instead of spending it here.
+  const { ctx, player } = swapScene();
+  terrain.setFeature(4, 3, 'chasm');
+  const stone = new StoneOfSwap(ctx, 1, 1);
+  ctx.entities.push(stone);
+
+  assert.equal(stone.onThrownLand(4, 3), false);
+  assert.deepEqual([player.x, player.y], [1, 1]);
+}
+
+{
+  // Only real monsters count: a mirror-image decoy and a corpse are misses.
+  const { ctx, player } = swapScene();
+  const decoy = swapGoblin(ctx, 3, 1, { name: 'Mirror Image', isDecoy: true });
+  const corpse = swapGoblin(ctx, 4, 1, { name: 'Dead Goblin', healthPoints: 0 });
+  const stone = new StoneOfSwap(ctx, 1, 1);
+  ctx.entities.push(stone);
+
+  assert.equal(stone.onThrownLand(3, 1), false, 'a decoy is not a monster to swap with');
+  assert.equal(stone.onThrownLand(4, 1), false, 'a corpse cannot trade places');
+  assert.deepEqual([player.x, player.y], [1, 1]);
+  assert.deepEqual([decoy.x, decoy.y], [3, 1]);
+  assert.deepEqual([corpse.x, corpse.y], [4, 1]);
+}
+
+{
+  // A wide monster is hit on any of its body cells, and the anchors trade:
+  // the hero lands on the anchor cell, the whole body follows the monster.
+  const { ctx, player } = swapScene();
+  const brute = swapGoblin(ctx, 4, 2, {
+    name: 'Brute', footprint: { width: 3, height: 3, originX: 1, originY: 1 },
+  });
+  const stone = new StoneOfSwap(ctx, 1, 1);
+  ctx.entities.push(stone);
+
+  assert.equal(stone.onThrownLand(3, 1), true, 'a body-edge hit still swaps');
+  assert.deepEqual([player.x, player.y], [4, 2]);
+  assert.deepEqual([brute.x, brute.y], [1, 1]);
+}
+
+{
+  // No room to trade: a wall inside the wide monster's destination footprint
+  // fizzles the swap and leaves everyone where they stood.
+  const { ctx, player } = swapScene();
+  const brute = swapGoblin(ctx, 4, 2, {
+    name: 'Brute', footprint: { width: 3, height: 3, originX: 1, originY: 1 },
+  });
+  ctx.currentLevel[0][0] = 1;
+  const stone = new StoneOfSwap(ctx, 1, 1);
+  ctx.entities.push(stone);
+
+  assert.equal(canSwap(ctx, player, brute), false);
+  assert.equal(stone.onThrownLand(4, 2), false);
+  assert.deepEqual([player.x, player.y], [1, 1]);
+  assert.deepEqual([brute.x, brute.y], [4, 2]);
+  assert.match(dungeon.logs.at(-1), /no room to trade places/);
+}
+
+{
+  // A monster cannot be swapped onto a chasm tile under a levitating hero,
+  // but a flying monster can take that tile and trade happen anyway.
+  const { ctx, player } = swapScene();
+  terrain.setFeature(1, 1, 'chasm');
+  const goblin = swapGoblin(ctx, 3, 1);
+  const stone = new StoneOfSwap(ctx, 1, 1);
+  ctx.entities.push(stone);
+
+  assert.equal(canSwap(ctx, player, goblin), false,
+    'a grounded monster has nowhere to land on the hero tile');
+  assert.equal(stone.onThrownLand(3, 1), false);
+  assert.deepEqual([player.x, player.y], [1, 1]);
+  assert.deepEqual([goblin.x, goblin.y], [3, 1]);
+
+  goblin.effects = [{ id: 'levitating' }];
+  assert.equal(canSwap(ctx, player, goblin), true, 'a flying monster may cross over');
+  assert.equal(stone.onThrownLand(3, 1), true);
+  assert.deepEqual([player.x, player.y], [3, 1]);
+  assert.deepEqual([goblin.x, goblin.y], [1, 1]);
 }
 
 // --- Detect curse: reveal only the curse state, never the identity ---
@@ -533,6 +707,134 @@ function infuseScene() {
   assert.equal(throwDungeon.triggered, true, 'landing still probes the arrow plate');
 }
 
+// --- Swap through the hero's throw landing: hit spends, miss or fizzle lands
+// on the floor, a chasm carries the stone to the floor below ----------------
+{
+  const traps = [];
+  const swapDungeon = {
+    log(context, text) { context.messages.unshift(text); },
+    triggerArrowTrap(_context, x, y) { traps.push([x, y]); },
+  };
+  const SwapHero = load('src/games/rogue0/classes/basicHero.ts', {
+    Entity: class { init() {} },
+    dungeon: swapDungeon,
+    removeEntity: (ctx, entity) => {
+      ctx.entities = ctx.entities.filter(candidate => candidate !== entity);
+    },
+    sfx: { equip() {}, potion() {} },
+    terrainFor: () => terrain,
+  }).default;
+
+  function swapThrowScene() {
+    terrain = createTerrain();
+    const ctx = {
+      entities: [], messages: [], floor: 3, maxFloor: 25,
+      currentLevel: Array.from({ length: 6 }, () => Array(7).fill(0)),
+      map: { tileToWorldX: x => x * 16, tileToWorldY: y => y * 16 },
+      scene: { add: { sprite: spriteStub }, tweens: { add() {}, killTweensOf() {} } },
+    };
+    const hero = Object.assign(Object.create(SwapHero.prototype), {
+      x: 1, y: 1, healthPoints: 10, name: 'Hero',
+      walkPath: [9, 9], inputBuffer: ['x'],
+      sprite: { position: undefined,
+        setPosition(x, y) { this.position = { x, y }; } },
+    });
+    ctx.player = hero;
+    hero.context = ctx;
+    const goblin = Object.assign(new Entity(), {
+      type: 'enemy', name: 'Goblin', x: 4, y: 2, healthPoints: 5,
+      sprite: { position: undefined,
+        setPosition(x, y) { this.position = { x, y }; } },
+    });
+    goblin.context = ctx;
+    const noticed = [];
+    goblin.onAttacked = attacker => noticed.push(attacker);
+    const stone = new StoneOfSwap(ctx, 1, 1);
+    ctx.entities.push(hero, goblin, stone);
+    return { ctx, hero, goblin, stone, noticed };
+  }
+
+  {
+    // Hit: places trade, the stone is spent, and the landing still probes
+    // the arrow plate under the monster's old tile.
+    traps.length = 0;
+    const { ctx, hero, goblin, stone, noticed } = swapThrowScene();
+    hero.resolveThrowLanding(stone, 4, 2);
+    assert.deepEqual([hero.x, hero.y], [4, 2]);
+    assert.deepEqual([goblin.x, goblin.y], [1, 1]);
+    assert.equal(ctx.entities.includes(stone), false, 'a landed swap is consumed');
+    assert.deepEqual(noticed, [hero]);
+    assert.deepEqual(traps, [[4, 2]]);
+    assert.match(ctx.messages[0], /trades places with Goblin/);
+  }
+
+  {
+    // Miss on empty floor: the stone lands there like any thrown item,
+    // ready to be picked up and thrown again.
+    traps.length = 0;
+    const { ctx, hero, stone } = swapThrowScene();
+    hero.resolveThrowLanding(stone, 5, 4);
+    assert.deepEqual([hero.x, hero.y], [1, 1], 'a miss moves nobody');
+    assert.ok(ctx.entities.includes(stone), 'the missed stone stays in play');
+    assert.deepEqual([stone.x, stone.y], [5, 4], 'it rests where it landed');
+    assert.equal(ctx.messages[0], 'You throw Stone of Swap \u2014 it lands on the floor.');
+    assert.deepEqual(traps, [[5, 4]]);
+  }
+
+  {
+    // Fizzle on a monster with no room to trade: the stone clatters onto
+    // its tile instead of splashing away like a potion.
+    traps.length = 0;
+    const { ctx, hero, goblin, stone, noticed } = swapThrowScene();
+    Object.defineProperty(goblin, 'footprint',
+      { value: { width: 3, height: 3, originX: 1, originY: 1 } });
+    ctx.currentLevel[0][0] = 1;
+    hero.resolveThrowLanding(stone, 4, 2);
+    assert.deepEqual([hero.x, hero.y], [1, 1]);
+    assert.deepEqual([goblin.x, goblin.y], [4, 2]);
+    assert.ok(ctx.entities.includes(stone), 'a fizzled stone is not lost');
+    assert.deepEqual([stone.x, stone.y], [4, 2], 'it lands under the monster');
+    assert.deepEqual(noticed, [hero], 'the monster still notices the hit');
+    assert.match(ctx.messages[0], /no room to trade places/);
+    assert.ok(!ctx.messages.some(message => /clatters|splashes/.test(message)),
+      'the fizzle is not reported as a splash');
+    assert.deepEqual(traps, [[4, 2]]);
+  }
+
+  {
+    // Into a chasm: the stone drops through and lands at a random walkable
+    // spot on the floor below, clear of the stairs.
+    const { ctx, hero, stone } = swapThrowScene();
+    terrain.setFeature(5, 4, 'chasm');
+    hero.resolveThrowLanding(stone, 5, 4);
+    assert.equal(ctx.entities.includes(stone), false, 'no stone rests over the chasm');
+    assert.equal(ctx.chasmFallenItems.get(4)[0], stone, 'queued for the floor below');
+    assert.match(ctx.messages[0], /falls into the chasm and drops toward the floor below/);
+
+    ctx.floor = 4;
+    const belowMap = Array.from({ length: 3 }, () => Array(4).fill(0));
+    ctx.currentLevel = belowMap;
+    terrainFor(ctx).setFeature(0, 0, 'chasm');
+    const reserved = new Set(['1,1']);
+    assert.deepEqual(placeChasmFallen(ctx, belowMap, reserved, 4), [stone]);
+    assert.ok(ctx.entities.includes(stone), 'recoverable on the floor below');
+    assert.equal(belowMap[stone.y][stone.x], 0, 'it lands on open floor');
+    assert.notEqual(terrainFor(ctx).getFeature(stone.x, stone.y), 'chasm');
+    assert.ok(!reserved.has(`${stone.x},${stone.y}`), 'never on the reserved tile');
+  }
+
+  {
+    // On the final floor the same chasm keeps the stone for good.
+    const { ctx, hero, stone } = swapThrowScene();
+    ctx.floor = ctx.maxFloor;
+    terrain.setFeature(5, 4, 'chasm');
+    hero.resolveThrowLanding(stone, 5, 4);
+    assert.equal(ctx.entities.includes(stone), false);
+    assert.equal(ctx.chasmFallenItems, undefined);
+    assert.match(ctx.messages[0], /falls into the chasm and is lost/);
+  }
+}
+
 // --- Dungeon invokes the trample hook only for the hero ---
 {
   terrain = createTerrain();
@@ -724,18 +1026,23 @@ function trampleScenario() {
     Entity: FreshEntity, GlyphStone: FreshGlyphStone, dungeon: freshDungeon,
     removeEntity() {}, GLYPH_STONE_TEXTURES,
   }).default;
+  const FreshSwap = load('src/games/rogue0/items/stoneOfSwap.ts', {
+    Entity: FreshEntity, GlyphStone: FreshGlyphStone, dungeon: freshDungeon,
+    terrainFor: () => terrain, GLYPH_STONE_TEXTURES,
+  }).default;
 
   new FreshBlink(ctx, 2, 3);
   new FreshCurse(ctx, 4, 5);
+  new FreshSwap(ctx, 6, 7);
   assert.deepEqual(created.map(sprite => sprite.key),
-    [GLYPH_STONE_TEXTURES.blink, GLYPH_STONE_TEXTURES.detectCurse],
+    [GLYPH_STONE_TEXTURES.blink, GLYPH_STONE_TEXTURES.detectCurse, GLYPH_STONE_TEXTURES.swap],
     'a freshly dropped stone renders its own artwork, not the atlas frame');
   assert.ok(created.every(sprite => sprite.frame === 0),
     'custom stone textures use frame zero');
-  // Half-scale art inset by 4px: (2,3) -> (36,52) and (4,5) -> (68,84).
+  // Half-scale art inset by 4px: (2,3) -> (36,52), (4,5) -> (68,84), (6,7) -> (100,116).
   assert.deepEqual(created.map(sprite => [sprite.x, sprite.y, sprite.scale]),
-    [[2 * 16 + 4, 3 * 16 + 4, 0.5], [4 * 16 + 4, 5 * 16 + 4, 0.5]],
+    [[2 * 16 + 4, 3 * 16 + 4, 0.5], [4 * 16 + 4, 5 * 16 + 4, 0.5], [6 * 16 + 4, 7 * 16 + 4, 0.5]],
     'a fresh stone is drawn half size and centred on its tile');
 }
 
-console.log('Rogue0 glyph stones: trample drops, floor waits, own sprite, blink landing, curse scrying and descriptions passed');
+console.log('Rogue0 glyph stones: trample drops, floor waits, own sprite, blink landing, swap trading/misses/chasm falls, curse scrying and descriptions passed');

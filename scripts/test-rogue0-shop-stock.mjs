@@ -39,14 +39,17 @@ for (let roll = 0; roll < 1000; roll++) {
   });
 }
 SHOP_POOLS.forEach((pool, row) => assert.deepEqual([...seen[row]].sort(), pool.map(entry => entry.kind).sort()));
-// Infusion is stocked, but one third as often as each ordinary glyph stone.
+// Infusion and Swap are stocked, but one third as often as each ordinary glyph stone.
 const rowTools = SHOP_POOLS[1];
 const weightOf = kind => rowTools.find(entry => entry.kind === kind)?.weight;
 assert.equal(weightOf('stone-infuse'), 1);
+assert.equal(weightOf('stone-swap'), 1);
 assert.equal(weightOf('stone-blink'), 3);
 assert.equal(weightOf('stone-detect-curse'), 3);
 assert.equal(rowTools.filter(entry => entry.kind === 'stone-infuse').length, 1,
   'the charm occupies exactly one weighted pool entry');
+assert.equal(rowTools.filter(entry => entry.kind === 'stone-swap').length, 1,
+  'the swap stone occupies exactly one weighted pool entry');
 for (const [floor, tier] of [[6, 2], [11, 3], [16, 4], [21, 5]]) {
   const plan = planShopStock(floor, () => 0);
   assert.equal(plan.filter(slot => slot.kind === 'boot').length, 1, `floor ${floor} stocks one boot`);

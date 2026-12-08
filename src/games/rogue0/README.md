@@ -306,6 +306,13 @@ the hero is carried to the last clear tile *before* that actor, never around or
 past it. If the stone falls into a chasm, it is consumed and the hero descends
 to the next floor unharmed, set down at a random walkable location (on the final
 floor there is no floor below, so the stone vanishes and the hero stays put).
+- **Stone of Swap** is thrown like Blink, but it only takes effect on a hit:
+  when it lands on a monster, hero and monster trade places and the stone is
+  consumed. A miss lands like any other thrown item and stays on the floor to
+  be picked up again; into a chasm it drops through to a random walkable spot
+  on the floor below (lost on the final floor). If either body would not fit
+  where it lands — a wide monster with no room, a chasm underfoot — the swap
+  fizzles and the stone clatters to the floor under the monster instead.
 - **Stone of Detect Curse** uses the normal item-target picker. Choose one
 unidentified carried item and the stone reports whether it is **cursed** or
 **free of curse**, then is consumed. It does **not** identify the item; its

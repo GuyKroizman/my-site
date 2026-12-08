@@ -1,14 +1,16 @@
 import type Phaser from 'phaser';
 
 // Every kind of glyph stone has its own artwork: a distinct silhouette, stone
-// colour and inlaid rune. Both kinds can lie side by side in the same trampled
-// grass, so they must be tellable apart at a glance rather than by tooltip.
+// colour and inlaid rune. Any two kinds can lie side by side in the same
+// trampled grass, so they must be tellable apart at a glance rather than by
+// tooltip.
 // Drawing them at runtime keeps them independent of the floor tilesheet, whose
 // tiles are mostly scenery and equipment.
 export const GLYPH_STONE_TEXTURES = {
   blink: 'glyph-stone-blink',
   detectCurse: 'glyph-stone-detect-curse',
-  infuse: 'glyph-stone-infuse'
+  infuse: 'glyph-stone-infuse',
+  swap: 'glyph-stone-swap'
 } as const;
 
 export type GlyphStoneKind = keyof typeof GLYPH_STONE_TEXTURES;
@@ -26,8 +28,9 @@ export type GlyphStonePalette = {
 };
 
 // Blink is a cool blue-white shard. Detect curse is a squat, moss-green cobble.
-// The carved runes share the ink colours with the stone tint so each kind reads
-// as one object before the face is legible at 1x.
+// Infuse is a purple obelisk with a gold rune. Swap is a copper diamond with a
+// hot orange-red rune. The carved runes share the ink colours with the stone
+// tint so each kind reads as one object before the face is legible at 1x.
 export const GLYPH_STONE_PALETTES: Record<GlyphStoneKind, GlyphStonePalette> = {
   blink: {
     outline: 0x1b2430,
@@ -55,6 +58,15 @@ export const GLYPH_STONE_PALETTES: Record<GlyphStoneKind, GlyphStonePalette> = {
     ink: 0xffc857,
     glow: 0xfff3d1,
     inkShadow: 0x9a6a1f
+  },
+  swap: {
+    outline: 0x2e1a12,
+    shadow: 0x7a4a34,
+    body: 0xb0704a,
+    light: 0xd8a878,
+    ink: 0xff5a3c,
+    glow: 0xffe3c2,
+    inkShadow: 0xa82c14
   }
 };
 
@@ -103,6 +115,27 @@ const STONE_ROWS: Record<GlyphStoneKind, readonly string[]> = {
     '.....oooooo.....',
     '................'
   ],
+  // A diamond pebble, pointed at top and bottom, widest at the middle row:
+  // unlike the blink shard (leaning), the flat detect-curse cobble and the
+  // tall infuse obelisk.
+  swap: [
+    '.......oo.......',
+    '......ohho......',
+    '.....ohhbbbo....',
+    '....ohhbbbbbo...',
+    '....ohbbbbbbbdo.',
+    '...ohbbbbbbbbdo.',
+    '..ohbbbbbbbbbbdo',
+    '.ohbbbbbbbbbbbdo',
+    '.ohbbbbbbbbbbbdo',
+    '.ohbbbbbbbbbbddo',
+    '..ohbbbbbbbbbbdo',
+    '..obbbbbbbbbddo.',
+    '...obbbbbbbddo..',
+    '....obbbbbddo...',
+    '.....obbbddo....',
+    '.......oo.......'
+  ],
   // A taller, pointed obelisk so the infuse stone cannot be mistaken for
   // either the blink shard or the flat detect-curse cobble.
   infuse: [
@@ -126,7 +159,8 @@ const STONE_ROWS: Record<GlyphStoneKind, readonly string[]> = {
 };
 
 // '#' ink, '+' highlight ink, '-' shadow ink. Shapes are deliberately unlike
-// each other: a four-point blink sparkle versus a ringed curse eye.
+// each other: a four-point blink sparkle versus a ringed curse eye versus a
+// pair of opposing arrows for swap.
 const RUNE_ROWS: Record<GlyphStoneKind, readonly string[]> = {
   blink: [
     '...+...',
@@ -146,6 +180,16 @@ const RUNE_ROWS: Record<GlyphStoneKind, readonly string[]> = {
     '.#...#.',
     '..###..'
   ],
+  // Two opposing arrows, one pointing each way: a rune of exchanged places.
+  swap: [
+    '.....+.',
+    '.######',
+    '.....#.',
+    '.......',
+    '.#.....',
+    '######.',
+    '.#.....'
+  ],
   // A filled diamond with a single bright centre: a rune of pouring power.
   infuse: [
     '...#...',
@@ -161,7 +205,8 @@ const RUNE_ROWS: Record<GlyphStoneKind, readonly string[]> = {
 const RUNE_ORIGIN: Record<GlyphStoneKind, readonly [number, number]> = {
   blink: [4, 5],
   detectCurse: [4, 4],
-  infuse: [4, 4]
+  infuse: [4, 4],
+  swap: [4, 4]
 };
 
 const TOKENS: Record<Exclude<Token, '.'>, keyof GlyphStonePalette> = {

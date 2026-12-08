@@ -39,6 +39,7 @@ export const SHOP_ITEM_IDS: Record<string, string> = {
   'stone-blink': 'item:stone-of-blink',
   'stone-detect-curse': 'item:stone-of-detect-curse',
   'stone-infuse': 'item:stone-of-infusion',
+  'stone-swap': 'item:stone-of-swap',
   'weapon': './items/tieredEquipment.ts:TieredWeapon',
   'armor': './items/tieredEquipment.ts:TieredArmor',
   'ration': './items/ration.ts:default',

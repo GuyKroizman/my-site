@@ -47,6 +47,7 @@ import DroppedBackpack from './items/droppedBackpack';
 import StoneOfBlink from './items/stoneOfBlink';
 import StoneOfDetectCurse from './items/stoneOfDetectCurse';
 import StoneOfInfusion from './items/stoneOfInfusion';
+import StoneOfSwap from './items/stoneOfSwap';
 import Sword from './items/sword';
 import { TieredWeapon, TieredArmor } from './items/tieredEquipment';
 import Wand from './items/wand';
@@ -131,6 +132,7 @@ export const saveRegistry: Registry = {
   'item:stone-of-blink': StoneOfBlink,
   'item:stone-of-detect-curse': StoneOfDetectCurse,
   'item:stone-of-infusion': StoneOfInfusion,
+  'item:stone-of-swap': StoneOfSwap,
   './items/sword.ts:default': Sword,
   './items/tieredEquipment.ts:TieredArmor': TieredArmor,
   './items/tieredEquipment.ts:TieredWeapon': TieredWeapon,

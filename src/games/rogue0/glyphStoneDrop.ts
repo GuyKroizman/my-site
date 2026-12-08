@@ -1,6 +1,7 @@
 import StoneOfBlink from "./items/stoneOfBlink";
 import StoneOfDetectCurse from "./items/stoneOfDetectCurse";
 import StoneOfInfusion from "./items/stoneOfInfusion";
+import StoneOfSwap from "./items/stoneOfSwap";
 import type { Entity } from "./entity";
 import type { GameContext } from "./context";
 
@@ -13,7 +14,12 @@ export const GLYPH_STONE_TRAMPLE_CHANCE = 0.12;
 // 12% trample roll, but takes only this share (0.24% per grass tile).
 export const INFUSE_STONE_SHARE = 0.02;
 
-export type GlyphStoneKind = "blink" | "detect-curse" | "infuse";
+// Swap is a strong escape-and-reposition trick, so it is rarer than the two
+// everyday utility stones: the tail share of finds (1.2% per grass tile),
+// while Blink takes 49% and Detect Curse 39% of what is found.
+export const SWAP_STONE_SHARE = 0.1;
+
+export type GlyphStoneKind = "blink" | "detect-curse" | "infuse" | "swap";
 
 // Two random draws: first whether grass hides anything, then which rune. Kept
 // separate from Entity construction so the odds are testable without Phaser.
@@ -23,7 +29,8 @@ export function rollGlyphStoneKind(
   if (random() >= GLYPH_STONE_TRAMPLE_CHANCE) return undefined;
   const kindRoll = random();
   if (kindRoll < INFUSE_STONE_SHARE) return "infuse";
-  // The remaining 98% splits evenly between Blink and Detect Curse.
+  if (kindRoll >= 1 - SWAP_STONE_SHARE) return "swap";
+  // The middle splits evenly between Blink and Detect Curse.
   return kindRoll < 0.5 + INFUSE_STONE_SHARE / 2 ? "blink" : "detect-curse";
 }
 
@@ -35,6 +42,7 @@ export function createGlyphStone(
 ): Entity {
   if (kind === "blink") return new StoneOfBlink(context, x, y);
   if (kind === "infuse") return new StoneOfInfusion(context, x, y);
+  if (kind === "swap") return new StoneOfSwap(context, x, y);
   return new StoneOfDetectCurse(context, x, y);
 }
 

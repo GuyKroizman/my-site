@@ -299,6 +299,10 @@ export abstract class Entity {
   // Resolve a special landing effect (e.g. a Stone of Blink). True means the
   // throw is fully handled and the item never rests on the floor.
   onThrownLand?(_tx: number, _ty: number): boolean;
+  // For thrown items with a landing hook: when the hook declines on a hostile
+  // (a miss), the item is a physical object that clatters to the floor rather
+  // than a flask splashing its contents over the target (Stone of Swap).
+  landsOnGroundWhenThrown = false;
   onUncursed(): void {}
   onUpgrade(): void {}
   onAttacked(_attacker: Entity): void {}

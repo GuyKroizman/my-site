@@ -900,6 +900,15 @@ export default class BasicHero extends Entity implements HeroControlHost {
         dungeon.triggerArrowTrap(context, tx, ty);
         return;
       }
+      // A thrown item whose landing hook declined (a Stone of Swap miss) is a
+      // physical stone, not a flask: the target notices the hit and the stone
+      // stays on its tile to be picked up again.
+      if (item.landsOnGroundWhenThrown) {
+        target.onAttacked?.(this);
+        this.placeItemOnGround(item, tx, ty, true);
+        dungeon.triggerArrowTrap(context, tx, ty);
+        return;
+      }
       this.shatterPotion(item, tx, ty, target);
       return;
     }
