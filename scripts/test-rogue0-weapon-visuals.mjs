@@ -2,6 +2,7 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('weapon-visuals');
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 
 const { Entity } = load('src/games/rogue0/entity.ts');
@@ -34,13 +35,14 @@ const scene = {
   } }
 };
 generateWeaponTextures(scene);
-assert.deepEqual([...textures.keys()], [...WEAPON_TEXTURES]);
-for (let tier = 1; tier <= 5; tier++) {
+// Tiers 1-4 are generated; tier 5 is the loaded greataxe.png asset.
+assert.deepEqual([...textures.keys()], [...WEAPON_TEXTURES.slice(0, 4)]);
+for (let tier = 1; tier <= 4; tier++) {
   const item = new TieredWeapon({}, 2, 3, tier);
   assert.equal(item.textureKey, WEAPON_TEXTURES[tier - 1]);
   assert.equal(item.spriteTextureKey, WEAPON_TEXTURES[tier - 1]);
   assert.equal(item.initialTexture, item.spriteTextureKey, 'texture selected before floor sprite initialization');
-  assert.equal(item.spriteFrame, 0, 'every tier draws its own generated art');
+  assert.equal(item.spriteFrame, 0, 'every generated tier draws its own art');
   assert.equal(item.minDamage, tier);
   assert.equal(item.maxDamage, tier * 5);
   assert.equal(item.attackDelay, [0.8, 1, 1, 1.2, 1.4][tier - 1]);
@@ -55,15 +57,63 @@ for (let tier = 1; tier <= 5; tier++) {
   const expected = pixels.flatMap((color, i) => color === -1 ? [] : [[i % 16, Math.floor(i / 16), color]]);
   assert.deepEqual(textures.get(item.textureKey), expected, 'generated sprite matches the pixel design');
 }
+// Tier 5: greataxe.png, decoded with only Node's standard library.
+function pngPixels(path) {
+  const png = fs.readFileSync(path), idat = [];
+  let width, height;
+  for (let p = 8; p < png.length;) {
+    const length = png.readUInt32BE(p), type = png.toString('ascii', p + 4, p + 8);
+    const data = png.subarray(p + 8, p + 8 + length);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0); height = data.readUInt32BE(4);
+      assert.equal(data[8], 8); assert.equal(data[9], 6); assert.equal(data[12], 0);
+    } else if (type === 'IDAT') idat.push(data);
+    p += length + 12;
+  }
+  assert.equal(width, 16); assert.equal(height, 16);
+  const raw = inflateSync(Buffer.concat(idat)), pixels = Buffer.alloc(width * height * 4), stride = width * 4;
+  let p = 0;
+  for (let y = 0; y < height; y++) {
+    const filter = raw[p++]; assert.ok(filter <= 4);
+    for (let x = 0; x < stride; x++) {
+      const i = y * stride + x, a = x >= 4 ? pixels[i - 4] : 0, b = y ? pixels[i - stride] : 0, c = y && x >= 4 ? pixels[i - stride - 4] : 0;
+      const estimate = a + b - c, pa = Math.abs(estimate - a), pb = Math.abs(estimate - b), pc = Math.abs(estimate - c);
+      const predictor = [0, a, b, Math.floor((a + b) / 2), pa <= pb && pa <= pc ? a : pb <= pc ? b : c][filter];
+      pixels[i] = (raw[p++] + predictor) & 255;
+    }
+  }
+  return pixels;
+}
+{
+  const axe = new TieredWeapon({}, 2, 3, 5);
+  assert.equal(axe.textureKey, WEAPON_TEXTURES[4]);
+  assert.equal(axe.spriteTextureKey, WEAPON_TEXTURES[4]);
+  assert.equal(axe.spriteFrame, 0, 'greataxe draws its loaded PNG art');
+  assert.equal(axe.minDamage, 5);
+  assert.equal(axe.maxDamage, 25);
+  assert.equal(axe.attackDelay, 1.4);
+  const pixels = pngPixels('public/rogue0/items/greataxe.png');
+  const alphas = Array.from({ length: 256 }, (_v, i) => pixels[i * 4 + 3]);
+  assert.ok(alphas.every(value => value === 0 || value === 255), 'no semi-transparent fringe');
+  for (const corner of [0, 15, 240, 255]) assert.equal(alphas[corner], 0, 'greataxe corners are transparent');
+  const opaque = pixels.length / 4 - alphas.filter(value => value === 0).length;
+  assert.ok(opaque >= 45, 'greataxe has a readable silhouette');
+  const colors = new Set();
+  for (let i = 0; i < 256; i++) if (alphas[i] === 255) colors.add(pixels.readUInt32BE(i * 4) >> 8);
+  assert.ok(colors.size >= 8, 'greataxe keeps shaded metal and contrasting hilt detail');
+  silhouettes.add(alphas.map(value => value === 0 ? '.' : '#').join(''));
+}
 assert.equal(silhouettes.size, 5, 'every weapon differs in shape, not just palette');
 generateWeaponTextures(scene);
-assert.equal(created, 5, 'scene restarts reuse existing textures');
+assert.equal(created, 4, 'scene restarts reuse existing textures');
 assert.equal(destroyed, created, 'temporary graphics are released');
 textures.delete(WEAPON_TEXTURES[3]);
 generateWeaponTextures(scene);
-assert.equal(created, 6, 'a missing texture can be independently rebuilt');
-assert.equal(destroyed, 6);
+assert.equal(created, 5, 'a missing texture can be independently rebuilt');
+assert.equal(destroyed, 5);
+assert.throws(() => weaponPixels(5), RangeError, 'tier 5 is loaded PNG art, not generated');
 assert.throws(() => weaponPixels(6), RangeError);
 const source = fs.readFileSync('src/games/rogue0/scene0.ts', 'utf8');
 assert.match(source, /generateWeaponTextures\(this\)/, 'scene registers weapon textures');
+assert.match(source, /load\.image\("weapon-greataxe", "\/rogue0\/items\/greataxe\.png"\)/, 'scene loads the greataxe PNG');
 console.log('Weapon visuals: tier art, sprite selection, unchanged stats, transparent pixels and texture lifecycle passed.');

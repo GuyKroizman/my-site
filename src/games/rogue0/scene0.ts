@@ -376,6 +376,9 @@ export class Scene0 extends Phaser.Scene {
     this.load.image("ration", "/rogue0/items/ration.png");
     this.load.image("chalice-of-blood", "/rogue0/items/chalice-of-blood.png");
     this.load.image("fang-of-the-beast", "/rogue0/items/fang-of-the-beast.png");
+    // Tier-5 greataxe is a real PNG asset (downscaled from the 1024px source);
+    // tiers 1-4 are generated in create() by generateWeaponTextures.
+    this.load.image("weapon-greataxe", "/rogue0/items/greataxe.png");
     // Neutral numbered glyphs (scroll_1…scroll_10): shuffled per run, so the
     // file/texture names must not be tied to a scroll type.
     for (const key of SCROLL_APPEARANCES) {

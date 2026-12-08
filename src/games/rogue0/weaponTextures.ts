@@ -1,9 +1,10 @@
 import type Phaser from "phaser";
 import { WEAPON_TEXTURES } from "./items/tieredEquipment";
 
-// Hand-placed 16px sprites: diagonal swords grow in length and blade width;
-// the greataxe has a completely different, double-bit silhouette. No gradients
-// or subpixel strokes, so edges stay crisp at the game's nearest-neighbor zoom.
+// Hand-placed 16px sprites for tiers 1-4: diagonal swords grow in length and
+// blade width. No gradients or subpixel strokes, so edges stay crisp at the
+// game's nearest-neighbor zoom. Tier 5 (the greataxe) is a real PNG loaded by
+// scene0.ts as public/rogue0/items/greataxe.png under the same texture key.
 // . transparent, # outline, e edge, s steel, d bevel/fullers,
 // g gold/brass, b dark metal, h leather, l leather wrap, j inset jewel.
 const PALETTE: Record<string, number> = {
@@ -88,33 +89,13 @@ const ART = [
     '.###............',
     '................'
   ],
-  // Tier 5: massive twin crescent axe, gold socket, ruby and bound haft.
-  [
-    '.......##.......',
-    '..##..#gg#..##..',
-    '.#es###gb###se#.',
-    '.#esdgsggsgdse#.',
-    '.#esddgjjgddse#.',
-    '.#esddggggddse#.',
-    '.#esd##gb##dse#.',
-    '..#e#.#gb#.#e#..',
-    '...#..#lh#..#...',
-    '......#hh#......',
-    '......#lh#......',
-    '......#hh#......',
-    '......#lh#......',
-    '......#gb#......',
-    '......#gg#......',
-    '.......##.......'
-  ]
 ] as const;
 
 /** Transparent pixels are -1; all other values are opaque RGB. */
 export function weaponPixels(tier: number): number[] {
   const rows = ART[tier - 1];
   if (!rows) throw new RangeError(`No dedicated weapon artwork for tier ${tier}`);
-  const palette = tier === 5 ? { ...PALETTE, j: 0xef7c78, d: 0x667393 } : PALETTE;
-  return rows.flatMap(row => [...row].map(pixel => pixel === '.' ? -1 : palette[pixel]));
+  return rows.flatMap(row => [...row].map(pixel => pixel === '.' ? -1 : PALETTE[pixel]));
 }
 
 function paint(scene: Phaser.Scene, key: string, pixels: number[], size = 16): void {
@@ -130,7 +111,8 @@ function paint(scene: Phaser.Scene, key: string, pixels: number[], size = 16): v
 }
 
 export function generateWeaponTextures(scene: Phaser.Scene): void {
-  for (let tier = 1; tier <= 5; tier++) {
+  // Tiers 1-4 only: tier 5 (weapon-greataxe) is loaded from greataxe.png.
+  for (let tier = 1; tier <= 4; tier++) {
     paint(scene, WEAPON_TEXTURES[tier - 1]!, weaponPixels(tier));
   }
 }
