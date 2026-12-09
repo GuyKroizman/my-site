@@ -593,6 +593,10 @@ const dungeon = {
     this.log(context, `${actor.type === "player" ? "You stumble" : `${actor.name} stumbles`} in confusion!`);
     const falling = chasm && !actor.isFlying;
     this.moveEntityTo(context, actor, x, y, falling);
+    // A confused stumble is still distance walked in the worn armor.
+    if (!falling && actor.type === "player" && actor.x === x && actor.y === y) {
+      context.player?.armor?.learnArmorFromStep?.();
+    }
     if (falling) this.fallIntoChasm(context, actor);
     return true;
   },
@@ -1549,9 +1553,19 @@ const dungeon = {
         if (attacker.type === "player") this.procWeaponGlyph(context, attacker, victim, result.damage);
         if (victim.type === "player") this.procArmorGlyph(context, victim, attacker, result.damage, rangedAttack);
         // Unknown physical gear becomes familiar from real combat use. A weapon
-        // learns from a landed swing; armor learns from a blow it absorbs.
+        // learns from a landed swing; armor learns from blows taken and from
+        // the physical damage it absorbs.
         if (attacker.type === "player") context.player?.currentWeapon?.()?.learnEquipmentFromUse?.();
-        if (victim.type === "player") context.player?.armor?.learnEquipmentFromUse?.();
+        if (victim.type === "player") {
+          const armor = context.player?.armor;
+          armor?.learnEquipmentFromUse?.();
+          const armorProtection = typeof armor?.protection === "function" ? armor.protection() : 0;
+          const absorbedByArmor = Math.min(
+            Math.max(0, result.absorbedDamage ?? 0),
+            Math.max(0, armorProtection)
+          );
+          armor?.learnArmorFromAbsorbedDamage?.(absorbedByArmor);
+        }
       }
     });
   },

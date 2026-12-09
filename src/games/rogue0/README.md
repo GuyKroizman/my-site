@@ -339,7 +339,9 @@ depth-based tier spread, +0–+3 found-upgrade rolls and normal curse chance, an
 start unidentified. The
 weapon/armor type and tier are recognizable, but the upgrade level is shown as
 `?` until the item is identified — by a Scroll of Identify, or by extended use
-(thirty landed attacks for a weapon, thirty blows taken for armor). Equipping
+(thirty landed attacks for a weapon; for armor, whichever comes first of
+fifteen blows taken, 200 tiles walked while worn, or 20 damage absorbed per
+armor tier). Equipping
 reveals only the curse status: cursed gear locks onto the slot immediately,
 while its named curse and upgrade level stay hidden until identification.
 Unidentified artifacts show their real names and normal flavor descriptions, but

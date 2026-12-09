@@ -7,7 +7,7 @@ import { inflateSync } from 'node:zlib';
 
 import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 const { Entity, upgrade, identify, removeEntity, saveConsumableKnowledge, restoreConsumableKnowledge,
-  rememberIdentifiedWandTypes, EQUIPMENT_IDENTIFY_USES } = load('src/games/rogue0/entity.ts', load('src/games/rogue0/rendering.ts'));
+  rememberIdentifiedWandTypes, EQUIPMENT_IDENTIFY_USES, ARMOR_IDENTIFY_BLOWS } = load('src/games/rogue0/entity.ts', load('src/games/rogue0/rendering.ts'));
 // Every category keeps its floor texture/frame/tint before and after identification.
 for (const equipSlot of ['weapon', 'armor', 'ring', 'artifact', 'consumable', 'junk']) {
   for (const textureKey of [undefined, 'custom-item']) {
@@ -384,8 +384,12 @@ for (let tier = 1; tier <= 5; tier++) {
     context, type: 'item', equipSlot: 'armor', name: 'Mail Armor', tier: 3, level: 1,
     identified: false,
   });
-  for (let use = 0; use < EQUIPMENT_IDENTIFY_USES; use++) armor.learnEquipmentFromUse();
-  assert.equal(armor.identified, true, 'armor learns from blows taken, using the same threshold');
+  for (let use = 1; use <= ARMOR_IDENTIFY_BLOWS; use++) {
+    armor.learnEquipmentFromUse();
+    assert.equal(armor.identified, use === ARMOR_IDENTIFY_BLOWS,
+      `armor learns on blow ${use} of ${ARMOR_IDENTIFY_BLOWS}`);
+  }
+  assert.equal(armor.identified, true, 'armor learns from blows taken after its own lower threshold');
   assert.equal(armor.displayName, 'Mail Armor +1 (Tier 3)');
 }
 const shield = new TieredArmor({ messages: [] }, undefined, undefined, 1);

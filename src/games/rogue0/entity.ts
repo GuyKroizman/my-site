@@ -25,6 +25,13 @@ export type EntityType = "player" | "enemy" | "item";
 // ring or artifact, or one charged zap for a wand. A Scroll of Identify reveals
 // it immediately, but equipping alone only reveals the curse status.
 export const EQUIPMENT_IDENTIFY_USES = 30;
+// Armor also becomes familiar from the distance the hero walks in it and
+// from physical damage it absorbs (scaled by tier, so deeper-floor armor
+// needs proportionally more absorbed damage). Whichever route completes
+// first identifies the piece.
+export const ARMOR_IDENTIFY_BLOWS = 15;
+export const ARMOR_IDENTIFY_STEPS = 200;
+export const ARMOR_IDENTIFY_ABSORBED_PER_TIER = 20;
 
 // Independent rolls using the resulting level: +1 = 10%, +2 = 20%, …
 // Capped at 100% from +10 onward; found upgrades count toward this level too.
@@ -462,6 +469,10 @@ export abstract class Entity {
   // Successful uses since the item was found. Tracked for unknown equipment
   // so its upgrade level and item type stay secret until it has been used.
   equipmentUses: number = 0;
+  // Armor-specific familiarity: tiles walked while worn and physical damage
+  // absorbed while worn. Either can identify the armor before its blows.
+  armorStepsWalked: number = 0;
+  armorAbsorbedDamage: number = 0;
   maxLevel: number = Number.POSITIVE_INFINITY;
   charges: number = 0;
   equipSlot: EquipSlot = "junk";
@@ -554,9 +565,30 @@ export abstract class Entity {
     if (this.identified || !this.isUpgradable) return;
     this.equipmentUses = (this.equipmentUses ?? 0) + 1;
     // Wands need half as many uses as other equipment to reveal their magic.
-    const requiredUses = this.textureKey?.startsWith('wand-')
-      ? EQUIPMENT_IDENTIFY_USES / 2 : EQUIPMENT_IDENTIFY_USES;
+    // Armor needs fewer blows than a weapon needs landed attacks because
+    // being hit is the rarer, riskier event.
+    const requiredUses = this.equipSlot === 'armor'
+      ? ARMOR_IDENTIFY_BLOWS
+      : this.textureKey?.startsWith('wand-')
+        ? EQUIPMENT_IDENTIFY_USES / 2 : EQUIPMENT_IDENTIFY_USES;
     if (this.equipmentUses >= requiredUses) identify(this);
+  }
+
+  // Armor worn while travelling becomes familiar from the walking itself.
+  learnArmorFromStep(): void {
+    if (this.identified || this.equipSlot !== 'armor') return;
+    this.armorStepsWalked = (this.armorStepsWalked ?? 0) + 1;
+    if (this.armorStepsWalked >= ARMOR_IDENTIFY_STEPS) identify(this);
+  }
+
+  // Physical damage stopped by this armor teaches it faster when blows land
+  // hard. The total needed scales with tier.
+  learnArmorFromAbsorbedDamage(amount: number): void {
+    if (this.identified || this.equipSlot !== 'armor' ||
+        !Number.isFinite(amount) || amount <= 0) return;
+    this.armorAbsorbedDamage = (this.armorAbsorbedDamage ?? 0) + amount;
+    const required = ARMOR_IDENTIFY_ABSORBED_PER_TIER * Math.max(1, this.tier);
+    if (this.armorAbsorbedDamage >= required) identify(this);
   }
 
   // Consumable labels follow their shuffled appearance, not their true identity.

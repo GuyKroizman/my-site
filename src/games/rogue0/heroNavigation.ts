@@ -8,6 +8,14 @@ import { actorHasVisibleTile, actorIsConcealed } from './actorVisibility.ts';
 export function createHeroNavigation(services: HeroControlServices) {
   const { dungeon, hasEffect, isGrassConcealed, isModalOpen,
     actionCost, starvationDamageDuring } = services;
+  // Count a tile the hero actually walked onto toward armor familiarity.
+  // Forced displacement, teleports and falls do not end on the intended
+  // tile, so they never reach the worn armor through this helper.
+  const noteWalkedStep = (hero: HeroControlHost, x: number, y: number): void => {
+    if (hero.x === x && hero.y === y) {
+      (hero as { armor?: Entity }).armor?.learnArmorFromStep?.();
+    }
+  };
   return {
     nextStepToward(hero: HeroControlHost, tx: number, ty: number): TilePosition | null {
       if (hero.x === undefined || hero.y === undefined) return null;
@@ -129,6 +137,7 @@ export function createHeroNavigation(services: HeroControlServices) {
         // A rejected pickup leaves the item on the floor, not an obstacle.
         hero.spendTurn('move');
         dungeon.moveEntityTo(hero.context, hero, step.x, step.y);
+        noteWalkedStep(hero, step.x, step.y);
         return;
       }
       if (dungeon.openDoor(step.x, step.y)) {
@@ -139,6 +148,7 @@ export function createHeroNavigation(services: HeroControlServices) {
         hero.walkPath.shift();
         hero.spendTurn('move');
         dungeon.moveEntityTo(hero.context, hero, step.x, step.y);
+        noteWalkedStep(hero, step.x, step.y);
       } else {
         hero.walkPath = [];
         hero.walkTargetEntity = undefined;
@@ -208,6 +218,7 @@ export function createHeroNavigation(services: HeroControlServices) {
         if (hasEffect(hero, 'rooted')) return;
         hero.spendTurn('move');
         dungeon.moveEntityTo(context, hero, newX, newY);
+        noteWalkedStep(hero, newX, newY);
       }
     },
   };

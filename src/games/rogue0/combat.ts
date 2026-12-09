@@ -28,6 +28,10 @@ export type CombatOptions = {
 export type CombatResult = {
   hit: boolean;
   damage: number;
+  // Physical damage stopped by the defender's armor (net of resistance and
+  // vulnerability, capped at the armor's own protection). Zero for misses
+  // and non-physical damage.
+  absorbedDamage: number;
   crit: boolean;
   surprise?: boolean;
   damageType: DamageType;
@@ -129,6 +133,7 @@ export function resolveAttack(
       return {
         hit: false,
         damage: 0,
+        absorbedDamage: 0,
         crit: false,
         damageType,
         appliedEffects
@@ -178,8 +183,11 @@ export function resolveAttack(
   const vulnerability = defender.vulnerability[damageType] ?? 0;
   const reduction = armor + resistance - vulnerability;
 
+  let absorbedDamage = 0;
   if (reduction > 0) {
     const absorbed = Math.min(damage, reduction);
+    // Credit only the defender's armor portion of the stopped damage.
+    absorbedDamage = Math.min(absorbed, Math.max(0, armor));
     damage -= absorbed;
     // The attack summary reports final damage; don't add a separate armor log.
   } else if (reduction < 0) {
@@ -192,6 +200,7 @@ export function resolveAttack(
   return {
     hit: true,
     damage,
+    absorbedDamage,
     crit,
     surprise,
     damageType,

@@ -6,7 +6,10 @@ import { loadLogic } from './lib/rogue0-logic-loader.mjs';
 const load = (name, bindings) => loadLogic(`src/games/rogue0/${name}.ts`, bindings);
 
 const tiles = load('tiles');
-const { Entity, EQUIPMENT_IDENTIFY_USES } = load('entity');
+const {
+  Entity, EQUIPMENT_IDENTIFY_USES, ARMOR_IDENTIFY_BLOWS, ARMOR_IDENTIFY_STEPS,
+  ARMOR_IDENTIFY_ABSORBED_PER_TIER
+} = load('entity');
 const hasEffect = (e, id) => (e.effects ?? []).some(effect => effect.id === id);
 const removeEffect = (e, id) => { e.effects = (e.effects ?? []).filter(effect => effect.id !== id); };
 
@@ -44,6 +47,7 @@ function gear(ctx, equipSlot, level = 2) {
     context: ctx, type: 'item', equipSlot,
     name: equipSlot === 'weapon' ? 'Shortsword' : 'Mail Armor',
     tier: 2, level, identified: false,
+    protection() { return equipSlot === 'armor' ? 2 * this.tier + this.tier * this.level : 0; },
   });
 }
 
@@ -97,7 +101,8 @@ for (let tier = 1; tier <= 5; tier++) {
   assert.ok(ctx.messages.some(message => message.startsWith('Identified: Shortsword')));
 }
 
-// A blow taken teaches unknown armor. Misses never reach the learning hook.
+// A blow taken teaches unknown armor, after fewer blows than a weapon
+// needs landed attacks. Misses never reach the learning hook.
 {
   const ctx = setup();
   const player = actor(ctx, 'player', 1, 1, 40);
@@ -106,20 +111,129 @@ for (let tier = 1; tier <= 5; tier++) {
   ctx.player = player;
   const enemy = actor(ctx, 'enemy', 2, 1, 100);
 
-  result = { hit: false, damage: 0, crit: false, surprise: false, damageType: 'physical', appliedEffects: [] };
-  for (let i = 0; i < EQUIPMENT_IDENTIFY_USES + 2; i++) {
+  result = { hit: false, damage: 0, absorbedDamage: 999, crit: false, surprise: false, damageType: 'physical', appliedEffects: [] };
+  for (let i = 0; i < ARMOR_IDENTIFY_BLOWS + 2; i++) {
     dungeon.resolveAndApplyAttack(ctx, enemy, player, 0, 'physical');
   }
   assert.equal(armor.identified, false, 'missed attacks do not teach armor');
   assert.equal(armor.equipmentUses, 0);
+  assert.equal(armor.armorAbsorbedDamage, 0, 'missed attacks absorb nothing');
 
-  result = { hit: true, damage: 2, crit: false, surprise: false, damageType: 'physical', appliedEffects: [] };
-  for (let use = 1; use <= EQUIPMENT_IDENTIFY_USES; use++) {
+  result = { hit: true, damage: 2, absorbedDamage: 0, crit: false, surprise: false, damageType: 'physical', appliedEffects: [] };
+  for (let use = 1; use <= ARMOR_IDENTIFY_BLOWS; use++) {
     dungeon.resolveAndApplyAttack(ctx, enemy, player, 0, 'physical');
-    assert.equal(armor.identified, use === EQUIPMENT_IDENTIFY_USES,
-      `armor learns on blow ${use} of ${EQUIPMENT_IDENTIFY_USES}`);
+    assert.equal(armor.identified, use === ARMOR_IDENTIFY_BLOWS,
+      `armor learns on blow ${use} of ${ARMOR_IDENTIFY_BLOWS}`);
   }
   assert.equal(armor.displayName, 'Mail Armor +1 (Tier 2)');
+}
+
+// Physical damage stopped by the worn armor teaches it too, scaled by tier:
+// tier-2 armor must absorb twice the tier-1 total, so stronger enemies on
+// deeper floors do not make identification easier.
+{
+  const ctx = setup();
+  const player = actor(ctx, 'player', 1, 1, 40);
+  const armor = gear(ctx, 'armor', 1); // Tier 2, protection 6
+  player.armor = armor;
+  ctx.player = player;
+  const enemy = actor(ctx, 'enemy', 2, 1, 100);
+  const required = ARMOR_IDENTIFY_ABSORBED_PER_TIER * armor.tier;
+
+  // Reports far more stopped damage than this armor can stop; the dungeon
+  // caps credit at the worn piece's own protection (6 per blow).
+  result = { hit: true, damage: 0, absorbedDamage: 999, crit: false, surprise: false, damageType: 'physical', appliedEffects: [] };
+  const cappedBlows = Math.ceil(required / armor.protection());
+  for (let use = 1; use < cappedBlows; use++) {
+    dungeon.resolveAndApplyAttack(ctx, enemy, player, 0, 'physical');
+    assert.equal(armor.identified, false, `still unknown after ${use * armor.protection()} absorbed`);
+  }
+  dungeon.resolveAndApplyAttack(ctx, enemy, player, 0, 'physical');
+  assert.equal(armor.identified, true, 'absorbed damage identifies armor before the blow count');
+  assert.ok(cappedBlows < ARMOR_IDENTIFY_BLOWS, 'fixture absorbs faster than the blow route');
+}
+
+// Walking in armor teaches it without any combat at all.
+{
+  const ctx = { messages: [] };
+  const armor = Object.assign(new Entity(), {
+    context: ctx, type: 'item', equipSlot: 'armor', name: 'Cloth Armor',
+    tier: 1, level: 0, identified: false,
+  });
+  for (let step = 1; step < ARMOR_IDENTIFY_STEPS; step++) {
+    armor.learnArmorFromStep();
+    assert.equal(armor.identified, false, `still unknown after ${step} step(s)`);
+  }
+  armor.learnArmorFromStep();
+  assert.equal(armor.identified, true, 'the 200th step identifies worn armor');
+  assert.equal(armor.displayName, 'Cloth Armor (Tier 1)');
+
+  const weapon = Object.assign(new Entity(), {
+    context: ctx, type: 'item', equipSlot: 'weapon', name: 'Dagger',
+    tier: 1, level: 0, identified: false,
+  });
+  weapon.learnArmorFromStep();
+  weapon.learnArmorFromAbsorbedDamage(999);
+  assert.equal(weapon.identified, false, 'armor-only routes never teach weapons');
+  assert.equal(weapon.armorStepsWalked, 0);
+}
+
+// Real walking routes count those steps: manual steps and auto-walk both
+// end on the intended tile inside the worn armor.
+{
+  const walkCtx = setup();
+  const fakeDungeon = {
+    findPath: () => [[0, 0], [1, 0]],
+    entityAtTile: () => undefined,
+    isWalkableTile: () => true,
+    openDoor: () => false,
+    canEnterChasm: () => false,
+    canStepBetween: () => true,
+    moveEntityTo: (ctx, e, x, y) => { e.x = x; e.y = y; },
+    log: () => {},
+  };
+  const nav = load('heroNavigation', {
+    dungeon: fakeDungeon,
+    hasEffect: () => false,
+    isGrassConcealed: () => false,
+    isModalOpen: () => false,
+    actionCost: () => 1,
+    starvationDamageDuring: () => 0,
+    hostileBodyAtTile: () => undefined,
+    isHostile: () => false,
+    pickupMessage: () => '',
+    actorHasVisibleTile: () => false,
+    actorIsConcealed: () => false,
+  }).createHeroNavigation({
+    dungeon: fakeDungeon,
+    hasEffect: () => false,
+    isGrassConcealed: () => false,
+    isModalOpen: () => false,
+    actionCost: () => 1,
+    starvationDamageDuring: () => 0,
+  });
+  const makeWalker = armor => Object.assign(new Entity(), {
+    context: { entities: [], visibleTiles: new Set(), messages: walkCtx.messages },
+    x: 0, y: 0, effects: [], armor,
+    walkPath: [], inputBuffer: [], hunger: 100,
+    canAct: () => true, spendTurn() {}, currentWeapon: () => undefined,
+    addItem: () => false, tryStepIntoChasm: () => false,
+  });
+
+  const manualArmor = gear(walkCtx, 'armor', 0);
+  const manualHero = makeWalker(manualArmor);
+  for (let i = 0; i < ARMOR_IDENTIFY_STEPS; i++) {
+    nav.stepManually(manualHero, manualHero.x === 0 ? 1 : -1, 0);
+  }
+  assert.equal(manualArmor.armorStepsWalked, ARMOR_IDENTIFY_STEPS);
+  assert.equal(manualArmor.identified, true, 'walking identifies armor with no combat at all');
+
+  const autoArmor = gear(walkCtx, 'armor', 0);
+  const autoHero = makeWalker(autoArmor);
+  autoHero.walkPath = [{ x: 1, y: 0 }];
+  autoHero.nextStepToward = (x, y) => nav.nextStepToward(autoHero, x, y);
+  nav.stepAutoWalk(autoHero);
+  assert.equal(autoArmor.armorStepsWalked, 1, 'an auto-walked tile counts as a step');
 }
 
 // Only the currently wielded/worn slot learns; backpack gear stays unknown.
@@ -161,4 +275,4 @@ for (let tier = 1; tier <= 5; tier++) {
   }
 }
 
-console.log(`Rogue0 equipment identification: unknown gear hides upgrades, identifies after ${EQUIPMENT_IDENTIFY_USES} combat uses, and only the equipped/worn item learns passed`);
+console.log(`Rogue0 equipment identification: unknown gear hides upgrades; weapons/rings/artifacts after ${EQUIPMENT_IDENTIFY_USES} uses, armor after ${ARMOR_IDENTIFY_BLOWS} blows, ${ARMOR_IDENTIFY_STEPS} walked steps, or ${ARMOR_IDENTIFY_ABSORBED_PER_TIER} absorbed damage per tier; only equipped/worn gear learns passed`);

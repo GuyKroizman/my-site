@@ -117,6 +117,24 @@ try {
   Math.random = () => 0.05;
   assert.equal(resolveAttack(context, attacker, target, { bonusDamage: 3 }).damage, 9,
     'explicit bonus damage precedes weakened and critical multipliers');
+  // Absorbed damage reports the armor portion stopped, for armor learning.
+  attacker.effects = [];
+  target.protection = () => 3;
+  target.resistance = {};
+  Math.random = () => 0.5;
+  const soaked = resolveAttack(context, attacker, target, { baseDamage: 12 });
+  assert.equal(soaked.absorbedDamage, 3, 'armor portion of a stopped hit is reported');
+  assert.equal(soaked.damage, 9);
+  const capped = resolveAttack(context, attacker, target, { baseDamage: 2 });
+  assert.equal(capped.absorbedDamage, 2, 'absorbed credit never exceeds the incoming hit');
+  assert.equal(capped.damage, 0);
+  target.resistance.fire = 2;
+  const fiery = resolveAttack(context, attacker, target, { baseDamage: 12, damageType: 'fire' });
+  assert.equal(fiery.absorbedDamage, 0, 'resistance is not armor absorption');
+  attacker.accuracy = 0;
+  assert.equal(resolveAttack(context, attacker, target, { baseDamage: 12 }).absorbedDamage, 0,
+    'misses absorb nothing');
+  attacker.accuracy = 100;
 } finally { Math.random = random; }
 
 // Permanent IDs survive constructor renames; both entity and loot-constructor
