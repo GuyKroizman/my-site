@@ -7,7 +7,7 @@ import { createTerrain } from '../src/games/rogue0/terrain.ts';
 import { floorMonsterRoster, elementalKindsForFloor } from '../src/games/rogue0/monsterBalance.ts';
 import { bossEncounter, hasLivingHostiles, isMawFloor, isWandFactoryFloor } from '../src/games/rogue0/bossEncounters.ts';
 import {
-  gateDecaySteps, distillerReadyAt, countLiquidFlameFlasks, stairsAccidentTriggers,
+  gateDecaySteps, distillerReadyAt, countLiquidFlameFlasks, stairsAccidentTriggers, factoryUpstairsLocked,
   LIQUID_FLAME_POTION_NAME, GATE_MAX_HEIGHT
 } from '../src/games/rogue0/factoryGate.ts';
 const { Entity, upgrade } = load('src/games/rogue0/entity.ts');
@@ -159,6 +159,7 @@ bindings.gateDecaySteps = gateDecaySteps;
 bindings.distillerReadyAt = distillerReadyAt;
 bindings.countLiquidFlameFlasks = countLiquidFlameFlasks;
 bindings.stairsAccidentTriggers = stairsAccidentTriggers;
+bindings.factoryUpstairsLocked = factoryUpstairsLocked;
 bindings.LIQUID_FLAME_POTION_NAME = LIQUID_FLAME_POTION_NAME;
 bindings.FACTORY_GATE_MAX_HEIGHT = GATE_MAX_HEIGHT;
 bindings.createBurningEffect = (duration) => ({ id: 'burning', duration });

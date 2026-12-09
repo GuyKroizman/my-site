@@ -138,7 +138,7 @@ import {
 } from './factoryGateVisuals';
 import {
   gateDecaySteps, distillerReadyAt, countLiquidFlameFlasks, stairsAccidentTriggers,
-  LIQUID_FLAME_POTION_NAME, DISTILLER_REFILL_TURNS
+  factoryUpstairsLocked, LIQUID_FLAME_POTION_NAME, DISTILLER_REFILL_TURNS
 } from './factoryGate';
 import {
   startDialogue, advanceDialogue, DWIJ_STORY_DIALOG, DWIJ_AWAKENING_DIALOG
@@ -287,6 +287,7 @@ export class Scene0 extends Phaser.Scene {
   private lastMusicState: MusicState | undefined;
   private stairsLabel?: Phaser.GameObjects.Graphics;
   private upstairsLabel?: Phaser.GameObjects.Graphics;
+  private factoryUpstairsLockedShown = false;
   private floors = new Map<number, SavedFloor>();
   private readonly turnManager = new TurnManager({ hasEffect, removeEffect,
     log: (context, message) => dungeon.log(context, message) });
@@ -1355,6 +1356,13 @@ export class Scene0 extends Phaser.Scene {
     return state.gateTiles.length || state.statue ? state : undefined;
   }
 
+  // The hero cannot ascend from floor 10 while its gate is shut. Dwij's
+  // scripted departure in tickDwijDeparture intentionally bypasses this.
+  private isFactoryUpstairsLocked(): boolean {
+    if (this.context.floor !== 10) return false;
+    return factoryUpstairsLocked(this.context.floor, this.factoryState()?.height ?? 0);
+  }
+
   private nextFactoryEvent(): number {
     const state = this.factoryState();
     if (!state) return Infinity;
@@ -1420,6 +1428,11 @@ export class Scene0 extends Phaser.Scene {
       }
       if (state.gateGlyph?.nextDecayAt !== undefined) {
         tiles.setFeature(state.gateGlyph.x, state.gateGlyph.y, 'glyph', { glyphKind: 'gate' });
+      }
+      // Opening the gate also unlocks the upstairs; redraw its label once.
+      if (this.factoryUpstairsLockedShown && this.context.map &&
+          this.context.stairsX !== undefined && this.context.stairsY !== undefined) {
+        this.renderStairs(this.context.stairsX, this.context.stairsY);
       }
       return;
     }
@@ -2021,6 +2034,10 @@ export class Scene0 extends Phaser.Scene {
       dungeon.log(this.context, 'You are not standing on the upstairs.');
       return;
     }
+    if (this.isFactoryUpstairsLocked()) {
+      dungeon.log(this.context, 'The upstairs is locked until the iron gate stands open.');
+      return;
+    }
     const previous = this.context.floor - 1;
     const saved = this.floors.get(previous);
     if (!saved) {
@@ -2597,6 +2614,8 @@ export class Scene0 extends Phaser.Scene {
     if (!this.context.map) return;
 
     const sealed = bossSealsFloor(this.context);
+    const upstairsSealed = sealed || this.isFactoryUpstairsLocked();
+    this.factoryUpstairsLockedShown = upstairsSealed;
     const color = sealed ? 0xd9534f : 0x918b94;
     const wx = this.context.map.tileToWorldX(x)!;
     const wy = this.context.map.tileToWorldY(y)!;
@@ -2613,7 +2632,7 @@ export class Scene0 extends Phaser.Scene {
     const ux = this.context.map.tileToWorldX(this.context.upstairsX!)!;
     const uy = this.context.map.tileToWorldY(this.context.upstairsY!)!;
     const up = this.add.graphics().setDepth(0.5);
-    up.fillStyle(color, 1);
+    up.fillStyle(upstairsSealed ? 0xd9534f : color, 1);
     up.fillRect(ux + 3, uy + 3, 4, 1);
     up.fillRect(ux + 3, uy + 5, 6, 2);
     up.fillRect(ux + 3, uy + 8, 8, 2);

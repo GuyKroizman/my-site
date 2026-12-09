@@ -18,8 +18,8 @@ export type BossEncounter = {
 const BOSS_ENCOUNTERS: Readonly<Record<number, BossEncounter>> = {
   5: { kind: 'maw', layout: BOSS_FLOOR_LAYOUTS[5], win: 'boss-slain' },
   // The factory has no seal: its portcullis gate (raised by fire hits on its
-  // glyph) is the only lock on the way down, so there is no win condition
-  // for bossSealsFloor to track here.
+  // glyph) physically locks the way down — and the hero's upstairs until it
+  // locks open — so there is no win condition for bossSealsFloor to track.
   10: { kind: 'wandFactory', layout: BOSS_FLOOR_LAYOUTS[10], win: 'factory-gate' },
   // The Writhing Maw is a placeholder here until these floors get their own
   // encounters (PLAN.md, Phase 8).

@@ -41,6 +41,11 @@ export function gateDecaySteps(now: number, nextDecayAt: number, height: number)
   return Math.min(height, Math.floor(now - nextDecayAt) + 1);
 }
 
+/** Whether floor 10's upstairs is locked for the hero until the gate locks fully open. */
+export function factoryUpstairsLocked(floor: number, gateHeight: number): boolean {
+  return floor === 10 && !(Number.isFinite(gateHeight) && gateHeight >= GATE_MAX_HEIGHT);
+}
+
 /** When a distiller flask becomes ready, given when its tray last stood empty. */
 export function distillerReadyAt(emptySince: number): number {
   return emptySince + DISTILLER_REFILL_TURNS;

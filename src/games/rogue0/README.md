@@ -818,7 +818,9 @@ to the glyph stone beside the gate raises it one step (a heavy clank — short
 hits answer with a dull thud and no message); every turn it goes unhit sinks
 it one step, and six counting hits lock it open. Two plain fire wands fused
 together always hit for 6+, and a fire wand upgraded enough with Scrolls of
-Upgrade can climb there too. The **flame distiller** bottles a new flask 10
+Upgrade can climb there too. The upstairs back to floor 9 stays locked for the
+hero until the gate locks open (Dwij's scripted departure ignores the lock).
+The **flame distiller** bottles a new flask 10
 turns after its tray stands empty — even while the hero carries the previous
 one — and falls silent for good once the gate locks open. Carrying **more than
 six** flasks of liquid flame across this floor's stairs in either direction

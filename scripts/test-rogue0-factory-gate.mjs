@@ -7,7 +7,7 @@ import { createTerrain } from '../src/games/rogue0/terrain.ts';
 import { blocksProjectile, blocksSight } from '../src/games/rogue0/fov.ts';
 import {
   gateZapRaises, gateDecaySteps, nextGateDecayAfterHit, distillerReadyAt,
-  countLiquidFlameFlasks, stairsAccidentTriggers,
+  countLiquidFlameFlasks, stairsAccidentTriggers, factoryUpstairsLocked,
   GATE_DAMAGE_THRESHOLD, GATE_MAX_HEIGHT, DISTILLER_REFILL_TURNS, STAIRS_FLASK_LIMIT
 } from '../src/games/rogue0/factoryGate.ts';
 import {
@@ -49,6 +49,12 @@ assert.equal(countLiquidFlameFlasks([
 ]), 7, 'stacks count per flask, other potions ignored');
 assert.equal(stairsAccidentTriggers(6), false);
 assert.equal(stairsAccidentTriggers(7), true);
+assert.equal(factoryUpstairsLocked(10, 0), true, 'floor 10 upstairs is locked while the gate is shut');
+assert.equal(factoryUpstairsLocked(10, 5), true, 'a part-raised gate does not unlock the upstairs');
+assert.equal(factoryUpstairsLocked(10, 6), false, 'locking the gate open unlocks the upstairs');
+assert.equal(factoryUpstairsLocked(10, Number.NaN), true, 'an unknown gate height stays locked on floor 10');
+assert.equal(factoryUpstairsLocked(9, 0), false, 'other floors have no factory upstairs lock');
+assert.equal(factoryUpstairsLocked(11, 0), false, 'the lock applies only while standing on floor 10');
 
 // --- Dialogue scripts: Dwij teaches fusion and nothing else -------------------
 {
@@ -271,7 +277,7 @@ const sceneDungeon = {
 const appliedEffects = [];
 const sceneSounds = [];
 const sceneSfx = Object.fromEntries(
-  ['gateSink', 'flaskReady', 'step', 'departUp', 'stairsCrash', 'stoneGrind',
+  ['gateSink', 'flaskReady', 'step', 'departUp', 'stairsCrash', 'stairs', 'stoneGrind',
     'dialogPop', 'dialogTick', 'stoneBump', 'distillerDrip']
     .map(name => [name, () => sceneSounds.push(name)]));
 const sceneTerrain = createTerrain();
@@ -279,7 +285,7 @@ let sceneRemoved = [];
 const sceneBindings = {
   Phaser, dungeon: sceneDungeon, sfx: sceneSfx,
   terrainFor: () => sceneTerrain,
-  gateDecaySteps, distillerReadyAt, countLiquidFlameFlasks, stairsAccidentTriggers,
+  gateDecaySteps, distillerReadyAt, countLiquidFlameFlasks, stairsAccidentTriggers, factoryUpstairsLocked,
   FACTORY_GATE_MAX_HEIGHT: GATE_MAX_HEIGHT,
   isModalOpen,
   startDialogue, advanceDialogue, DWIJ_STORY_DIALOG, DWIJ_AWAKENING_DIALOG,
@@ -444,6 +450,56 @@ function accidentScene(floor, carriedCount) {
   scene.liquidFlameStairsAccident('up');
   assert.equal(player.backpack.length, 1, 'stairs elsewhere in the dungeon never trigger the accident');
   assert.equal(appliedEffects.length, 0);
+}
+
+// --- Floor 10 upstairs lock: hero waits for the gate, Dwij does not ------------
+// (Dwij's own walk to the upstairs is covered by the departure test below.)
+{
+  const scene = factoryScene();
+  const carried = [];
+  const player = {
+    x: 9, y: 9, canAct: () => true,
+    getAllItems: () => [...carried],
+    removeItem(item) { const index = carried.indexOf(item); if (index >= 0) carried.splice(index, 1); }
+  };
+  scene.context.player = player;
+  scene.context.entities = [player];
+  scene.context.upstairsX = 9;
+  scene.context.upstairsY = 9;
+  const savedFloor9 = { down: { x: 4, y: 5 } };
+  scene.floors = new Map([[9, savedFloor9]]);
+  let restored;
+  let saved = false;
+  scene.restoreFloor = (...args) => { restored = args; };
+  scene.saveFloor = () => { saved = true; };
+
+  sceneMessages.length = 0;
+  scene.tryAscend();
+  assert.equal(restored, undefined, 'the hero cannot ascend while the gate is shut');
+  assert.equal(saved, false, 'a blocked ascent does not save the floor');
+  assert.match(sceneMessages.at(-1), /upstairs is locked until the iron gate stands open/);
+
+  sceneTerrain.setFeature(GATE_TILES[0].x, GATE_TILES[0].y, 'gate', { gateHeight: 5 });
+  scene.tryAscend();
+  assert.equal(restored, undefined, 'a part-raised gate does not unlock the upstairs');
+
+  sceneTerrain.setFeature(GATE_TILES[0].x, GATE_TILES[0].y, 'gate', { gateHeight: 6 });
+  scene.tryAscend();
+  assert.deepEqual(restored, [9, savedFloor9, { x: 4, y: 5 }], 'locking the gate open lets the hero ascend');
+  assert.equal(saved, true);
+  assert.match(sceneMessages.at(-1), /You ascend to floor 9\./);
+
+  // The lock does not retire the anti-hoarding accident: once the gate is
+  // open, seven carried flasks still shatter on the way up (and the hero
+  // still ascends).
+  const flask = { name: 'Potion of Liquid Flame', type: 'item', count: 7 };
+  carried.push(flask);
+  sceneRemoved = [];
+  restored = undefined;
+  scene.tryAscend();
+  assert.equal(carried.length, 0, 'seven flasks up after the gate opens still shatter');
+  assert.equal(sceneRemoved.includes(flask), true);
+  assert.equal(restored?.[0], 9, 'the accident does not block the ascent itself');
 }
 
 // --- Engaging Dwij, talking, and his walk to the upstairs ----------------------

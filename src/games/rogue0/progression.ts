@@ -43,7 +43,7 @@ export function bossSealsFloor(
   const encounter = bossEncounter(context.floor);
   if (!encounter) return false;
   // The Wand Factory's gate is physical, not a seal: nothing here locks its
-  // stairs, with or without hostiles alive.
+  // way down. (The hero's upstairs lock is a separate gate-height rule.)
   if (encounter.win === 'factory-gate') return false;
   const cleared = context.bossesSlain?.has(context.floor) ?? false;
   return !cleared;
