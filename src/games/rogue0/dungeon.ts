@@ -626,7 +626,7 @@ const dungeon = {
     const tiles = terrainFor(context);
     if (target.healthPoints <= 0 || (target.type !== "enemy" && target.type !== "player") ||
         !context.entities.includes(target) || target.x === undefined || target.y === undefined ||
-        target.moving || hasEffect(target, "rooted")) return false;
+        target.moving || target.pushImmune || hasEffect(target, "rooted")) return false;
     if (!Number.isInteger(dx) || !Number.isInteger(dy) || Math.abs(dx) + Math.abs(dy) !== 1) return false;
     const x = target.x + dx;
     const y = target.y + dy;
@@ -655,7 +655,7 @@ const dungeon = {
   // Resolve each tile synchronously so walls, bodies, traps and the first
   // chasm stop the blast; never leap over hazards to the final destination.
   blastPush: function (context: GameContext, target: Entity, dx: number, dy: number, distance: number): void {
-    if (target.healthPoints <= 0 || target.moving || hasEffect(target, "rooted") ||
+    if (target.healthPoints <= 0 || target.moving || target.pushImmune || hasEffect(target, "rooted") ||
         !context.entities.includes(target) || target.x === undefined || target.y === undefined ||
         !Number.isInteger(dx) || !Number.isInteger(dy) || Math.max(Math.abs(dx), Math.abs(dy)) !== 1) return;
     target.hearNoise(target.x, target.y);

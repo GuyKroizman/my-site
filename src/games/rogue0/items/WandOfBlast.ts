@@ -29,6 +29,14 @@ export default class WandOfBlast extends Wand {
 
   applySpecialImpact(caster: Entity, target: Entity): boolean {
     if (caster.x === undefined || caster.y === undefined || target.x === undefined || target.y === undefined) return true;
+    // Push-immune targets (the Writhing Maw) shrug the blast off entirely:
+    // no displacement, slam or recoil. The charge was already spent when
+    // the wand fired; the blast still rouses a sleeper like any noise.
+    if (target.pushImmune) {
+      target.hearNoise(target.x, target.y);
+      dungeon.log(this.context, `${target.name} is immune to being pushed!`);
+      return true;
+    }
     const dx = Math.sign(target.x - caster.x);
     const dy = Math.sign(target.y - caster.y);
     // Check the whole body, not just the anchor of a large enemy. Capture this

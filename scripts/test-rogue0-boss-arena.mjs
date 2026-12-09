@@ -514,6 +514,8 @@ const { BOSS_ARENA_DORMANCY } = Boss;
 
 // Terror immunity is enforced for every source, including scrolls, and survives
 // restoration without running the boss constructor. Other debuffs still work.
+// Push immunity shares the prototype-getter pattern (its functional effect on
+// the blast wand and knockback is covered in test-rogue0-wand-blast.mjs).
 {
   const { applyEffect, createTerrifiedEffect, createWeakenedEffect, hasEffect } =
     load('src/games/rogue0/effects.ts');
@@ -532,6 +534,7 @@ const { BOSS_ARENA_DORMANCY } = Boss;
   const restored = Object.assign(Object.create(Boss.default.prototype), boss, { effects: [] });
   for (const writhingMaw of [boss, restored]) {
     assert.equal(writhingMaw.terrorImmune, true);
+    assert.equal(writhingMaw.pushImmune, true, 'push immunity also survives restoration');
     applyEffect(writhingMaw, createTerrifiedEffect(4));
     assert.equal(hasEffect(writhingMaw, 'terrified'), false, 'boss rejects terror at effect application');
     applyEffect(writhingMaw, createWeakenedEffect(3));
@@ -546,6 +549,7 @@ const { BOSS_ARENA_DORMANCY } = Boss;
   const enemy = new Entity();
   enemy.init(context, 10, 10);
   enemy.name = 'Ordinary enemy';
+  assert.equal(enemy.pushImmune, false, 'ordinary enemies remain pushable');
   context.entities = [enemy];
   new ScrollOfTerror(context).equip();
   assert.equal(hasEffect(enemy, 'terrified'), true, 'ordinary enemies remain vulnerable');

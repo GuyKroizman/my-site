@@ -88,10 +88,11 @@ function fixture(enemyX = 5, enemyY = 5, width = 14, height = 12) {
   assert.equal(f.enemy.sleeping, false);
 }
 
-// Keep the actual Maw's 3x3 flying body visible along the slide, not at its
-// already-reserved destination. Deferred tweens catch bugs hidden by the
-// usual headless fixture's immediate onComplete callback.
-for (const blocked of [false, true]) {
+// The actual Maw's 3x3 flying body is push-immune: Wand of Blast neither
+// displaces it (no slide, wall slam or stun) nor recoils an adjacent caster,
+// and the shared blastPush/knockback primitives refuse it too. The blast
+// still rouses it (noise), spends its charge, and logs the immunity.
+{
   const f = fixture(5, 5, 24);
   const Boss = load('monsters/boss', { Monster, PotionOfHealing: Loot,
     BOSS_TEXTURE: 'boss', generateBossTexture() {},
@@ -105,46 +106,62 @@ for (const blocked of [false, true]) {
   };
   const tweens = [];
   f.context.scene.tweens.add = config => { tweens.push(config); };
-  if (blocked) f.level[5][10] = 1;
   const hp = boss.healthPoints;
-  f.wand.applySpecialImpact(f.hero, boss);
-  const endX = blocked ? 8 : 10;
-  assert.deepEqual([boss.x, boss.y], [endX, 5], 'reserve the full footprint destination');
-  // Blocked Maw started 3 tiles from the wall (leading edge) => 20 - 3*2 = 11.
-  assert.equal(boss.healthPoints, hp - (blocked ? 11 : 0));
-  assert.equal(tweens.length, 1, 'one continuous slide, including a wall-shortened push');
-  const tween = tweens[0];
-  assert.equal(tween.targets, sprite);
-  assert.deepEqual([tween.x, tween.y], [endX * 16, 80]);
-  assert.equal(tween.duration, (endX - 5) * 60);
-  assert.deepEqual([sprite.x, sprite.y], [80, 80], 'do not snap the sprite to the logical destination');
-  assert.equal(boss.moving, true, 'scheduler waits until the slide completes');
+  assert.equal(boss.pushImmune, true);
+  assert.equal(boss.sleeping, true, 'Maw starts asleep in its arena');
+  // Hero at (3,5) is adjacent to the Maw's footprint (edge tile 4,5), so a
+  // successful push would also recoil the hero.
+  assert.equal(f.wand.applySpecialImpact(f.hero, boss), true);
+  assert.deepEqual([boss.x, boss.y], [5, 5], 'immune Maw is not displaced');
+  assert.equal(boss.healthPoints, hp, 'no wall slam against an immune Maw');
+  assert.equal(effects.hasEffect(boss, 'stunned'), false);
+  assert.equal(tweens.length, 0, 'no slide tween for an immune Maw');
+  assert.equal(boss.moving, false);
+  assert.deepEqual([f.hero.x, f.hero.y], [3, 5], 'no recoil when the Maw shrugs the blast off');
+  assert.equal(boss.sleeping, false, 'the blast still rouses the Maw');
+  assert.match(f.context.messages[0] ?? '', /The Writhing Maw is immune to being pushed!/);
 
-  // Only the near edge of the Maw is in view. Its final footprint is out of
-  // sight; rendering must not hide the entire animation at impact time.
+  // The shared primitives refuse it as well (push glyphs and geysers knockback).
+  dungeon.blastPush(f.context, boss, 1, 0, 5);
+  assert.deepEqual([boss.x, boss.y], [5, 5]);
+  assert.equal(dungeon.knockback(f.context, boss, 1, 0), false);
+  assert.deepEqual([boss.x, boss.y], [5, 5]);
+  assert.equal(boss.healthPoints, hp);
+
+  // Full firing route: charge spent, impact handled (no damage fallback).
+  f.fire(); f.impact();
+  assert.equal(f.wand.charges, 2, 'zapping an immune Maw still spends the charge');
+  assert.deepEqual([boss.x, boss.y], [5, 5]);
+  assert.equal(boss.healthPoints, hp, 'handled blast impact deals no fallback damage');
+
+  // Restored saves keep immunity without running the boss constructor.
+  const restored = Object.assign(Object.create(Boss.prototype), boss, { x: 5, y: 5 });
+  assert.equal(restored.pushImmune, true);
+  assert.equal(restored.terrorImmune, true);
+
+  // Push immunity does not freeze the Maw's own movement: its 3x3 body must
+  // still stay visible along a normal movement slide, not at its destination.
   const view = { visibleTiles: new Set(['4,5', '5,5']), isSeen: () => true,
     isGrassConcealed: () => false, foreground: new Set([boss]) };
-  assert.equal(resolveEntityVisibility(boss, view).rendered, true,
-    'Maw stays visible at the start of knockback even when its destination is unseen');
-  const destinationView = { ...view, visibleTiles: new Set([`${endX},5`]) };
+  assert.equal(resolveEntityVisibility(boss, view).rendered, true);
+  boss.moving = true;
+  const destinationView = { ...view, visibleTiles: new Set(['10,5']) };
   assert.equal(resolveEntityVisibility(boss, destinationView).rendered, false,
     'a visible destination must not reveal a sprite still outside sight');
   assert.equal(resolveEntityVisibility(boss, { ...view,
     isGrassConcealed: (x) => x <= 6 }).rendered, false,
-  'concealment is checked at the animated footprint, not the destination');
+    'concealment is checked at the animated footprint, not the destination');
   sprite.x = 6 * 16;
   assert.equal(resolveEntityVisibility(boss, view).rendered, true,
-    'the trailing footprint edge remains visible during knockback');
+    'the trailing footprint edge remains visible during movement');
   sprite.x = 7 * 16;
   assert.equal(resolveEntityVisibility(boss, view).rendered, false,
     'hide only after the animated body leaves sight');
-  sprite.setPosition(tween.x, tween.y);
-  tween.onComplete();
-  assert.equal(boss.moving, false);
+  sprite.setPosition(10 * 16, 80);
   assert.equal(resolveEntityVisibility(boss, view).rendered, false);
   assert.equal(resolveEntityVisibility(boss, destinationView).rendered, true);
-  sprite.x = 80;
-  assert.equal(resolveEntityVisibility(boss, view).rendered, false,
+  boss.moving = false;
+  assert.equal(resolveEntityVisibility(boss, view).rendered, true,
     'stationary actors use logical positions even if a sprite is stale');
 }
 

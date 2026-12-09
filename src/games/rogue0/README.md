@@ -785,7 +785,10 @@ its rotunda is a trap gauntlet with five visible fire traps, five visible
 teleport traps and thirty arrow traps. None of them adds another monster.
 
 On Maw floors the boss sleeps at the exact centre until wounded, hears noise,
-sees the hero within two tiles, or its long dormancy expires. Its scaled art is
+sees the hero within two tiles, or its long dormancy expires. It is immune to
+terror and to forced movement: a Scroll of Terror does not frighten it, and a
+Wand of Blast (or any other knockback/push) does not displace, slam or recoil
+off it, though a blast still rouses it. Its scaled art is
 anchored to a 3×3 body so the hero cannot stand underneath it. No boss floor is
 ever repopulated after its win condition is met. The old five-floor limit was
 for testing. Themed regions remain future work; encounter variety and strength
