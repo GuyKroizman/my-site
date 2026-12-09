@@ -5,6 +5,9 @@ import type { GameContext } from "../context";
 import BerserkPotion from "../items/berserkPotion";
 
 export default class Skeleton extends Monster {
+  // Brittle bones: a wall slam deals double damage to a skeleton.
+  get wallSlamDamageMultiplier(): number { return 2; }
+
   playDeathAnimation(sprite: Phaser.GameObjects.Sprite): boolean {
     return playSkeletonDeath(this.context, sprite);
   }

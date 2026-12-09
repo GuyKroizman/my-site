@@ -599,11 +599,20 @@ const dungeon = {
 
   // Environmental impact damage bypasses attack rolls/armor and uses normal
   // death handling, so wall kills award loot/XP and hero deaths end the run.
-  wallImpact: function (context: GameContext, target: Entity): void {
+  // Damage scales with how close the victim started to the wall: 20 damage
+  // point-blank (gap of 1 tile), 3 less per extra tile of gap, floored at 5.
+  // Brittle creatures (skeletons) take their multiplier on top of that range.
+  // `gapTiles` defaults to point-blank for direct/one-tile knockback slams.
+  wallImpact: function (context: GameContext, target: Entity, gapTiles = 1): void {
+    const gap = Number.isFinite(gapTiles) ? Math.max(1, Math.floor(gapTiles)) : 1;
+    const baseDamage = Math.min(20, Math.max(5, 20 - 3 * (gap - 1)));
+    const damage = baseDamage * (target.wallSlamDamageMultiplier ?? 1);
     target.hearNoise(target.x!, target.y!);
-    target.takeDamage(3);
+    target.takeDamage(damage);
     if (isEnemyVisible(context, target)) {
-      this.log(context, `${target.type === "player" ? "You slam" : `${target.name} slams`} into a wall for 3 damage!`);
+      // Slam damage floats like a hero's hit, so a blast-into-wall reads at a glance.
+      spawnEntityFloatingText(target, `-${damage}`);
+      this.log(context, `${target.type === "player" ? "You slam" : `${target.name} slams`} into a wall for ${damage} damage!`);
     }
     if (target.healthPoints <= 0) removeEntity(context, target);
   },
@@ -622,7 +631,7 @@ const dungeon = {
     const options = { swept: true, allowChasm: true };
     if (!this.canFootprintOccupy(context, target, x, y, options)) {
       if (!this.canFootprintOccupy(context, target, x, y, { ...options, ignoreActors: true })) {
-        this.wallImpact(context, target);
+        this.wallImpact(context, target, 1);
       }
       return false;
     }
@@ -668,7 +677,8 @@ const dungeon = {
         // Closed doors and the map boundary count as solid walls.
         if (!this.canFootprintOccupy(context, target, x, y, { ...options, ignoreActors: true })) {
           applyEffect(target, createStunnedEffect(3));
-          this.wallImpact(context, target);
+          // Gap at push start: tiles moved before the blocked step, plus that step.
+          this.wallImpact(context, target, movedTiles + 1);
         }
         break;
       }

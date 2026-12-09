@@ -451,9 +451,12 @@ weapon and attack normally.
 A utility wand found in dungeon loot and shops. Each zap spends one charge and
 pushes the first hostile target up to **5 tiles, plus 1 tile per upgrade level**
 (+1: 6 tiles, +2: 7 tiles, etc.), with no direct damage or accuracy roll. Displacement resolves at bolt impact, one tile at a time.
-Walls, closed doors and map edges stop the push, deal **3 impact damage** (ignoring
-armor), and stun for **three scheduled actions**. Other actors stop it without
-damage or a stun, and rooted actors stay anchored.
+Walls, closed doors and map edges stop the push, deal **5–20 impact damage**
+(ignoring armor), and stun for **three scheduled actions**. The closer the
+victim started to the wall, the harder the slam: 20 damage point-blank, 3 less
+per extra tile of starting gap, floored at 5 — and skeletons, being brittle,
+take double. Other actors stop it without damage or a stun, and rooted actors
+stay anchored.
 Diagonal shots push diagonally. A grounded enemy crossing a chasm dies through
 normal death/XP handling; its loot lands at a random safe location on the floor
 below (or is lost beneath the final floor). Flight/levitation prevents falling.
@@ -573,16 +576,19 @@ is an effect-level primitive for one cardinal tile of forced movement, with no
 extra victim action cost. Grounded actors pushed into chasms fall; levitating
 actors remain aloft. The existing floor-fall path handles player transitions
 outside the scheduler; monster falls use normal death removal. Forced collisions
-with walls, closed doors or map edges deal 3 impact damage to either side, once
-per push, using normal death handling. Actor blockers and roots cause no damage.
+with walls, closed doors or map edges deal the scaled 5–20 impact damage (see
+Wand of Blast; a one-tile knockback starts point-blank, so 20, doubled for
+skeletons) to either side, once per push, using normal death handling. Actor
+blockers and roots cause no damage.
 
 **Geyser traps** are the first push-producing effect. Grounded players and
 monsters activate them on entry; items and levitating actors do not. The blast
 pushes one tile in the direction of entry (horizontal for diagonal entry), can
 chain into another geyser, and preserves landing-terrain contacts. Blocked or
 rooted victims stay on the plate, but the trap is still spent. Geysers deal no
-direct damage and cost no extra action time; wall collisions deal the same 3
-impact damage (without a stun), and chasm landings use normal fall rules. Generated geysers are single-use and share the existing hidden-trap
+direct damage and cost no extra action time; wall collisions deal the same
+scaled impact damage (point-blank, so 20, doubled for skeletons; without a
+stun), and chasm landings use normal fall rules. Generated geysers are single-use and share the existing hidden-trap
 budget. Search only reveals them, and floor snapshots preserve spent state.
 **Confused** lasts four elapsed world-time units. Movement attempts choose a
 random cardinal neighbor without rerolling unsafe choices. Walls, closed doors

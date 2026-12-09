@@ -280,6 +280,9 @@ export abstract class Entity {
   poisonImmune: boolean = false;
   // Prototype getters keep innate terror immunity intact when restoring saves.
   get terrorImmune(): boolean { return false; }
+  // Brittle-boned creatures (skeletons) shatter for multiplied wall-slam
+  // damage. A prototype getter, like terrorImmune, so restored saves keep it.
+  get wallSlamDamageMultiplier(): number { return 1; }
   // Time required for an attack; weapons override this independently of walking.
   attackDelay: number = 1;
   nextActionTime: number = 0;
