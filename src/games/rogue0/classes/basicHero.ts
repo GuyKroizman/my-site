@@ -449,7 +449,6 @@ export default class BasicHero extends Entity implements HeroControlHost {
       // Stop once on entering starvation, not when knowingly resuming travel.
       this.takeDamage(1, !wasStarving);
       spawnEntityFloatingText(this, "-1");
-      dungeon.log(this.context, "You are starving! You take 1 damage.");
       if (this.healthPoints <= 0 && !tryReviveHero(this.context)) {
         removeEntity(this.context, this);
       }
