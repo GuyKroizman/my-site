@@ -56,6 +56,7 @@ export type HeroControlServices = {
     'inspectTile' | 'inspectTileInfo' | 'searchAround'>;
   hasEffect: typeof hasEffect;
   isGrassConcealed: Terrain['isGrassConcealed'];
+  terrainFeatureAt?: Terrain['getFeature'];
   hasLineOfSight: typeof hasLineOfSight;
   isModalOpen: typeof isModalOpen;
   actionCost: typeof actionCost;

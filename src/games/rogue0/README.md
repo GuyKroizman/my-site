@@ -829,7 +829,7 @@ be taken below nor sold at the shop above.
 
 In the south-west stands **Dwij**, a wizard turned to stone. While any monster
 lives he is silent; once the last dies, stone grinds across the hall and
-walking into his tile engages a **speech bubble** conversation (time stands
+walking into his tile (or tapping it) engages a **speech bubble** conversation (time stands
 still while he talks). He tells how he petrified himself to outlast the
 factory, and any firebolt hit on the little glyph beside him then wakes him.
 Awake, he teaches the floor's lesson — lay two like wands side by side and

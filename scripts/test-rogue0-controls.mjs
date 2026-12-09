@@ -14,7 +14,7 @@ import { createInventoryActions } from '../src/games/rogue0/inventory.ts';
 function fixture() {
   const context = createGameContext();
   const state = { door: false, wall: false, trap: undefined, chasm: false,
-    hidden: new Set(), blockedLOS: new Set(), paths: [], moves: [], attacks: [],
+    hidden: new Set(), blockedLOS: new Set(), statueTiles: new Set(), paths: [], moves: [], attacks: [],
     pickups: [], found: 0, searches: 0, falls: 0, confirms: [], throws: [], stumbles: 0 };
   const level = Array.from({ length: 8 }, () => Array(8).fill(0));
   const keyboard = new EventEmitter(), input = new EventEmitter(), events = new EventEmitter();
@@ -86,6 +86,7 @@ function fixture() {
   };
   const services = { dungeon, hasEffect, isModalOpen, actionCost, starvationDamageDuring,
     getTrapState: () => state.trap,
+    terrainFeatureAt: (x, y) => state.statueTiles.has(`${x},${y}`) ? 'statue' : undefined,
     isGrassConcealed: (x, y) => state.hidden.has(`${x},${y}`),
     hasLineOfSight: (_map, _sx, _sy, tx, ty) => !state.blockedLOS.has(`${tx},${ty}`),
   };
@@ -562,4 +563,32 @@ for (const stale of ['floor', 'position', 'death', 'readiness', 'modal', 'none']
   f.hero.processTouchInput(f.context, { worldX: 1, worldY: 1 }); assert.equal(up, 1);
   assert.deepEqual(f.hero.actions, []);
 }
+// Tapping Dwij's statue (floor 10) walks beside it and engages, like a
+// manual bump; the statue tile itself is never entered.
+{
+  const f = fixture();
+  f.state.statueTiles.add('4,1');
+  const contacts = [];
+  f.context.onStatueBump = (x, y) => {
+    const adjacent = Math.max(Math.abs(f.hero.x - x), Math.abs(f.hero.y - y)) === 1;
+    const isStatue = f.state.statueTiles.has(`${x},${y}`);
+    if (adjacent && isStatue) contacts.push([x, y]);
+    return adjacent && isStatue;
+  };
+  f.hero.processTouchInput(f.context, { worldX: 4, worldY: 1 });
+  assert.deepEqual(f.hero.walkPath.at(-1), { x: 4, y: 1 }, 'a far tap on the statue ends with a bump step');
+  for (let i = 0; i < 10 && contacts.length === 0; i++) { ready(f); f.hero.stepAutoWalk(); }
+  assert.deepEqual(contacts, [[4, 1]], 'auto-walk engages the statue on arrival');
+  assert.equal(Math.max(Math.abs(f.hero.x - 4), Math.abs(f.hero.y - 1)), 1, 'the hero stops beside the statue');
+  assert.deepEqual(f.hero.walkPath, []);
+
+  contacts.length = 0;
+  ready(f);
+  f.hero.processTouchInput(f.context, { worldX: 4, worldY: 1 });
+  assert.deepEqual(f.hero.walkPath, [{ x: 4, y: 1 }], 'an adjacent tap is a single bump step');
+  f.hero.stepAutoWalk();
+  assert.deepEqual(contacts, [[4, 1]], 'an adjacent tap engages immediately');
+  assert.equal(Math.max(Math.abs(f.hero.x - 4), Math.abs(f.hero.y - 1)), 1);
+}
+
 console.log('Rogue0 controls: real-module input lifecycle, buffering, routing, costs, pickups, roots/confusion, pursuit, starvation, chasm confirmations, visibility, wand aiming and touch gestures passed');

@@ -7,7 +7,7 @@ import { actorHasVisibleTile, actorIsConcealed } from './actorVisibility.ts';
 // execution; these operations never advance time except through spendTurn().
 export function createHeroNavigation(services: HeroControlServices) {
   const { dungeon, hasEffect, isGrassConcealed, isModalOpen,
-    actionCost, starvationDamageDuring } = services;
+    actionCost, starvationDamageDuring, terrainFeatureAt } = services;
   // Count a tile the hero actually walked onto toward armor familiarity.
   // Forced displacement, teleports and falls do not end on the intended
   // tile, so they never reach the worn armor through this helper.
@@ -15,6 +15,19 @@ export function createHeroNavigation(services: HeroControlServices) {
     if (hero.x === x && hero.y === y) {
       (hero as { armor?: Entity }).armor?.learnArmorFromStep?.();
     }
+  };
+  // Route to the nearest tile beside a blocking statue, with the statue tile
+  // itself appended as a final bump step (see stepAutoWalk).
+  const statueWalkPath = (hero: HeroControlHost, tx: number, ty: number): TilePosition[] => {
+    let approach: ReturnType<typeof dungeon.findPath> | undefined;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      const path = dungeon.findPath(hero.x!, hero.y!, tx + dx, ty + dy, true, true, hero);
+      if (path.length > 0 && (!approach || path.length < approach.length)) approach = path;
+    }
+    return approach
+      ? [...approach.slice(1).map(([x, y]) => ({ x, y })), { x: tx, y: ty }]
+      : [{ x: tx, y: ty }];
   };
   return {
     nextStepToward(hero: HeroControlHost, tx: number, ty: number): TilePosition | null {
@@ -34,6 +47,13 @@ export function createHeroNavigation(services: HeroControlServices) {
         isHostile(entity) && entity.healthPoints > 0 &&
         hero.context.visibleTiles.has(`${entity.x},${entity.y}`) &&
         !isGrassConcealed(entity.x, entity.y, hero.x, hero.y)));
+      // A tap on Dwij's statue cannot path onto its (blocking) tile, so route
+      // to the nearest neighbouring tile and append the statue as a final
+      // bump step; stepAutoWalk engages him on arrival, like a manual bump.
+      if (terrainFeatureAt?.(tx, ty) === 'statue') {
+        hero.walkPath = statueWalkPath(hero, tx, ty);
+        return;
+      }
       const path = dungeon.findPath(hero.x, hero.y, tx, ty, true, true, hero);
       hero.walkPath = path.length > 1 ? path.slice(1).map(([x, y]) => ({ x, y })) : [];
     },
@@ -75,7 +95,31 @@ export function createHeroNavigation(services: HeroControlServices) {
         }
       }
       const destination = hero.walkPath[hero.walkPath.length - 1];
-      const step = destination ? hero.nextStepToward(destination.x, destination.y) : null;
+      // Arriving beside a tapped statue engages Dwij instead of trying (and
+      // failing) to path onto its blocking tile.
+      if (destination && hero.x !== undefined && hero.y !== undefined &&
+          Math.max(Math.abs(hero.x - destination.x), Math.abs(hero.y - destination.y)) === 1 &&
+          !hasEffect(hero, 'rooted') && !hasEffect(hero, 'confused') &&
+          hero.context.onStatueBump?.(destination.x, destination.y)) {
+        hero.walkPath = [];
+        hero.walkTargetEntity = undefined;
+        return;
+      }
+      // No path exists onto the blocking statue tile, so follow the planned
+      // approach steps instead of replanning toward it (replanning if the
+      // hero was displaced away from the next planned step).
+      let step: TilePosition | null = null;
+      if (destination) {
+        if (terrainFeatureAt?.(destination.x, destination.y) === 'statue') {
+          const planned = hero.walkPath[0];
+          const plannedAdjacent = planned && hero.x !== undefined && hero.y !== undefined &&
+            Math.max(Math.abs(hero.x - planned.x), Math.abs(hero.y - planned.y)) === 1;
+          if (!plannedAdjacent) hero.walkPath = statueWalkPath(hero, destination.x, destination.y);
+          step = hero.walkPath[0] ?? null;
+        } else {
+          step = hero.nextStepToward(destination.x, destination.y);
+        }
+      }
       if (!step) {
         hero.walkPath = [];
         hero.walkTargetEntity = undefined;
