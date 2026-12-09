@@ -71,7 +71,7 @@ export function loadLogic(path, bindings = {}) {
   // effects/audio/log fakes. New inventory/view suites import modules directly.
   const heroInventory = createInventoryActions({
     log: (context, message) => bindings.dungeon.log(context, message),
-    equipSound: () => bindings.sfx.equip(),
+    equipSound: (kind, cursed) => bindings.sfx.equip(kind, cursed),
     removeEntity: (context, entity) => bindings.removeEntity(context, entity),
     removeEffect: (entity, id) => bindings.removeEffect(entity, id),
     clearFloorSprite, clearItemUI, placeFloorItem,

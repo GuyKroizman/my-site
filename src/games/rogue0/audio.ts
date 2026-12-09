@@ -7,8 +7,10 @@ import { loadInstruments, playNote, stopAllInstruments } from './musicInstrument
 import { musicProvider, resetMusicComposer, setMusicState } from './musicComposer.ts';
 import type { MusicNoteEvent } from './musicComposer.ts';
 import type { MusicState } from './musicState.ts';
+import type { EquipSoundKind } from './inventory.ts';
 
 export type { MusicNoteEvent } from './musicComposer.ts';
+export type { EquipSoundKind } from './inventory.ts';
 
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -201,15 +203,41 @@ export const sfx = {
   gameover(): void {
     [392, 330, 262, 196].forEach((f, i) => tone(f, 0.2, 'square', 0.09, i * 0.16));
   },
-  equip(cursed = false): void {
+  // Equipping sounds by kind (see EquipSoundKind in inventory.ts): steel for
+  // a sword, a heavy clank for armor, a magical chime for a ring or artifact.
+  // A cursed item overrides the kind sound with the binding sting below.
+  equip(kind: EquipSoundKind = 'weapon', cursed = false): void {
     if (cursed) {
-      // A dissonant downward sting as the curse binds, not the normal click.
+      // A dissonant downward sting as the curse binds, not the normal sound.
       tone(220, 0.3, 'sawtooth', 0.065, 0, 55);
       tone(311, 0.24, 'square', 0.045, 0, 78);
       tone(110, 0.18, 'sine', 0.08, 0.12, 55);
       return;
     }
-    tone(1000, 0.04, 'square', 0.045);
+    switch (kind) {
+      case 'armor':
+        // A low thud with a descending metallic clank as the plates settle.
+        tone(160, 0.1, 'square', 0.07, 0, 80);
+        noise(0.06, 0.05);
+        tone(659, 0.05, 'square', 0.04, 0.03, 440);
+        tone(988, 0.06, 'triangle', 0.03, 0.09);
+        break;
+      case 'magic':
+        // Bell-like sine chimes climbing over a soft rising shimmer.
+        tone(880, 0.16, 'triangle', 0.035, 0, 1760);
+        tone(1318, 0.12, 'sine', 0.05, 0.02);
+        tone(1760, 0.14, 'sine', 0.045, 0.09);
+        tone(2349, 0.2, 'sine', 0.04, 0.16);
+        break;
+      case 'weapon':
+      default:
+        // Steel drawn: a noise swish under a rising metallic shing.
+        noise(0.12, 0.055);
+        tone(1175, 0.1, 'triangle', 0.05, 0.02, 2093);
+        tone(2637, 0.07, 'square', 0.028, 0.1);
+        tone(1760, 0.05, 'square', 0.02, 0.15);
+        break;
+    }
   },
   // Two wands burn together: a crackle, the two wands sliding into each other
   // on opposite pitch glides, then a bright chime as the merged wand appears.

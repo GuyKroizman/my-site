@@ -2,7 +2,7 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('inventory-core');
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createInventoryActions, canStackItems, splitStackItem } from '../src/games/rogue0/inventory.ts';
+import { createInventoryActions, canStackItems, splitStackItem, equipSoundKind } from '../src/games/rogue0/inventory.ts';
 import { clearFloorSprite, clearItemUI, placeFloorItem } from '../src/games/rogue0/itemPresentation.ts';
 import { heroStatsText, heroHudView, heroPortrait } from '../src/games/rogue0/heroViewModel.ts';
 import { encodeGraph, decodeGraph } from '../src/games/rogue0/saveCodec.ts';
@@ -37,7 +37,7 @@ class Owner {
 const equipSounds = [];
 const inventory = createInventoryActions({
   log(context, message) { context.messages.unshift(message); },
-  equipSound(cursed) { equipSounds.push(cursed); },
+  equipSound(kind, cursed) { equipSounds.push([kind, cursed]); },
   removeEntity(context, item) {
     context.events.push('remove');
     context.entities = context.entities.filter(entity => entity !== item);
@@ -145,7 +145,10 @@ function gear(slot = 'weapon', overrides = {}) {
   assert.equal(owner.nextActionTime, 1);
 }
 
-// Every equipment kind selects its sound by curse state, not identification.
+// Every equipment kind selects its sound family by slot and its variant by
+// curse state, never by identification: swords draw steel, armor clanks, and
+// rings/artifacts share the magical chime.
+const expectedKindBySlot = { weapon: 'weapon', armor: 'armor', ring: 'magic', artifact: 'magic' };
 for (const slot of ['weapon', 'armor', 'ring', 'artifact']) {
   for (const cursed of [false, true]) {
     for (const identified of [false, true]) {
@@ -153,12 +156,19 @@ for (const slot of ['weapon', 'armor', 'ring', 'artifact']) {
       const item = carry(owner, gear(slot, { cursed, identified }));
       const before = equipSounds.length;
       inventory.equipItem(owner, item);
-      assert.deepEqual(equipSounds.slice(before), [cursed], `${slot}: exactly one matching equip sound`);
+      assert.deepEqual(equipSounds.slice(before), [[expectedKindBySlot[slot], cursed]],
+        `${slot}: exactly one ${expectedKindBySlot[slot]} equip sound`);
       assert.equal(!!item.curseScanned, !identified,
         `${slot}: equipping records the curse verdict for unknown gear only`);
     }
   }
 }
+
+// A weapon-slot spell scroll is a spell, not a blade, so it chimes like magic.
+assert.equal(equipSoundKind(gear('weapon', { name: 'Scroll of Fireball' })), 'magic',
+  'spell scrolls in the weapon slot take the magic sound');
+assert.equal(equipSoundKind(gear('weapon', { name: 'Greatsword' })), 'weapon',
+  'physical weapons take the weapon sound');
 
 // Guards are free: unavailable turns, stale references, unsuitable slots and curses.
 {
@@ -403,10 +413,12 @@ for (const slot of ['weapon', 'armor', 'ring', 'artifact']) {
   assert.doesNotMatch(ui, /add\.sprite\(0, 0, "tiles", p \? p\.tile : 26\)/,
     'toolbar portrait must not use the legacy atlas tile');
 }
-// Cursed equipment gets a descending dissonant sting instead of the normal
-// short click. Both variants obey the game's existing mute switch.
+// Each equip kind has its own sound — steel for a sword, a clank for armor,
+// a magical chime for a ring or artifact — and cursed equipment of any kind
+// gets the descending dissonant sting instead. All obey the mute switch.
 {
   const oscillators = [];
+  const noiseSources = [];
   class FakeParam {
     setValueAtTime(value) { this.value = value; }
     exponentialRampToValueAtTime(value) { this.ramp = value; }
@@ -421,24 +433,67 @@ for (const slot of ['weapon', 'armor', 'ring', 'artifact']) {
       return osc;
     }
     createGain() { return { gain: new FakeParam(), connect() {} }; }
+    createBuffer(_channels, length) { return { getChannelData: () => new Float32Array(length) }; }
+    createBufferSource() {
+      const src = { connect() {}, start() {} };
+      noiseSources.push(src);
+      return src;
+    }
   }
   const previousWindow = globalThis.window;
   globalThis.window = { AudioContext: FakeAudioContext };
+  const profile = (kind, cursed) => {
+    oscillators.length = 0;
+    noiseSources.length = 0;
+    sfx.equip(kind, cursed);
+    return {
+      tones: oscillators.map(osc => [osc.type, osc.frequency.value, osc.frequency.ramp]),
+      noise: noiseSources.length,
+    };
+  };
   try {
-    sfx.equip(false);
-    assert.equal(oscillators.length, 1, 'normal equip retains its single click');
-    assert.equal(oscillators[0].frequency.value, 1000);
+    const weapon = profile('weapon', false);
+    assert.ok(weapon.tones.length >= 3, 'weapon equip is a layered steel sound');
+    assert.equal(weapon.noise, 1, 'weapon equip swishes as the blade is drawn');
+    assert.ok(weapon.tones.some(([type]) => type === 'square'), 'weapon equip has a metallic ping');
+    assert.ok(weapon.tones.some(([, from, to]) => to > from), 'the weapon shing glides upward');
+
+    const armor = profile('armor', false);
+    assert.ok(armor.tones.some(([, freq]) => freq < 250), 'armor equip starts with a low thud');
+    assert.ok(armor.tones.some(([, from, to]) => to < from), 'the armor clank falls as plates settle');
+    assert.equal(armor.noise, 1, 'armor equip rattles');
+
+    const magic = profile('magic', false);
+    assert.ok(magic.tones.length >= 3, 'magic equip is a layered chime');
+    assert.equal(magic.noise, 0, 'magic equip has no noise');
+    assert.ok(magic.tones.every(([type]) => type === 'sine' || type === 'triangle'),
+      'magic equip is all soft bell tones');
+    const freqs = magic.tones.map(([, freq]) => freq);
+    assert.deepEqual(freqs, [...freqs].sort((a, b) => a - b), 'magic chimes climb');
+    assert.ok(Math.max(...freqs) >= 2349, 'magic chime reaches a high bell tone');
+
+    const profiles = [weapon, armor, magic].map(p => JSON.stringify(p));
+    assert.equal(new Set(profiles).size, 3, 'sword, armor and ring/artifact sounds all differ');
+
+    for (const kind of ['weapon', 'armor', 'magic']) {
+      const cursed = profile(kind, true);
+      assert.equal(cursed.tones.length, 3, `${kind}: cursed equip replaces the kind sound with a layered sting`);
+      assert.equal(cursed.noise, 0, `${kind}: cursed sting has no noise`);
+      assert.ok(cursed.tones.every(([, from, to]) => to < from), `${kind}: the curse tones slide downward`);
+      assert.ok(cursed.tones.some(([type]) => type === 'sawtooth'), `${kind}: cursed sting is harsh`);
+      assert.deepEqual(cursed.tones, profile('weapon', true).tones,
+        `${kind}: the curse sting is the same for every kind`);
+    }
+
     oscillators.length = 0;
-    sfx.equip(true);
-    assert.equal(oscillators.length, 3, 'cursed equip replaces the click with a layered sting');
-    assert.ok(oscillators.every(osc => osc.frequency.ramp < osc.frequency.value),
-      'the curse tones slide downward');
-    assert.ok(oscillators.some(osc => osc.type === 'sawtooth'));
-    oscillators.length = 0;
+    noiseSources.length = 0;
     setMuted(true);
-    sfx.equip(false);
-    sfx.equip(true);
-    assert.equal(oscillators.length, 0, 'muting silences both equip sounds');
+    for (const kind of ['weapon', 'armor', 'magic']) {
+      sfx.equip(kind, false);
+      sfx.equip(kind, true);
+    }
+    assert.equal(oscillators.length, 0, 'muting silences every equip sound');
+    assert.equal(noiseSources.length, 0, 'muting silences equip noise too');
   } finally {
     setMuted(false);
     if (previousWindow === undefined) delete globalThis.window;

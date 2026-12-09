@@ -21,9 +21,26 @@ export type InventoryOwner = Entity & {
   spendTurn(action: ActionKind): void;
 };
 
+// Sound family for an equip: drawn steel for physical weapons, a heavy clank
+// for armor, and a magical chime for rings and artifacts alike. The Wizard's
+// weapon-slot spell scrolls count as magic too — they are spells, not blades
+// (the same /^scroll/i distinction equipmentGlyphs.ts makes for glyphs).
+export type EquipSoundKind = 'weapon' | 'armor' | 'magic';
+
+export function equipSoundKind(item: Entity): EquipSoundKind {
+  switch (item.equipSlot) {
+    case 'armor': return 'armor';
+    case 'ring':
+    case 'artifact': return 'magic';
+    case 'weapon': return /^scroll/i.test(item.name) ? 'magic' : 'weapon';
+    // equipItem's slot guard makes this unreachable; keep the helper total.
+    default: return 'weapon';
+  }
+}
+
 export type InventoryServices = {
   log(context: GameContext, message: string): void;
-  equipSound(cursed: boolean): void;
+  equipSound(kind: EquipSoundKind, cursed: boolean): void;
   removeEntity(context: GameContext, entity: Entity): void;
   removeEffect(entity: Entity, id: string): void;
   clearFloorSprite(context: GameContext, item: Entity): void;
@@ -97,7 +114,7 @@ export function createInventoryActions(services: InventoryServices) {
         ? `${item.displayName} is cursed and cannot be removed until its curse is lifted.`
         : `${item.displayName} is not cursed.`);
     }
-    services.equipSound(item.cursed);
+    services.equipSound(equipSoundKind(item), item.cursed);
   }
 
   function onUnequip(owner: InventoryOwner, item: Entity): void {
