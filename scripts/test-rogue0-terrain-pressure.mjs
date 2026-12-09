@@ -881,13 +881,13 @@ for (const flying of [false, true]) {
     tiles.setFeature(3, 2, feature);
     const hp = victim.healthPoints;
     assert.equal(flightDungeon.knockback(ctx, victim, 1, 0), false, 'cannot force closed doors');
-    // One-tile knockback starts point-blank against the door: 20 damage.
-    assert.equal(victim.healthPoints, hp - 20, 'closed doors cause impact damage');
+    // Knockback victim starts next to the door and never travels: a third (7).
+    assert.equal(victim.healthPoints, hp - 7, 'closed doors cause impact damage');
   }
   tiles.clearFeature(3, 2);
   flightDungeon.currentLevel[2][3] = 1;
   assert.equal(flightDungeon.knockback(ctx, victim, 1, 0), false, 'wall blocks knockback');
-  assert.equal(victim.healthPoints, 40, 'each of the three solid collisions dealt 20 damage');
+  assert.equal(victim.healthPoints, 79, 'each of the three solid collisions dealt 7 damage');
   flightDungeon.currentLevel[2][3] = 0;
   victim.effects = [{ id: 'rooted' }];
   assert.equal(flightDungeon.knockback(ctx, victim, 1, 0), false, 'roots anchor the target');
@@ -897,7 +897,7 @@ for (const flying of [false, true]) {
   ctx.entities.pop();
   assert.equal(flightDungeon.knockback(ctx, victim, 1, 1), false, 'cardinal vectors only');
   assert.equal(flightDungeon.knockback(ctx, victim, 0.5, 0.5), false, 'no fractional tiles');
-  assert.equal(victim.healthPoints, 40, 'roots, bodies and invalid directions cause no damage');
+  assert.equal(victim.healthPoints, 79, 'roots, bodies and invalid directions cause no damage');
   tiles.setFeature(3, 2, 'ice');
   assert.equal(flightDungeon.knockback(ctx, victim, 1, 0), true);
   assert.deepEqual([victim.x, victim.y], [3, 2]);
@@ -971,8 +971,8 @@ for (const obstruction of ['wall', 'door', 'actor', 'rooted']) {
   flightDungeon.moveEntityTo(ctx, victim, 2, 2);
   assert.deepEqual([victim.x, victim.y], [2, 2], 'blocked blast leaves actor on plate');
   assert.equal(tiles.getTrapState(2, 2), 'triggered', 'blocked geyser is still spent');
-  // Geyser knockback starts point-blank against solid terrain: 20 damage.
-  assert.equal(victim.healthPoints, ['wall', 'door'].includes(obstruction) ? 80 : 100,
+  // Geyser knockback victim starts next to solid terrain: a third (7).
+  assert.equal(victim.healthPoints, ['wall', 'door'].includes(obstruction) ? 93 : 100,
     'geyser only damages actors slammed into solid terrain');
   assert.ok(!ctx.pendingFall);
 }

@@ -271,7 +271,8 @@ for (const hazard of ['wall', 'chasm']) {
 }
 
 // Immediate wall, later wall, closed/secret doors, boundaries; no wall clipping.
-// Damage scales with the starting gap: point-blank 20, gap 3 => 14.
+// Damage scales with the starting gap: starting next to the wall (gap 1, no
+// travel into the slam) is a third, 7; gap 3 => 14.
 for (const blocker of ['wall', 'later-wall', 'door', 'secretDoor', 'boundary']) {
   const f = fixture();
   f.enemy.healthPoints = 100;
@@ -282,7 +283,7 @@ for (const blocker of ['wall', 'later-wall', 'door', 'secretDoor', 'boundary']) 
   f.fire(); f.impact();
   assert.equal(f.enemy.x, blocker === 'boundary' ? 12 : x - 1);
   assert.equal(f.enemy.effects.find(e => e.id === 'stunned')?.duration, 3);
-  assert.equal(f.enemy.healthPoints, blocker === 'later-wall' ? 86 : 80,
+  assert.equal(f.enemy.healthPoints, blocker === 'later-wall' ? 86 : 93,
     `${blocker} slam damage scales with starting gap`);
 }
 for (const anchored of [false, true]) {
@@ -368,15 +369,15 @@ for (const player of [false, true]) {
   f.level[6][7] = 1;
   f.fire(); f.impact();
   assert.equal(f.enemy.x, 5);
-  // Blocked on the first step, so the leading edge starts point-blank: 20.
-  assert.equal(f.enemy.healthPoints, 80);
+  // Blocked on the first step: leading edge starts next to the wall, so a third (7).
+  assert.equal(f.enemy.healthPoints, 93);
 }
 
 // Lethal impacts use normal death hooks once, including loot/XP and hero death.
 for (const player of [false, true]) {
   const f = fixture(4);
   const actor = player ? f.hero : f.enemy;
-  actor.healthPoints = 20; // Exactly the point-blank (gap 1) slam damage.
+  actor.healthPoints = 7; // Exactly the starting-next-to-wall (gap 1) slam damage.
   f.level[5][player ? 2 : 5] = 1;
   f.fire(); f.impact();
   assert.equal(actor.healthPoints, 0);
@@ -410,9 +411,9 @@ for (const player of [false, true]) {
 
   floatingTexts.length = 0;
   assert.equal(dungeon.knockback(f.context, f.enemy, 1, 0), false, 'knockback into the wall is blocked');
-  // One-tile knockback starts point-blank against the wall => 20 damage.
-  assert.equal(f.enemy.healthPoints, 66);
-  assert.deepEqual(floatingTexts, [{ entity: f.enemy, text: '-20' }],
+  // One-tile knockback victim starts next to the wall and never travels: a third (7).
+  assert.equal(f.enemy.healthPoints, 79);
+  assert.deepEqual(floatingTexts, [{ entity: f.enemy, text: '-7' }],
     'one-tile knockback slams (geyser/push glyphs) float damage too');
 
   const hidden = fixture();
@@ -420,28 +421,29 @@ for (const player of [false, true]) {
   floatingTexts.length = 0;
   hidden.context.visibleTiles = new Set();
   dungeon.wallImpact(hidden.context, hidden.enemy);
-  assert.equal(hidden.enemy.healthPoints, 80, 'hidden slam still deals its (point-blank) damage');
+  assert.equal(hidden.enemy.healthPoints, 93, 'hidden slam still deals its (starting-next-to-wall) damage');
   assert.deepEqual(floatingTexts, [], 'no damage number over a monster the hero cannot see');
   assert.doesNotMatch(hidden.context.messages.join('\n'), /slams into a wall/);
 
   const lethal = fixture();
-  lethal.enemy.healthPoints = 20;
+  lethal.enemy.healthPoints = 7;
   lethal.level[5][6] = 1;
   floatingTexts.length = 0;
   lethal.fire(); lethal.impact();
   assert.equal(lethal.enemy.healthPoints, 0);
   assert.equal(lethal.context.entities.includes(lethal.enemy), false);
-  assert.deepEqual(floatingTexts, [{ entity: lethal.enemy, text: '-20' }],
+  assert.deepEqual(floatingTexts, [{ entity: lethal.enemy, text: '-7' }],
     'a fatal slam still floats its damage before removal');
 }
 
-// Slam damage is 20 point-blank, 3 less per extra tile of starting gap,
-// floored at 5; skeletons take double the scaled amount.
+// Slam damage is a third (7) when starting on the tile next to the wall,
+// otherwise 20 at gap 2, 3 less per extra tile of gap, floored at 5;
+// skeletons take double the scaled amount.
 {
   const Skeleton = load('monsters/skelaton', { Monster, BerserkPotion: class {},
     playSkeletonDeath: () => false }).default;
   // [wallX (enemy starts at x=5), expected damage] — gap = wallX - 5.
-  const cases = [[6, 20], [7, 17], [8, 14], [9, 11], [10, 8], [11, 5], [13, 5]];
+  const cases = [[6, 7], [7, 17], [8, 14], [9, 11], [10, 8], [11, 5], [13, 5]];
   for (const [wallX, damage] of cases) {
     const f = fixture(5, 5, 30);
     f.enemy.healthPoints = 100;
@@ -453,7 +455,7 @@ for (const player of [false, true]) {
     assert.deepEqual(floatingTexts, [{ entity: f.enemy, text: `-${damage}` }]);
     assert.match(f.context.messages[0] ?? '', new RegExp(`slams into a wall for ${damage} damage`));
   }
-  for (const [wallX, damage] of [[6, 40], [8, 28], [11, 10]]) {
+  for (const [wallX, damage] of [[6, 14], [8, 28], [11, 10]]) {
     const f = fixture(5, 5, 30);
     const skeleton = new Skeleton(f.context);
     Object.assign(skeleton, { x: 5, y: 5, healthPoints: 200 });
@@ -466,14 +468,14 @@ for (const player of [false, true]) {
       `skeleton takes double at gap ${wallX - 5} (${damage})`);
     assert.deepEqual(floatingTexts, [{ entity: skeleton, text: `-${damage}` }]);
   }
-  // A point-blank knockback slam doubles for a skeleton too.
+  // A starting-next-to-the-wall knockback slam is a third, doubled for a skeleton.
   const f = fixture(5, 5, 30);
   const skeleton = new Skeleton(f.context);
   Object.assign(skeleton, { x: 5, y: 5, healthPoints: 200 });
   f.context.entities = [f.hero, skeleton];
   f.level[5][6] = 1;
   assert.equal(dungeon.knockback(f.context, skeleton, 1, 0), false);
-  assert.equal(skeleton.healthPoints, 160, 'skeleton knockback slam: 2 x 20');
+  assert.equal(skeleton.healthPoints, 186, 'skeleton knockback slam: 2 x 7');
 }
 
 // Invalid/empty shots retain existing targeting and charge rules.

@@ -599,13 +599,15 @@ const dungeon = {
 
   // Environmental impact damage bypasses attack rolls/armor and uses normal
   // death handling, so wall kills award loot/XP and hero deaths end the run.
-  // Damage scales with how close the victim started to the wall: 20 damage
-  // point-blank (gap of 1 tile), 3 less per extra tile of gap, floored at 5.
-  // Brittle creatures (skeletons) take their multiplier on top of that range.
-  // `gapTiles` defaults to point-blank for direct/one-tile knockback slams.
+  // Damage scales with how close the victim started to the wall: 3 less per
+  // extra tile of gap from the 20 maximum, floored at 5. A victim already on
+  // the tile next to the wall (gap of 1) is blocked on the first step and
+  // never travels into the slam, so it takes a third (7) instead.
+  // Brittle creatures (skeletons) take their multiplier on top of that.
+  // `gapTiles` defaults to 1 for direct/one-tile knockback slams.
   wallImpact: function (context: GameContext, target: Entity, gapTiles = 1): void {
     const gap = Number.isFinite(gapTiles) ? Math.max(1, Math.floor(gapTiles)) : 1;
-    const baseDamage = Math.min(20, Math.max(5, 20 - 3 * (gap - 1)));
+    const baseDamage = gap === 1 ? Math.round(20 / 3) : Math.min(20, Math.max(5, 20 - 3 * (gap - 1)));
     const damage = baseDamage * (target.wallSlamDamageMultiplier ?? 1);
     target.hearNoise(target.x!, target.y!);
     target.takeDamage(damage);
