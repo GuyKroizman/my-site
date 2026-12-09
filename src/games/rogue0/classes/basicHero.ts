@@ -866,17 +866,20 @@ export default class BasicHero extends Entity implements HeroControlHost {
   private resolveThrowLanding(item: Entity, tx: number, ty: number): void {
     const context = this.context;
     const potion = item.consumable && (item.textureKey?.startsWith('potion-') || /potion/i.test(item.name));
-    // Objects open ordinary doors and stop there, before glyph-stone magic.
-    if (!potion && terrainFor(context).getDoorState?.(tx, ty) === 'closed' && dungeon.openDoor(tx, ty)) {
-      dungeon.log(context, `${item.displayName} knocks the door open.`);
-      this.placeItemOnGround(item, tx, ty, true);
+    // Stones such as Blink resolve themselves at the destination and never
+    // rest on the floor. Their landing magic runs first, even on a closed
+    // door: the stone lands on the door tile, so Blink carries the hero
+    // there (opening it) instead of merely knocking it open. A hook that
+    // declines (a Stone of Swap miss) falls through to the door handling.
+    if (item.onThrownLand?.(tx, ty)) {
+      removeEntity(context, item);
       dungeon.triggerArrowTrap(context, tx, ty);
       return;
     }
-    // Stones such as Blink resolve themselves at the destination and never
-    // rest on the floor.
-    if (item.onThrownLand?.(tx, ty)) {
-      removeEntity(context, item);
+    // Objects open ordinary doors and stop there.
+    if (!potion && terrainFor(context).getDoorState?.(tx, ty) === 'closed' && dungeon.openDoor(tx, ty)) {
+      dungeon.log(context, `${item.displayName} knocks the door open.`);
+      this.placeItemOnGround(item, tx, ty, true);
       dungeon.triggerArrowTrap(context, tx, ty);
       return;
     }

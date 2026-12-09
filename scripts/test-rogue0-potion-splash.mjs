@@ -114,6 +114,44 @@ const potion = (name, texture = 'potion-3') => ({
   assert.equal(context.terrain.getDoorState(6, 5), 'closed', 'the stub door state is unchanged');
 }
 
+// Landing magic resolves at a closed door before the generic door knock:
+// a Stone of Blink hook that accepts the landing is consumed there and the
+// hero (moved by the hook) ends up on the doorway tile, instead of the stone
+// merely knocking the door open and resting in the doorway.
+{
+  logs.length = 0; traps.length = 0; removed.length = 0;
+  dungeon.opened = [];
+  const { context, hero } = setup({ withDoor: true });
+  let landed;
+  const blinkStone = { type: 'item', name: 'Stone of Blink', displayName: 'Stone of Blink',
+    consumable: true, textureKey: 'glyph-stone-blink', count: 1,
+    onThrownLand(tx, ty) { landed = [tx, ty]; hero.x = tx; hero.y = ty; return true; } };
+  context.entities.push(blinkStone);
+  hero.resolveThrowLanding(blinkStone, 6, 5);
+  assert.deepEqual(landed, [6, 5], 'the landing hook runs at a closed door');
+  assert.deepEqual(dungeon.opened, [], 'the generic door knock does not pre-empt the hook');
+  assert.deepEqual([hero.x, hero.y], [6, 5], 'the hook carried the hero to the door tile');
+  assert.equal(blinkStone.x, undefined, 'the accepted stone is consumed, not left in the doorway');
+  assert.deepEqual(removed, [blinkStone]);
+  assert.deepEqual(traps, [[6, 5]]);
+}
+
+// A landing hook that declines (a Stone of Swap miss) still falls back to
+// the generic behaviour at a closed door: knock it open and rest there.
+{
+  logs.length = 0; traps.length = 0; removed.length = 0;
+  dungeon.opened = [];
+  const { context, hero } = setup({ withDoor: true });
+  const swapStone = { type: 'item', name: 'Stone of Swap', displayName: 'Stone of Swap',
+    consumable: true, textureKey: 'glyph-stone-swap', count: 1,
+    onThrownLand() { return false; } };
+  context.entities.push(swapStone);
+  hero.resolveThrowLanding(swapStone, 6, 5);
+  assert.deepEqual(dungeon.opened, [[6, 5]], 'a declined hook still knocks the door open');
+  assert.equal(swapStone.x, 6, 'the declined stone rests in the opened doorway');
+  assert.deepEqual(removed, []);
+}
+
 // A Liquid Flame flask burns every creature in its 4x4 splash, not only the
 // monster it hit, and scorches the grass inside the area.
 {

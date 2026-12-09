@@ -32,6 +32,11 @@ const dungeon = {
     this.logs.push(message);
     context.messages.unshift(message);
   },
+  openDoor(x, y) {
+    if (terrain.getDoorState(x, y) !== 'closed') return false;
+    terrain.setDoorState(x, y, 'open');
+    return true;
+  },
 };
 
 const GlyphStone = load('src/games/rogue0/items/glyphStone.ts', { Entity }).default;
@@ -311,6 +316,53 @@ function blinkScene() {
   const before = [player.x, player.y];
   assert.equal(stone.onThrownLand(2, 1), true);
   assert.deepEqual([player.x, player.y], before);
+  assert.match(dungeon.logs.at(-1), /stopped by Goblin/);
+}
+
+{
+  // A thrown stone lands on a closed door (see projectileLandingTile), so
+  // Blink carries the hero onto that doorway tile; arriving opens the door.
+  const { ctx, player } = blinkScene();
+  terrain.setFeature(4, 1, 'door', { door: 'closed' });
+  assert.equal(canBlinkTo(ctx, player, 4, 1), true,
+    'a closed door tile is a blink destination, like the tile the stone lands on');
+  const stone = new StoneOfBlink(ctx, 1, 1);
+  ctx.entities.push(stone);
+  assert.equal(stone.onThrownLand(4, 1), true);
+  assert.deepEqual([player.x, player.y], [4, 1],
+    'the hero is carried to the door tile the stone was thrown at');
+  assert.equal(terrain.getDoorState(4, 1), 'open',
+    'the hero arrives in an open doorway, not inside a closed door');
+  assert.match(dungeon.logs.at(-1), /carries you/);
+}
+
+{
+  // An open door is already a plain walkable landing tile.
+  const { ctx, player } = blinkScene();
+  terrain.setFeature(4, 1, 'door', { door: 'open' });
+  const stone = new StoneOfBlink(ctx, 1, 1);
+  ctx.entities.push(stone);
+  assert.equal(stone.onThrownLand(4, 1), true);
+  assert.deepEqual([player.x, player.y], [4, 1]);
+  assert.equal(terrain.getDoorState(4, 1), 'open');
+}
+
+{
+  // An actor standing in a closed doorway still blocks the landing tile:
+  // the hero goes to the last clear tile before it and the door stays shut.
+  const { ctx, player } = blinkScene();
+  terrain.setFeature(4, 1, 'door', { door: 'closed' });
+  const enemy = Object.assign(new Entity(), {
+    type: 'enemy', name: 'Goblin', x: 4, y: 1, healthPoints: 5,
+  });
+  const stone = new StoneOfBlink(ctx, 1, 1);
+  ctx.entities.push(enemy, stone);
+  assert.equal(canBlinkTo(ctx, player, 4, 1), false,
+    'an occupied doorway is not a blink destination');
+  assert.equal(stone.onThrownLand(4, 1), true);
+  assert.deepEqual([player.x, player.y], [3, 1]);
+  assert.equal(terrain.getDoorState(4, 1), 'closed',
+    'stopping short of the doorway does not open it');
   assert.match(dungeon.logs.at(-1), /stopped by Goblin/);
 }
 

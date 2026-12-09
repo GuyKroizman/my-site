@@ -71,7 +71,9 @@ export default class StoneOfBlink extends GlyphStone {
 }
 
 // Blink obeys the same destination rules as any thrown object: the landing
-// tile must be in bounds, walkable floor and free of living actors.
+// tile must be in bounds, walkable floor and free of living actors. A closed
+// door is the one blocking feature that counts, because a thrown stone lands
+// on the door tile itself; arriving there opens the door (see movePlayer).
 export function canBlinkTo(
   context: GameContext,
   player: Entity,
@@ -82,7 +84,8 @@ export function canBlinkTo(
   if (!level?.length) return false;
   if (tx < 0 || ty < 0 || ty >= level.length || tx >= level[0].length) return false;
   if (level[ty][tx] !== 0) return false;
-  if (terrainFor(context).isBlocking(tx, ty)) return false;
+  const terrain = terrainFor(context);
+  if (terrain.isBlocking(tx, ty) && terrain.getDoorState(tx, ty) !== 'closed') return false;
   return !occupiedByActor(context, player, tx, ty);
 }
 
@@ -118,6 +121,11 @@ function movePlayer(
   x: number,
   y: number
 ): void {
+  // Arriving on a closed door opens it, so the hero stands in the doorway
+  // rather than inside a shut door.
+  if (terrainFor(context).getDoorState(x, y) === 'closed') {
+    dungeon.openDoor?.(x, y);
+  }
   player.x = x;
   player.y = y;
   if (context.player === player) {
