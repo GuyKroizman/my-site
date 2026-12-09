@@ -6,6 +6,7 @@ import { clearFloorSprite, clearItemUI } from '../src/games/rogue0/itemPresentat
 import { createShopState, sellableItems, purchaseFailure, buyShopItem, sellShopItem } from '../src/games/rogue0/store/shopModel.ts';
 import { planShopStock } from '../src/games/rogue0/store/shopStock.ts';
 import { encodeGraph, decodeGraph } from '../src/games/rogue0/saveCodec.ts';
+import { sellPrice } from '../src/games/rogue0/store/shopPricing.ts';
 
 let constructions = 0;
 class Item {
@@ -109,16 +110,18 @@ const frozen = owner => JSON.stringify([owner.healthPoints, owner.hunger, owner.
 }
 
 // Sell partial/whole stacks without revealing identity or detaching remaining quickslots.
+// This item's curse is known via a scan (but it stays unidentified), so the
+// half-price curse quote applies without leaking anything new.
 {
   const owner = new Owner();
-  const item = new Item({ count: 3, cursed: true, context: owner.context });
+  const item = new Item({ count: 3, cursed: true, curseScanned: true, context: owner.context });
   owner.addItem(item); owner.quickslots = [item, undefined, item];
   let cleared = 0;
   item.UISprite = { destroy() { cleared++; } };
   const before = frozen(owner), gold = owner.gold;
   assert.deepEqual(sellableItems(owner), [item]);
   const sold = sellShopItem(owner, item);
-  assert.equal(sold.gold, 3); // normal healing quote 7g, cursed half rounded down
+  assert.equal(sold.gold, 3); // normal healing quote 7g, known cursed half rounded down
   assert.ok(!sold.message.includes('Healing'));
   assert.equal(item.count, 2);
   assert.equal(owner.quickslots[0], item);
@@ -130,10 +133,28 @@ const frozen = owner => JSON.stringify([owner.healthPoints, owner.hunger, owner.
   assert.deepEqual(owner.quickslots, [undefined, undefined, undefined]);
   assert.equal(cleared, 1);
   assert.equal(item.identified, false);
-  assert.equal(item.curseScanned, false);
+  assert.equal(item.curseScanned, true); // selling does not clear scan knowledge
   assert.equal(item.cursed, true);
   assert.equal(frozen(owner), before);
   assert.equal(sellShopItem(owner, item).reason, 'not-carried');
+}
+
+// An unidentified, unscanned cursed armor sells for the full blind quote:
+// tier-only pricing, so the price reveals neither the hidden curse nor the
+// hidden upgrade level.
+{
+  const owner = new Owner();
+  const armor = new Item({ name: 'Leather Armor', equipSlot: 'armor', tier: 2, level: 2, cursed: true, context: owner.context });
+  const cleanTwin = new Item({ name: 'Leather Armor', equipSlot: 'armor', tier: 2, level: 2, cursed: false, context: owner.context });
+  owner.addItem(armor);
+  const sold = sellShopItem(owner, armor);
+  assert.equal(sold.gold, 20); // blind tier-2 armor quote (26*2 base), no curse/level leak
+  assert.equal(sold.gold, sellPrice(cleanTwin));
+  assert.equal(sellPrice({ ...cleanTwin, identified: true }), 27); // identified twin keeps its +2 level bonus
+  assert.ok(!sold.message.includes('Leather'));
+  assert.equal(armor.identified, false);
+  assert.equal(armor.curseScanned, false);
+  assert.equal(armor.cursed, true);
 }
 
 // Equipped items, invalid amounts, containers and gold cannot be sold.

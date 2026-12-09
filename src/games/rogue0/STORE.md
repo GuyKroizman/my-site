@@ -491,11 +491,19 @@ sellPrice(item) = max(1, floor(baseValue(item) * 0.4))
 - Equipment base: `categoryBase * tier + 8 * level`.
 - Wands base: `34 * tier + 3 * charges`.
 - Stacks are priced per unit.
-- Cursed items sell for 50 % (the shopkeeper takes the risk).
-- Unidentified items can be sold at the normal formula price, but **selling
-  never identifies them** and never touches the knowledge log. The shopkeeper
-  knows what the item is; the player does not get a free identification. There
-  is deliberately no blind-price table and no reveal message.
+- A *known* curse sells for 50 % (the shopkeeper takes the risk): known means
+  identified or curse-scanned — the same knowledge the UI shows. An unknown
+  curse never changes buy or sell price, so a quote cannot reveal that
+  unidentified armor (or other gear) is cursed.
+- Unidentified *gear* (weapon/armor/ring/artifact/wand) is priced **blind**:
+  base value from tier alone, ignoring upgrade level and wand charges, so the
+  quote cannot reveal hidden upgrades. Identified gear uses the full formula
+  above. Artifacts have no tier scaling, so blind artifacts quote the flat 80.
+- Other unidentified items can be sold at the normal formula price, but
+  **selling never identifies them** and never touches the knowledge log. The
+  shopkeeper knows what the item is; the player does not get a free
+  identification. There is no blind-price table for non-gear and no reveal
+  message.
 - Buy price is always strictly greater than sell price, so buy-back loops
   cannot generate gold.
 
@@ -508,14 +516,16 @@ Starter table (tuned low; the economy is deliberately tight):
 | common scroll | 18 | Identify 20, Remove Curse 26, Upgrade 38 |
 | glyph stone | 18 | Blink, Detect Curse |
 | Stone of Infusion | 60 | rare charm; buy 90 / sell 24 |
-| wand | 34 × tier | +3 per charge |
-| weapon / armor | 26 × tier | +8 per upgrade |
-| ring | 30 × tier | +8 per upgrade |
+| wand | 34 × tier | +3 per charge (identified only; unidentified wands are tier-only) |
+| weapon / armor | 26 × tier | +8 per upgrade (identified only; blind tier-only while unidentified) |
+| ring | 30 × tier | +8 per upgrade (identified only; blind tier-only while unidentified) |
 | artifact | 80 | keep rare; 10 % roll on slot 14 |
 
 Examples (tier 2): Shortsword = 52 → buy 80 / sell 20; Leather Armor = 52 →
-80 / 20; Ring = 60 → buy 90 / sell 24; Wand of Frost (3 charges) = 77 → buy
-115 / sell 30; Scroll of Upgrade = 38 → buy 55 / sell 15.
+80 / 20; Ring = 60 → buy 90 / sell 24; Wand of Frost (3 charges, identified) =
+77 → buy 115 / sell 30 (unidentified it quotes blind: 68 → 100 / 27); a +2
+Leather Armor is 68 → 100 / 27 identified, but blind 52 → 80 / 20 until
+identified. Scroll of Upgrade = 38 → buy 55 / sell 15.
 
 The Stone of Infusion is stocked in row 2 at one third the weight of each
 ordinary glyph stone. It is a normal consumable: buying it spends gold and
@@ -587,8 +597,8 @@ drops or chest gold — do not make the shop cheaper by default.
 | Hero has 0 gold | Store opens; Buy buttons show “Need Ng” |
 | Backpack full | Buying a non-stackable item is blocked with the reason; selling still works |
 | Item is a stack | Buy one unit at a time; sell one or all |
-| Item is unidentified | Can be sold; it stays unidentified and the knowledge log is unchanged |
-| Item is cursed | Can be sold (only if not equipped); half price |
+| Item is unidentified | Can be sold; it stays unidentified and the knowledge log is unchanged; unidentified gear is priced blind by tier only |
+| Item is cursed | Can be sold (only if not equipped); half price when the curse is known (identified/scanned), full price while unknown |
 | Item is equipped | Not listed for sale |
 | Leave and re-enter | Same stock, sold slots stay sold; the door stays open |
 | Reload while in store | Run restores in front of the portal; store is closed; door state and stock are intact |
@@ -669,7 +679,7 @@ type GameContext = {
 | File | Purpose |
 |---|---|
 | `store/storeLayout.ts` | art constants, 15 slot rects, responsive layout, inverse hit-test, 5 × 3 navigation (pure) |
-| `store/shopPricing.ts` | category/override table, buy/sell formulas, stack/cursed modifiers (pure) |
+| `store/shopPricing.ts` | category/override table, buy/sell formulas, blind tier-only gear pricing, stack/known-curse modifiers (pure) |
 | `store/shopStock.ts` | `planShopStock` (pure descriptors), row pools, `SHOP_FLOOR` |
 | `store/shopItems.ts` | `ensureShopState`: constructs/fills the persisted stock from the registry (browser-only) |
 | `store/portal.ts` | random free-standing room-door placement, existing-portal lookup and old wall-door migration (pure) |
@@ -718,7 +728,8 @@ All suites start with `recordTestRun('<name>')` and are added to
      tiered gear, rations, stones, gems;
    - tier/level/charge scaling; stack per-unit price;
    - buy = rounded 1.5×, sell = 0.4×, sell < buy for every case;
-   - cursed ×0.5; min sell 1; no NaN for unknown junk.
+   - known cursed ×0.5, unknown cursed unchanged; blind tier-only pricing for
+     unidentified gear (level/wand charges ignored); min sell 1; no NaN for unknown junk.
 3. **`test-rogue0-shop-stock.mjs`**
    - plan is exactly 15 slots, row-major;
    - every slot comes from its row's legal pool; no guarantees are assumed;
@@ -731,7 +742,8 @@ All suites start with `recordTestRun('<name>')` and are added to
    - sell lists only non-equipped, pays per unit, removes one/all, clears
      quickslot references, refuses equipped/container/gold;
    - selling an unidentified item leaves `identified` false and the knowledge
-     log untouched; cursed items pay half;
+     log untouched; known cursed items pay half, unknown cursed items pay full;
+     unidentified gear pays the blind tier-only quote;
    - no buy/sell path changes HP, hunger, effects, `spendTurn` or
      `simulationTime`;
    - shop state round-trips through `encodeGraph`/`decodeGraph` with item
@@ -776,8 +788,10 @@ disabled states, reload while shopping, buy→sell gold math.
       item modal with image, description, price and Buy.
 - [ ] Buy updates gold, backpack and stock; sold slots persist.
 - [ ] Sell opens a modal listing only non-equipped backpack items and can sell
-      one or a whole stack. Selling never identifies the item; cursed items
-      pay half.
+      one or a whole stack. Selling never identifies the item; known cursed
+      items pay half and unknown cursed items pay full, so the price never
+      reveals a curse. Unidentified gear pays the blind tier-only quote, so
+      the price never reveals its upgrade level or wand charges either.
 - [ ] HP, hunger, status effects and simulation time do not change in the
       store; leaving resumes the exact frozen state.
 - [ ] Reload while in the store restores floor 6 in front of the portal with
@@ -794,7 +808,7 @@ Decided in this design review (no longer open):
 - The portal is a free-standing room door; the hero never occupies its tile
   and can walk behind it.
 - Selling never identifies an item.
-- Cursed items sell at half price.
+- Known cursed items sell at half price; an unknown curse does not change the quote.
 - The store has its own UI; the level HUD (sleep/inspect/hero modal/etc.) is
   unavailable, and there is no use/equip inside.
 - Stock is for the run's lifetime; sold slots stay sold and never restock.
