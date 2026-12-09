@@ -35,13 +35,15 @@ Only these monsters have motifs. Other monsters do not change the music.
 
 - Sound travels **8 tiles**, through walls and closed doors. Distance sets the
   cue's level; a visible cue is louder.
-- Sleeping monsters are audible at 25% level. A dormant Mimic contributes
-  nothing, so its disguise is not spoiled by its own motif.
+- Sleeping monsters contribute nothing until they wake. A dormant (passive,
+  unprovoked) Mimic likewise contributes nothing, so its disguise is not
+  spoiled by its own motif.
 - An awake, cued monster within 3 tiles (or already aware of the player) makes
   the music **combat** intensity. Nearby cues with no threat make it **uneasy**;
   no cues means **calm**.
 - A living Writhing Maw forces **boss** intensity anywhere on the floor and
-  suppresses every other layer.
+  suppresses every other layer. This floor-wide override applies even while
+  it is asleep; it is not a proximity cue.
 
 Only cued monsters affect tension; uncued monsters are deliberately musically
 invisible.

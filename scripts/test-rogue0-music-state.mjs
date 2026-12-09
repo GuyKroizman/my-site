@@ -12,6 +12,7 @@ function enemy(overrides = {}) {
     y: 10,
     awareOfPlayer: false,
     sleeping: false,
+    isDormantMimic: false,
     ...overrides,
   };
 }
@@ -47,20 +48,34 @@ assert.equal(seen.intensity, 'combat');
 assert.equal(seen.cues[0].visible, true);
 assert.ok(seen.cues[0].level > behindDoor.cues[0].level);
 
-// Sleeping monsters are audible but faint.
-const sleeper = selectMusicState(context([enemy({ x: 14, y: 10, sleeping: true })]));
+// Sleeping monsters never trigger music, however close or visible they are;
+// the same monster awake does.
+const sleeper = selectMusicState(context([enemy({ x: 11, y: 10, sleeping: true })], [[11, 10]]));
+assert.deepEqual(sleeper, { intensity: 'calm', cues: [] });
 const awake = selectMusicState(context([enemy({ x: 14, y: 10, sleeping: false })]));
-assert.ok(sleeper.cues[0].level < awake.cues[0].level);
-assert.equal(sleeper.intensity, 'uneasy');
+assert.equal(awake.intensity, 'uneasy');
+assert.ok(awake.cues[0].level > 0);
 
-// A dormant mimic stays silent even if it has a cue; once triggered it plays.
-// (The vertical slice gives no motif to mimics, so use an explicit test cue.)
-const dormantMimic = enemy({ name: 'Mimic', musicCue: 'goblin', x: 12, y: 10, sleeping: true });
-assert.equal(selectMusicState(context([dormantMimic])).intensity, 'calm');
+// A sleeper does not suppress an awake monster's cue.
+const mixedSleeper = selectMusicState(context([
+  enemy({ x: 11, y: 10, sleeping: true }),
+  enemy({ name: 'Skeleton', musicCue: 'skeleton', x: 14, y: 10 }),
+]));
+assert.deepEqual(mixedSleeper.cues.map((cue) => cue.cue), ['skeleton']);
+
+// A dormant (passive, unprovoked) mimic stays silent even though it is not
+// sleeping: real mimics spawn initially awake but disguised as a chest.
+// Once provoked, its proximity cue plays again.
+const dormantMimic = enemy({ name: 'Mimic', x: 11, y: 10, isDormantMimic: true });
+assert.deepEqual(
+  selectMusicState(context([dormantMimic], [[11, 10]])),
+  { intensity: 'calm', cues: [] },
+);
 const wokenMimic = selectMusicState(context([enemy({
-  name: 'Mimic', musicCue: 'goblin', x: 12, y: 10,
+  name: 'Mimic', x: 12, y: 10, isDormantMimic: false,
 })], [[12, 10]]));
 assert.equal(wokenMimic.intensity, 'combat');
+assert.equal(wokenMimic.cues[0].cue, 'mimic');
 
 // A skeleton has its own motif and behaves like any other cued monster.
 const skeleton = selectMusicState(context([enemy({
@@ -88,7 +103,8 @@ assert.equal(selectMusicState(context([
   enemy({ name: 'Wraith', x: 12, y: 10, isDecoy: true }),
 ])).intensity, 'calm');
 
-// The boss overrides everything, even from across the floor and asleep.
+// The boss overrides everything, even from across the floor and asleep:
+// its cue is a floor-wide override, not a proximity trigger.
 const boss = selectMusicState(context([
   enemy({ name: 'The Writhing Maw', x: 24, y: 24, sleeping: true }),
   enemy({ x: 11, y: 10 }),

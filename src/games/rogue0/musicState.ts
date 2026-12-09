@@ -85,7 +85,8 @@ export function selectMusicState(context: GameContext): MusicState {
     const cue = cueFor(entity);
     if (!cue) continue;
 
-    // The Writhing Maw owns the soundtrack on its floor, at any distance.
+    // The Writhing Maw owns the soundtrack on its floor, at any distance,
+    // even while asleep: this is a floor-wide override, not a proximity cue.
     if (cue === 'boss') {
       return {
         intensity: 'boss',
@@ -93,20 +94,24 @@ export function selectMusicState(context: GameContext): MusicState {
       };
     }
 
+    // Sleeping monsters make no music at all until they wake: they are not
+    // a threat yet, and a faint cue would only reveal them through walls.
+    if ((entity as MusicEntity).sleeping === true) continue;
+
+    // A dormant mimic is passive: disguised as a chest until provoked, it
+    // is not sleeping (mimics spawn awake but unprovoked), so key off
+    // `isDormantMimic`, not `sleeping`. Its motif would spoil the surprise.
+    if (entity.isDormantMimic) continue;
+
     const dist = distance(player, entity);
     if (dist > HEARING_RADIUS) continue;
-    const sleeping = (entity as MusicEntity).sleeping === true;
-
-    // A dormant mimic looks like a chest; its motif would spoil the surprise.
-    if (sleeping && entity.name === 'Mimic') continue;
 
     let level = (HEARING_RADIUS - dist) / HEARING_RADIUS;
-    if (sleeping) level *= 0.25;
     const isVisible = visible(context, entity);
     if (isVisible) level = Math.min(1, level + 0.25);
     cues.push({ cue, level: Math.max(0, Math.min(1, level)), visible: isVisible });
 
-    if (!sleeping && (dist <= COMBAT_RADIUS || entity.awareOfPlayer)) combat = true;
+    if (dist <= COMBAT_RADIUS || entity.awareOfPlayer) combat = true;
   }
 
   cues.sort((a, b) => b.level - a.level);
