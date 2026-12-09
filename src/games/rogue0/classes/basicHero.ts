@@ -303,7 +303,6 @@ export default class BasicHero extends Entity implements HeroControlHost {
     if (!this.canAct()) return false;
     if (item instanceof Wand) {
       if (item.charges <= 0) {
-        dungeon.log(this.context, "The wand is spent.");
         return false;
       }
       this.beginThrow(item, true);

@@ -163,15 +163,11 @@ export default abstract class Wand extends Entity {
     }
 
     if (this.charges <= 0) {
-      dungeon.log(this.context, "The wand is spent.");
       return 0;
     }
 
     if (this.charges >= this.maxCharges) this.rechargeProgress = 0;
     this.charges -= 1;
-    if (this.charges === 0) {
-      dungeon.log(this.context, "The wand is spent.");
-    }
 
     return this.wandDamage() + this.level * this.fusionPower;
   }
