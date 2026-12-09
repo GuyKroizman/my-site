@@ -77,6 +77,31 @@ export function allItems(owner: InventoryOwner): Entity[] {
   return [...equippedItems(owner), ...owner.backpack];
 }
 
+// Backpack-only ordering for the Sort button: by item type, then by the name
+// the player actually sees. Sorting must never leak hidden state, so the
+// secondary key is displayName (an unidentified potion sorts by its alias,
+// e.g. Potion “Bakor”, beside its identical copies) — never the item's true
+// name, upgrade level or curse, none of which the player may know yet. Ties
+// keep pickup order (Array.sort is stable).
+export function backpackSortCategory(item: Entity): number {
+  // Wands are backpack tools with the default junk slot; their wand artwork
+  // is visible before identification, so it is safe to group them.
+  if (item.textureKey?.startsWith('wand-')) return 4;
+  switch (item.equipSlot) {
+    case 'weapon': return 0;
+    case 'armor': return 1;
+    case 'ring': return 2;
+    case 'artifact': return 3;
+    case 'consumable': return 5;
+    default: return 6;
+  }
+}
+
+export function compareBackpackItems(first: Entity, second: Entity): number {
+  return backpackSortCategory(first) - backpackSortCategory(second) ||
+    first.displayName.localeCompare(second.displayName);
+}
+
 export function canStackItems(existing: Entity, item: Entity): boolean {
   return existing.equipSlot === 'consumable' && item.equipSlot === 'consumable' &&
     existing.name === item.name && existing.constructor === item.constructor &&
@@ -157,6 +182,13 @@ export function createInventoryActions(services: InventoryServices) {
   return {
     slotFor, slotOf, equippedItems, allItems,
     addItem,
+
+    // Rearranging the backpack is free organisation, like opening it: it
+    // spends no turn, runs no equip/unequip hooks and leaves equipped items
+    // and quickslot references (object identities) untouched.
+    sortBackpack(owner: InventoryOwner): void {
+      owner.backpack.sort(compareBackpackItems);
+    },
 
     // Recovering a dropped backpack stows everything that was carried back into
     // the inventory using the same stacking/capacity rules as a normal pickup.

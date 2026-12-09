@@ -14,9 +14,11 @@ Deployed [here](https://hidden-smoke-7075.fly.dev/games/rogue0/rogue0)
   this extraction does not change which attack kinds trigger weapon curses or
   physical-hit reactions. Damage overrides and bonus damage are parameters,
   not temporary replacements of hero methods/stats.
-- `inventory.ts` owns pickup/stacking, equipment, dropping, removal and curse
-  cleansing. It imports only types; `heroInventory.ts` supplies runtime effects,
-  logging and presentation. `BasicHero` delegates through its existing methods,
+- `inventory.ts` owns pickup/stacking, equipment, dropping, removal, curse
+  cleansing and backpack sorting (by type, then by player-visible name, so it
+  cannot leak an unidentified item's true name, level or curse). It imports
+  only types; `heroInventory.ts` supplies runtime effects, logging and
+  presentation. `BasicHero` delegates through its existing methods,
   while equipment/backpack/quickslot fields stay on the hero so v1 save layout
   and reference identity are unchanged. No controller is stored in saves.
 - `itemPresentation.ts` handles shared dropped/thrown-item sprites and cleanup.

@@ -3,6 +3,7 @@ recordTestRun('inventory-colors');
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
+import { createInventoryActions } from '../src/games/rogue0/inventory.ts';
 const { InventoryWindow } = loadLogic('src/games/rogue0/inventoryWindow.ts', { attachTooltip() {} });
 function render(item, equipped = false, selected = false) {
   const children = [], tweens = [], icons = [];
@@ -143,4 +144,104 @@ for (const glyph of ['', 'frost']) {
   assert.deepEqual(axeFlames[0].position, [19, 35], 'axe flames rise from the icon foot');
   assert.equal(axe.tweens[0].scaleY, 1.14);
 }
-console.log('Rogue0 inventory curse colors, hidden status, selection, pulse cleanup, fire glyph flames and item artwork passed');
+// The header Sort button sorts the backpack in place and re-renders, without
+// closing the window; it is inert with fewer than two items and absent while
+// picking a quickslot or item target.
+{
+  const sortActions = createInventoryActions({
+    log() {}, equipSound() {}, removeEntity() {}, removeEffect() {},
+    clearFloorSprite() {}, clearItemUI() {}, placeFloorItem() {},
+  });
+  const fakeItem = (key, displayName, equipSlot) => ({
+    identified: true, cursed: false, curseScanned: false, glyph: '', count: 1,
+    spriteTextureKey: key, spriteFrame: 0, displayName, equipSlot, textureKey: key,
+  });
+  function windowScene() {
+    const texts = [], rectangles = [], icons = [];
+    const make = () => Object.assign(new EventEmitter(), {
+      setOrigin() { return this; }, setStrokeStyle() { return this; },
+      setFillStyle() { return this; }, setScale() { return this; },
+      setPosition() { return this; }, setDepth() { return this; },
+      setInteractive() { return this; }, setAlpha() { return this; },
+      setColor() { return this; }, destroy() {},
+    });
+    const scene = {
+      scale: { width: 800, height: 600 },
+      add: {
+        rectangle(x, y, w, h, color) {
+          const rect = Object.assign(make(), { x, y, w, h, color });
+          rectangles.push(rect);
+          return rect;
+        },
+        sprite(x, y, key, frame) {
+          const icon = Object.assign(make(), { x, y, key, frame });
+          icons.push(icon);
+          return icon;
+        },
+        text(x, y, content) {
+          const text = Object.assign(make(), { x, y, content });
+          texts.push(text);
+          return text;
+        },
+        container() {
+          return Object.assign(make(), { add() { return this; } });
+        },
+      },
+      tweens: { add() { return { remove() {} }; } },
+    };
+    return { scene, texts, rectangles, icons };
+  }
+  function windowPlayer(backpack) {
+    const player = {
+      gold: 0, capacity: 20, backpack,
+      slotOf: () => undefined, canQuickslot: () => true,
+      sortBackpack() { sortActions.sortBackpack(player); },
+    };
+    return player;
+  }
+  const headerButtons = rectangles => rectangles.filter(rect => rect.w === 62 && rect.h === 22);
+  const potion = fakeItem('potion-1', 'Potion of Healing', 'consumable');
+  const dagger = fakeItem('weapon-dagger', 'Dagger ? (Tier 1)', 'weapon');
+  {
+    const { scene, texts, rectangles, icons } = windowScene();
+    const player = windowPlayer([potion, dagger]);
+    const ui = new InventoryWindow(scene, { player });
+    ui.openWindow();
+    assert.ok(texts.some(text => text.content === 'Sort'), 'Sort button is drawn in the header');
+    const [closeBtn, sortBtn] = headerButtons(rectangles);
+    assert.ok(sortBtn && sortBtn.x < closeBtn.x, 'Sort sits left of Close');
+    assert.deepEqual(icons.map(icon => icon.key), ['potion-1', 'weapon-dagger']);
+    sortBtn.emit('pointerup');
+    assert.deepEqual(player.backpack, [dagger, potion], 'clicking Sort reorders the backpack');
+    assert.equal(ui.isOpen(), true, 'sorting does not close the inventory');
+    assert.deepEqual(icons.slice(-2).map(icon => icon.key), ['weapon-dagger', 'potion-1'],
+      'the grid re-renders in sorted order');
+  }
+  {
+    const { scene, rectangles } = windowScene();
+    const player = windowPlayer([potion]);
+    const ui = new InventoryWindow(scene, { player });
+    ui.openWindow();
+    const [, sortBtn] = headerButtons(rectangles);
+    assert.equal(sortBtn.listenerCount('pointerup'), 0,
+      'Sort takes no input with fewer than two backpack items');
+  }
+  {
+    const { scene, texts } = windowScene();
+    const player = windowPlayer([potion, dagger]);
+    const ui = new InventoryWindow(scene, { player });
+    ui.openWindow();
+    ui.quickslot = 0; // runtime field behind the TS-private modifier
+    texts.length = 0;
+    ui.render();
+    assert.ok(!texts.some(text => text.content === 'Sort'),
+      'no Sort button while choosing a quickslot');
+    ui.quickslot = undefined;
+    ui.targetedItem = { itemTargetTitle: 'CLEANSE: CHOOSE ITEM', canTargetItem: () => true };
+    texts.length = 0;
+    ui.render();
+    assert.ok(!texts.some(text => text.content === 'Sort'),
+      'no Sort button while choosing an item target');
+  }
+}
+console.log('Rogue0 inventory curse colors, hidden status, selection, pulse cleanup, fire glyph flames, item artwork and Sort button passed');

@@ -331,6 +331,60 @@ assert.equal(equipSoundKind(gear('weapon', { name: 'Greatsword' })), 'weapon',
   assert.equal(restored.backpack[0].count, 4);
 }
 
+// Sorting groups the backpack by type, then by displayed name. It spends no
+// turn, leaves equipped items and quickslot references alone, and never leaks
+// a hidden true name, level or curse: unidentified potions order by alias.
+{
+  const owner = new Owner(); owner.capacity = 20;
+  const dagger = new Item({ equipSlot: 'weapon', name: 'Dagger', displayName: 'Dagger ? (Tier 1)' });
+  const falchion = new Item({ equipSlot: 'weapon', name: 'Falchion', displayName: 'Falchion ? (Tier 3)' });
+  const mail = new Item({ equipSlot: 'armor', name: 'Mail Armor', displayName: 'Mail Armor ? (Tier 3)' });
+  const ring = new Item({ equipSlot: 'ring', name: 'Ring of Might', displayName: 'Ring of Might +2' });
+  const artifact = new Item({ equipSlot: 'artifact', name: 'Chalice of Blood', displayName: 'Chalice of Blood ?' });
+  // Wands carry the default junk slot; only their visible wand artwork groups them.
+  const wand = new Item({ equipSlot: 'junk', textureKey: 'wand-fire', name: 'Wand of Firebolt', displayName: 'Wand “Bakor” ?' });
+  const potionAliasB = new Item({ name: 'Potion of Healing', displayName: 'Potion “Bakor”', identified: false });
+  const potionAliasZ = new Item({ name: 'Potion of Frost', displayName: 'Potion “Zukir”', identified: false });
+  const potionKnown = new Item({ name: 'Potion of Healing', displayName: 'Potion of Healing' });
+  const scroll = new Item({ name: 'Scroll of Identify', displayName: 'Scroll of Identify' });
+  const junk = new Item({ equipSlot: 'junk', name: 'Shoe', displayName: 'Blessed Shoe' });
+  const equipped = new Item({ equipSlot: 'weapon', name: 'Greataxe', displayName: 'Greataxe ? (Tier 5)' });
+  owner.weapon = equipped;
+  owner.backpack = [junk, scroll, potionAliasZ, wand, potionKnown, artifact, ring, potionAliasB, mail, falchion, dagger];
+  owner.quickslots[0] = potionAliasZ;
+  inventory.sortBackpack(owner);
+  // Alias order (Bakor before Zukir) wins over true-name order (Frost before
+  // Healing): the second potion is really Healing but sorts under Bakor.
+  assert.deepEqual(owner.backpack,
+    [dagger, falchion, mail, ring, artifact, wand, potionAliasB, potionAliasZ, potionKnown, scroll, junk],
+    'weapons, armor, rings, artifacts, wands, consumables, junk; each A–Z by displayed name');
+  assert.equal(owner.weapon, equipped, 'equipped items are not part of backpack sorting');
+  assert.equal(owner.quickslots[0], potionAliasZ, 'quickslot references keep their identity');
+  assert.deepEqual(owner.actions, [], 'sorting spends no turn');
+  assert.equal(owner.nextActionTime, 0);
+  inventory.sortBackpack(owner);
+  assert.deepEqual(owner.backpack,
+    [dagger, falchion, mail, ring, artifact, wand, potionAliasB, potionAliasZ, potionKnown, scroll, junk],
+    'sorting an already sorted backpack is idempotent');
+  // Identical displayed names keep their relative order, whatever the hidden
+  // level or curse: sorting cannot be used to probe either.
+  const low = new Item({ equipSlot: 'ring', name: 'Ring of Haste', displayName: 'Ring “Bakor” ?', level: 0, identified: false });
+  const highCursed = new Item({ equipSlot: 'ring', name: 'Ring of Might', displayName: 'Ring “Bakor” ?', level: 9, cursed: true, identified: false });
+  owner.backpack = [low, highCursed];
+  inventory.sortBackpack(owner);
+  assert.deepEqual(owner.backpack, [low, highCursed]);
+  owner.backpack = [highCursed, low];
+  inventory.sortBackpack(owner);
+  assert.deepEqual(owner.backpack, [highCursed, low],
+    'hidden level/curse never break a displayed-name tie');
+  owner.backpack = [];
+  inventory.sortBackpack(owner);
+  assert.deepEqual(owner.backpack, []);
+  owner.backpack = [wand];
+  inventory.sortBackpack(owner);
+  assert.deepEqual(owner.backpack, [wand]);
+}
+
 // Shared floor presentation keeps potion scale, tint, pulse and centred tiles.
 {
   let destroyed = 0;

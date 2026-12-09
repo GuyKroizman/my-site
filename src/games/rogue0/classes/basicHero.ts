@@ -265,6 +265,10 @@ export default class BasicHero extends Entity implements HeroControlHost {
     return heroInventory.recoverItems(this, items);
   }
 
+  sortBackpack(): void {
+    heroInventory.sortBackpack(this);
+  }
+
   equipItem(item: Entity): void {
     heroInventory.equipItem(this, item);
   }

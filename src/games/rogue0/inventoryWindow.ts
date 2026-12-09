@@ -243,28 +243,15 @@ export class InventoryWindow {
       })
     );
 
-    const closeBtn = this.scene.add
-      .rectangle(WINDOW_W - 8 - 62, 6, 62, 22, C.panel, 1)
-      .setOrigin(0)
-      .setStrokeStyle(1, C.borderStrong, 1)
-      .setInteractive({ useHandCursor: true });
-    const closeLabel = this.scene.add
-      .text(WINDOW_W - 8 - 62 + 31, 17, "Close", {
-        fontFamily: `${FONT_MONO}, monospace`, fontSize: 16,
-        color: COL.muted
-      })
-      .setOrigin(0.5);
-    closeBtn.on("pointerover", () => {
-      closeBtn.setStrokeStyle(1, C.gold, 1);
-      closeLabel.setColor(COL.gold);
-    });
-    closeBtn.on("pointerout", () => {
-      closeBtn.setStrokeStyle(1, C.borderStrong, 1);
-      closeLabel.setColor(COL.muted);
-    });
-    closeBtn.on("pointerup", () => this.close());
-    this.winRoot.add(closeBtn);
-    this.winRoot.add(closeLabel);
+    this.addHeaderButton(WINDOW_W - 8 - 62, "Close", () => this.close());
+    // Sorting only rearranges the backpack in the plain inventory view;
+    // item-picking modes (quickslot/target) keep the header to Close alone.
+    if (this.quickslot === undefined && !this.targetedItem) {
+      this.addHeaderButton(
+        WINDOW_W - 8 - 62 - 6 - 62, "Sort", () => this.sortBackpack(),
+        player.backpack.length > 1 && !this.menuItem
+      );
+    }
 
     // Currency is tracked separately and does not occupy backpack slots.
     this.winRoot.add(
@@ -334,6 +321,49 @@ export class InventoryWindow {
     if (this.menuItem) {
       this.renderMenu(player, this.menuItem);
     }
+  }
+
+  // Title-bar button (Close / Sort): 62×22 at the top-right, gold on hover.
+  // Disabled buttons draw dim and take no input.
+  private addHeaderButton(
+    x: number,
+    label: string,
+    onClick: () => void,
+    enabled = true
+  ): void {
+    const btn = this.scene.add
+      .rectangle(x, 6, 62, 22, C.panel, 1)
+      .setOrigin(0)
+      .setStrokeStyle(1, enabled ? C.borderStrong : C.border, 1);
+    const text = this.scene.add
+      .text(x + 31, 17, label, {
+        fontFamily: `${FONT_MONO}, monospace`, fontSize: 16,
+        color: enabled ? COL.muted : COL.dim
+      })
+      .setOrigin(0.5);
+    if (enabled) {
+      btn.setInteractive({ useHandCursor: true });
+      btn.on("pointerover", () => {
+        btn.setStrokeStyle(1, C.gold, 1);
+        text.setColor(COL.gold);
+      });
+      btn.on("pointerout", () => {
+        btn.setStrokeStyle(1, C.borderStrong, 1);
+        text.setColor(COL.muted);
+      });
+      btn.on("pointerup", onClick);
+    }
+    this.winRoot!.add(btn);
+    this.winRoot!.add(text);
+  }
+
+  // Free backpack organisation: no turn is spent and the modal stays open.
+  private sortBackpack(): void {
+    const player = this.context.player;
+    if (!player || this.quickslot !== undefined || this.targetedItem || this.menuItem) return;
+    player.sortBackpack?.();
+    this.markDirty();
+    this.refresh();
   }
 
   private renderCell(
