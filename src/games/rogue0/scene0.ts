@@ -535,10 +535,7 @@ export class Scene0 extends Phaser.Scene {
     this.context.onGrassTrampled = (entity, x, y) => {
       const player = this.context.player;
       if (!player || entity !== player) return;
-      const stone = dropTrampledGlyphStone(this.context, x, y);
-      if (!stone) return;
-      dungeon.log(this.context,
-        `You uncover a ${stone.displayName} in the trampled grass. Step off and back onto the tile to pick it up.`);
+      dropTrampledGlyphStone(this.context, x, y);
     };
     this.context.onSurpriseAttack = (target) => showSurpriseVisual(this, target);
     this.context.onGrassBurn = cells => showGrassBurn(this, this.context, cells);
