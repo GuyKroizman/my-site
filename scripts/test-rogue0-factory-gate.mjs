@@ -13,6 +13,10 @@ import {
 import {
   startDialogue, advanceDialogue, DWIJ_STORY_DIALOG, DWIJ_AWAKENING_DIALOG
 } from '../src/games/rogue0/dialogue.ts';
+import {
+  dialogBubbleMaxWidth, dialogBubbleWrapWidth, layoutDialogBubble,
+  DIALOG_BUBBLE_MAX_WIDTH, DIALOG_BUBBLE_MARGIN
+} from '../src/games/rogue0/dialogBubbleLayout.ts';
 import { isModalOpen } from '../src/games/rogue0/context.ts';
 import { sfx } from '../src/games/rogue0/audio.ts';
 
@@ -75,6 +79,44 @@ assert.equal(factoryUpstairsLocked(11, 0), false, 'the lock applies only while s
   }
   assert.deepEqual(advanceDialogue(dialog), { dialog: null, completed: true },
     'advancing past the last line finishes the conversation');
+}
+
+// --- Speech-bubble layout: fits the visible world, even in phone portrait ----
+{
+  // Desktop landscape: the natural width wins and the bubble centres on Dwij.
+  assert.equal(dialogBubbleMaxWidth(640), DIALOG_BUBBLE_MAX_WIDTH);
+  assert.equal(dialogBubbleWrapWidth(640), DIALOG_BUBBLE_MAX_WIDTH - 16);
+  const wide = layoutDialogBubble({
+    view: { x: 0, y: 0, width: 640, height: 400 }, anchorX: 200, anchorY: 200,
+    textWidth: 216, textHeight: 60
+  });
+  assert.equal(wide.w, DIALOG_BUBBLE_MAX_WIDTH, 'a long line gets the full natural bubble width');
+  assert.equal(wide.x + wide.w / 2, 200, 'the bubble centres on the statue');
+  assert.equal(wide.tailX, wide.w / 2, 'the tail points at the statue');
+  assert.equal(wide.tailBelow, true, 'the bubble floats above the statue when there is room');
+
+  // Phone portrait at the default zoom 2 (360 CSS px wide => 180 world units):
+  // the old fixed 232-wide bubble overflowed by 56 units; now the bubble is
+  // capped to the visible width and the text re-wraps inside it.
+  const portraitView = { x: 0, y: 0, width: 180, height: 422 };
+  assert.equal(dialogBubbleMaxWidth(180), 180 - DIALOG_BUBBLE_MARGIN * 2);
+  assert.equal(dialogBubbleWrapWidth(180), 180 - DIALOG_BUBBLE_MARGIN * 2 - 16);
+  const portrait = layoutDialogBubble({
+    view: portraitView, anchorX: 40, anchorY: 200, textWidth: dialogBubbleWrapWidth(180), textHeight: 90
+  });
+  assert.ok(portrait.x >= DIALOG_BUBBLE_MARGIN, 'portrait bubble keeps off the left edge');
+  assert.ok(portrait.x + portrait.w <= portraitView.width - DIALOG_BUBBLE_MARGIN,
+    `portrait bubble fits the screen (right edge ${portrait.x + portrait.w} <= ${portraitView.width - DIALOG_BUBBLE_MARGIN})`);
+  assert.equal(portrait.w + 16, portrait.wrapWidth + 32, 'the wrapped text fits inside the bubble');
+  assert.ok(portrait.tailX >= 0 && portrait.tailX <= portrait.w, 'the tail stays on the bubble');
+
+  // A statue near the top of the view flips the bubble below him, in view.
+  const flipped = layoutDialogBubble({
+    view: portraitView, anchorX: 90, anchorY: 10, textWidth: 156, textHeight: 90
+  });
+  assert.equal(flipped.tailBelow, false, 'a statue at the top edge puts the bubble below him');
+  assert.ok(flipped.y >= DIALOG_BUBBLE_MARGIN && flipped.y + flipped.h <= portraitView.height,
+    'the flipped bubble stays on screen');
 }
 
 // --- Terrain blocking for the new features ------------------------------------
@@ -523,6 +565,8 @@ function dialogScene(stage) {
   scene.cameras = { main: { worldView: { x: 0, y: 0, width: 320, height: 320 } } };
   const chain = (extra = {}) => Object.assign({
     setDepth() { return this; }, setVisible() { return this; }, setPosition() { return this; },
+    // Real text re-wraps (and shrinks to the wrap width) when the width changes.
+    setWordWrapWidth(width) { this.wrapWidth = width; this.width = Math.min(216, width); return this; },
     add() { return this; }, setText() { return this; }, clear() { return this; },
     fillStyle() { return this; }, lineStyle() { return this; },
     fillTriangle() { return this; }, fillRoundedRect() { return this; }, strokeRoundedRect() { return this; }
@@ -560,6 +604,14 @@ const statueAt = () => {
   assert.equal(scene.context.dialog?.index, 0);
   assert.equal(player.x, 2, 'engaging leaves the hero on his own tile');
   assert.ok(scene.dialogBubbleBounds, 'the speech bubble is laid out beside Dwij');
+  // Phone portrait (360 CSS px at zoom 2 => 180 world units wide): the bubble
+  // must re-wrap and stay fully on screen instead of spilling off the edge.
+  scene.cameras.main.worldView = { x: 0, y: 0, width: 180, height: 422 };
+  scene.syncDialogBubble();
+  const portraitBounds = scene.dialogBubbleBounds;
+  assert.ok(portraitBounds.x >= 4 && portraitBounds.x + portraitBounds.w <= 180 - 4,
+    `the bubble fits a portrait phone screen (${portraitBounds.x}..${portraitBounds.x + portraitBounds.w} of 180)`);
+  assert.equal(portraitBounds.w, 172, 'the bubble takes the full portrait width minus margins');
   sceneSounds.length = 0;
   scene.advanceDwijDialog();
   assert.deepEqual(sceneSounds, ['dialogTick'], 'advancing a line ticks');

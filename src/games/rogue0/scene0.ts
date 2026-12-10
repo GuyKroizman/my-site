@@ -11,6 +11,7 @@ import crystalTilesUrl from './assets/crystal-tiles.png';
 import volcanicTilesUrl from './assets/volcanic-tiles.png';
 import { doorStyleName, doorTextureKeys, dungeonThemeName, WALL_TILE } from './dungeonTheme';
 import { stairsHint } from './uiLabels';
+import { dialogBubbleWrapWidth, layoutDialogBubble } from './dialogBubbleLayout';
 
 // One sheet per theme holds both the floor tile and the wall face. Loading it
 // as a spritesheet keeps the frame index equal to the tilemap tile index, so
@@ -1799,27 +1800,32 @@ export class Scene0 extends Phaser.Scene {
       this.dialogBubbleHint = hint;
     }
     const text = this.dialogBubbleText!;
-    text.setText(`${line.speaker}\n${line.text}`);
-    const w = Math.min(232, text.width + 16);
-    const h = text.height + 16;
     const tileX = map.tileToWorldX(statue.x)!;
     const tileY = map.tileToWorldY(statue.y)!;
     const view = this.cameras.main.worldView;
-    const bx = Math.max(view.x + 4, Math.min(tileX + 8 - w / 2, view.x + view.width - w - 4));
-    let by = tileY - h - 10;
-    let tailBelow = true;
-    if (by < view.y + 4) {
-      by = tileY + 18;
-      tailBelow = false;
-    }
+    // Re-wrap to the visible world width before measuring: in phone portrait
+    // the visible world is narrower than the bubble's natural width, so the
+    // text must break onto more lines instead of running off the edge.
+    text.setWordWrapWidth(dialogBubbleWrapWidth(view.width));
+    text.setText(`${line.speaker}\n${line.text}`);
+    const layout = layoutDialogBubble({
+      view: { x: view.x, y: view.y, width: view.width, height: view.height },
+      anchorX: tileX + 8,
+      anchorY: tileY,
+      textWidth: text.width,
+      textHeight: text.height
+    });
+    const { w, h } = layout;
+    const bx = layout.x;
+    const by = layout.y;
     const g = this.dialogBubbleGraphics!;
     g.clear();
     g.fillStyle(0x181923, 0.94);
     g.lineStyle(2, 0xe3b969, 1);
-    if (tailBelow) {
-      g.fillTriangle(w / 2 - 6, h - 1, w / 2 + 6, h - 1, w / 2, h + 8);
+    if (layout.tailBelow) {
+      g.fillTriangle(layout.tailX - 6, h - 1, layout.tailX + 6, h - 1, layout.tailX, h + 8);
     } else {
-      g.fillTriangle(w / 2 - 6, 1, w / 2 + 6, 1, w / 2, -8);
+      g.fillTriangle(layout.tailX - 6, 1, layout.tailX + 6, 1, layout.tailX, -8);
     }
     g.fillRoundedRect(0, 0, w, h, 6);
     g.strokeRoundedRect(0, 0, w, h, 6);

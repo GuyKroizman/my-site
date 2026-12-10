@@ -24,6 +24,7 @@ import * as statIconTextures from '../../src/games/rogue0/statIconTextures.ts';
 import { onTap } from '../../src/games/rogue0/tapGuard.ts';
 import * as sight from '../../src/games/rogue0/fov.ts';
 import { bossArenaLayout } from '../../src/games/rogue0/bossArenas.ts';
+import { dialogBubbleWrapWidth, layoutDialogBubble } from '../../src/games/rogue0/dialogBubbleLayout.ts';
 import { playMonsterDeath } from '../../src/games/rogue0/monsters/monsterDeathVisuals.ts';
 import * as equipmentGlyphs from '../../src/games/rogue0/equipmentGlyphs.ts';
 import * as monsterBalance from '../../src/games/rogue0/monsterBalance.ts';
@@ -86,7 +87,7 @@ export function loadLogic(path, bindings = {}) {
   const tryFuseWands = (...args) => bindings.tryFuseWands?.(...args);
   const dependencies = { log: logStatusEffect, removeStatusEffect, tickStatusEffects, ...monsterBalance, xpForHeroLevel, retireGemsFromSave, ...talentTree, ...projectileTextures, ...statIconTextures, onTap, ...sight, applyAttackResult, heroInventory, heroControlsFor: () => heroControls, isHostile, hostileAtTile,
     terrainFor: () => bindings.tiles ?? bindings, ...tilePresentation, ...actorBodies, ...footprint, ...placement, ...combatFeedback,
-    forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, bossArenaLayout, playMonsterDeath, ...equipmentGlyphs, tryReviveHero: () => false,
+    forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, bossArenaLayout, dialogBubbleWrapWidth, layoutDialogBubble, playMonsterDeath, ...equipmentGlyphs, tryReviveHero: () => false,
     // Headless fixtures have no Phaser scene; real floating text is a visual no-op.
     spawnEntityFloatingText: () => {}, tryBlessShoeRitual: () => false, ...bindings };
   const exports = {};

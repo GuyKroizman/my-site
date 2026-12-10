@@ -811,7 +811,7 @@ distiller's tray and, always, two plain Wands of Firebolt in the assembler's
 crate. Its north half is kept free of grass so the machines and the conveyor
 read clearly; grass still grows in the south half.
 
-There is no seal on this floor. A **wide corridor** runs 20 tiles north from
+There is no seal on this floor. A **wide corridor** runs 23 tiles north from
 the hall to a **portcullis gate**, and the wide stairs in the room behind the
 gate are the floor's only way down. A fire zap that deals **6 or more damage**
 to the glyph stone beside the gate raises it one step (a heavy clank — short

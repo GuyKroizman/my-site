@@ -77,7 +77,7 @@ has been playtested. Checked boxes mean the described implementation exists.
   each has its own plan (`bossArenas.ts`: rotunda, Wand Factory, octagonal
   sanctum, cruciform vault, throne hall), centred in the old footprint: the
   hero enters at the south edge and the stairs sit at the farthest open eastern
-  tile — except floor 10, whose hall sits further south so a 20-tile corridor,
+  tile — except floor 10, whose hall sits further south so a 23-tile corridor,
   a 6+fire-damage portcullis gate and the wide stairs behind it fit above it.
   Floor 5's 16x16 rotunda keeps four 2x2 pillars 10 walkable tiles apart;
   floor 10's 16x16 Wand Factory keeps only its two south pillars. Boss

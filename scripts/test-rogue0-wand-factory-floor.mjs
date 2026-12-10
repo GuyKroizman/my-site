@@ -32,7 +32,7 @@ assert.equal(upgradeScrollsForFloor(10), 0, 'the supply budget is unchanged');
 // --- Layout -----------------------------------------------------------------
 assert.equal(bossArenaLayout(10).id, 'factory');
 assert.deepEqual(bossArenaRoom(80, 50, 10),
-  { x: 32, y: 27, w: 16, h: 16, cx: 40, cy: 35 },
+  { x: 32, y: 32, w: 16, h: 16, cx: 40, cy: 40 },
   'the factory reuses floor 5’s 16x16 footprint, shifted south for its north corridor');
 const room = bossArenaRoom(80, 50, 10);
 const walls = bossArenaWallTiles(room, 10);
@@ -58,9 +58,13 @@ assert.ok(generated.spawn.y > room.y + room.h / 2, 'the hero enters at the south
 
 // --- North extension: corridor, gate, glyphs, stairs chamber, statue -------
 const factory = factoryGeometry(room);
-assert.deepEqual(factory.corridor, { x0: 38, x1: 42, y0: 7, y1: 26 },
-  'the corridor is 5 wide and 20 long, running north from the hall');
-assert.deepEqual(factory.stairs, { x: 40, y: 4 }, 'the stairs sit in the chamber behind the gate');
+assert.deepEqual(factory.corridor, { x0: 38, x1: 42, y0: 9, y1: 31 },
+  'the corridor is 5 wide and 23 long, running north from the hall');
+assert.deepEqual(factory.stairs, { x: 40, y: 3 }, 'the stairs sit in the chamber behind the gate');
+assert.deepEqual(factory.stairsChamber, { x: 38, y: 2, w: 5, h: 6 },
+  'the stairs chamber runs from behind the gate to the far end of the extension');
+assert.equal(factory.gateTiles[0].y - factory.stairs.y, 5,
+  'the stairs sit five tiles north of the gate row, clear of the tall gate artwork');
 assert.deepEqual(generated.stairs, factory.stairs, 'the stated exit is the chamber stairs, not a hall tile');
 for (let y = factory.corridor.y0; y <= factory.corridor.y1; y++) {
   for (let x = factory.corridor.x0; x <= factory.corridor.x1; x++) {
@@ -87,7 +91,7 @@ assert.equal(featureAt(factory.statueGlyph.x, factory.statueGlyph.y)?.glyphKind,
   'the statue glyph stone carries the statue kind');
 assert.equal(featureAt(factory.statue.x, factory.statue.y)?.statueState, 0,
   'Dwij starts as silent stone');
-assert.deepEqual(factory.statue, { x: 35, y: 41 }, 'the statue stands in the hall south-west');
+assert.deepEqual(factory.statue, { x: 35, y: 46 }, 'the statue stands in the hall south-west');
 assert.ok(factory.crateTiles.every(tile => generated.map[tile.y][tile.x] === 0),
   'the assembler crate tiles for the gift wands are open floor');
 assert.equal(generated.map[factory.distillerTray.y][factory.distillerTray.x], 0,

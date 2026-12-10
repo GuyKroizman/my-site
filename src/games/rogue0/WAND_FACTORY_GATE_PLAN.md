@@ -103,7 +103,7 @@ Picture the factory hall much as it is now, with the machines in its north
 half and the entrance at its south edge. The changes:
 
 - **A wide corridor leads north** from the middle of the hall's north side:
-  5 tiles wide and 20 tiles long, ending at the gate. It is empty — no
+  5 tiles wide and 23 tiles long, ending at the gate. It is empty — no
   monsters are placed in it, and nothing grows or is hidden there.
 - **The gate** is a heavy portcullis across the full width of the corridor,
   dragged shut at floor level. It is drawn at its full height — two tiles
@@ -114,10 +114,11 @@ half and the entrance at its south edge. The changes:
 - **The gate glyph** is a carved standing stone in a small notch to the
   right of the gate, where the corridor widens by one tile. The player
   stands in the notch, or just south of it, and zaps the stone.
-- **Wide stairs behind the gate:** a small room 5 tiles wide and 3 tiles
-  deep, with a broad flight of stairs filling it. These are floor 10's only
-  stairs down. There is no other way to the next floor: no secondary
-  stairs elsewhere in the hall.
+- **Wide stairs behind the gate:** a small room 5 tiles wide and 6 tiles
+  deep, with the broad flight of stairs near its far end, five tiles north
+  of the gate row so the tall gate artwork never hides it. These are floor
+  10's only stairs down. There is no other way to the next floor: no
+  secondary stairs elsewhere in the hall.
 - **The hidden room** in the north-west, reached through its secret door,
   stays exactly as it is now. The new corridor is in the middle of the
   north wall, the hidden room to its west; the two do not interfere.
@@ -418,7 +419,7 @@ Each step is finished and checked in play before the next begins.
    Dwij's two conversations, and the gift-wand rules — settled on paper
    first,
    including the settled questions in section 11.
-2. **Build the floor's shape.** The shifted hall, the 20-tile corridor, the
+2. **Build the floor's shape.** The shifted hall, the 23-tile corridor, the
    gate and its glyph notch, the stairs room, the
    statue and its glyph, the gift wands by the crate, the first flask by
    the distiller. At this stage it is scenery the player can walk around

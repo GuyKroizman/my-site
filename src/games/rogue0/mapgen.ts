@@ -117,12 +117,13 @@ export function bossArenaRoom(width: number, height: number, floor = 5): Room {
   const h = Math.max(8, Math.min(layout.height, spanH));
   const x = 4 + Math.floor((spanW - w) / 2);
   const centredY = 12 + Math.floor((spanH - h) / 2);
-  // The Wand Factory hall sits five tiles further south than the centred
-  // halls, leaving room above it for the 20-tile north corridor, the gate
+  // The Wand Factory hall sits ten tiles further south than the centred
+  // halls, leaving room above it for the 23-tile north corridor, the gate
   // row and the stairs chamber behind the gate. Smaller test maps clamp the
-  // shift so the hall never leaves the map.
+  // shift so the hall never leaves the map; on the standard map the clamp
+  // still leaves two rock rows south of the hall.
   const y = floor === 10
-    ? Math.min(centredY + 5, Math.max(centredY, height - h - 2))
+    ? Math.min(centredY + 10, Math.max(centredY, height - h - 2))
     : centredY;
   return { x, y, w, h, cx: x + Math.floor(w / 2), cy: y + Math.floor(h / 2) };
 }
@@ -143,24 +144,27 @@ export type FactoryGeometry = {
 };
 
 // The Wand Factory's north extension, derived from its hall: a 5-wide
-// corridor running 20 tiles north from the hall's top edge, the gate row at
-// its end, a 5x3 stairs chamber beyond the gate, and a one-tile glyph
-// alcove east of the gate row. Dwij's statue stands in the hall's
-// south-west with his glyph to its east; the distiller's tray sits just
-// south of the distiller and the assembler's crate holds the gift wands.
+// corridor running 23 tiles north from the hall's top edge, the gate row at
+// its end, a 5x6 stairs chamber beyond the gate, and a one-tile glyph
+// alcove east of the gate row. The stairs sit five tiles north of the gate
+// row (near the chamber's far end), clear of the tall gate artwork, which
+// reaches three tiles north of its row and used to hide them. Dwij's statue
+// stands in the hall's south-west with his glyph to its east; the
+// distiller's tray sits just south of the distiller and the assembler's
+// crate holds the gift wands.
 export function factoryGeometry(room: Room): FactoryGeometry {
-  const gateY = room.y - 21;
+  const gateY = room.y - 24;
   const corridorX0 = room.cx - 2;
   return {
-    corridor: { x0: corridorX0, x1: room.cx + 2, y0: room.y - 20, y1: room.y - 1 },
+    corridor: { x0: corridorX0, x1: room.cx + 2, y0: room.y - 23, y1: room.y - 1 },
     gateTiles: [0, 1, 2, 3, 4].map((dx) => ({ x: corridorX0 + dx, y: gateY })),
     gateGlyph: { x: room.cx + 3, y: gateY },
     glyphApproach: [
       { x: room.cx + 3, y: gateY + 1 },
       { x: room.cx + 3, y: gateY + 2 }
     ],
-    stairsChamber: { x: corridorX0, y: gateY - 3, w: 5, h: 3 },
-    stairs: { x: room.cx, y: gateY - 2 },
+    stairsChamber: { x: corridorX0, y: gateY - 6, w: 5, h: 6 },
+    stairs: { x: room.cx, y: gateY - 5 },
     statue: { x: room.x + 3, y: room.y + 14 },
     statueGlyph: { x: room.x + 4, y: room.y + 14 },
     distillerTray: { x: room.x + 3, y: room.y + 5 },
@@ -1155,11 +1159,15 @@ export function generateMap(
     }
     rooms.push(arena);
     arenaSpawn = bossArenaSpawn(map, arena);
-    if (floor === 10 && arena.y >= 25) {
+    const factoryCandidate = floor === 10 ? factoryGeometry(arena) : undefined;
+    // Smaller maps clamp the hall too far north for the whole extension to
+    // fit; only carve it when the stairs chamber keeps a rock row to the
+    // map's north edge, and fall back to hall stairs otherwise.
+    if (factoryCandidate && factoryCandidate.stairsChamber.y >= 1) {
       // The factory's north extension: corridor, gate row, glyph alcove and
       // the stairs chamber beyond the gate, carved into the rock above the
-      // hall. The chamber's centre tile is the floor's only way down.
-      factory = factoryGeometry(arena);
+      // hall. The stairs near the chamber's far end are its only way down.
+      factory = factoryCandidate;
       for (let y = factory.corridor.y0; y <= factory.corridor.y1; y++) {
         for (let x = factory.corridor.x0; x <= factory.corridor.x1; x++) map[y][x] = 0;
       }

@@ -198,7 +198,7 @@ for (const floor of bossFloors) {
 
     if (layout.id === 'factory') {
       // The factory exit is different: a wide stairs chamber at the far end
-      // of the 20-tile north corridor, behind the portcullis gate.
+      // of the 23-tile north corridor, behind the portcullis gate.
       const factory = factoryGeometry(arena);
       assert.deepEqual(stairs, factory.stairs, 'the factory stairs sit in the chamber behind the gate');
       assert.notDeepEqual(stairs, bossArena, 'the stairs never share the factory centre tile');
@@ -226,7 +226,7 @@ for (const floor of bossFloors) {
       assert.ok(naive.y <= factory.stairsChamber.y + factory.stairsChamber.h - 1 && naive.y >= factory.stairsChamber.y,
         'the generic search now ends in the factory stairs chamber');
       assert.notDeepEqual({ x: naive.x, y: naive.y }, stairs,
-        'the stated exit is the chamber centre, never the generic farthest tile');
+        'the stated exit is the chamber stairs tile, never the generic farthest tile');
     } else {
       // The exit is the farthest open tile from the entrance in the eastern half:
       // across the hall, inside it, and clear of the hidden branch.
