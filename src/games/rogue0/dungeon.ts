@@ -593,9 +593,11 @@ const dungeon = {
     this.log(context, `${actor.type === "player" ? "You stumble" : `${actor.name} stumbles`} in confusion!`);
     const falling = chasm && !actor.isFlying;
     this.moveEntityTo(context, actor, x, y, falling);
-    // A confused stumble is still distance walked in the worn armor.
+    // A confused stumble is still distance walked in the worn armor, with
+    // the wielded weapon in hand.
     if (!falling && actor.type === "player" && actor.x === x && actor.y === y) {
       context.player?.armor?.learnArmorFromStep?.();
+      context.player?.weapon?.learnWeaponFromStep?.();
     }
     if (falling) this.fallIntoChasm(context, actor);
     return true;

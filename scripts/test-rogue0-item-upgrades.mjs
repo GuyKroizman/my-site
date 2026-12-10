@@ -7,7 +7,8 @@ import { inflateSync } from 'node:zlib';
 
 import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 const { Entity, upgrade, identify, removeEntity, saveConsumableKnowledge, restoreConsumableKnowledge,
-  rememberIdentifiedWandTypes, EQUIPMENT_IDENTIFY_USES, ARMOR_IDENTIFY_BLOWS } = load('src/games/rogue0/entity.ts', load('src/games/rogue0/rendering.ts'));
+  rememberIdentifiedWandTypes, EQUIPMENT_IDENTIFY_USES, ARMOR_IDENTIFY_BLOWS,
+  WEAPON_IDENTIFY_HITS } = load('src/games/rogue0/entity.ts', load('src/games/rogue0/rendering.ts'));
 // Every category keeps its floor texture/frame/tint before and after identification.
 for (const equipSlot of ['weapon', 'armor', 'ring', 'artifact', 'consumable', 'junk']) {
   for (const textureKey of [undefined, 'custom-item']) {
@@ -367,7 +368,7 @@ for (let tier = 1; tier <= 5; tier++) {
     identified: false,
   });
   assert.equal(weapon.displayName, 'Shortsword ? (Tier 2)', 'upgrade level stays hidden');
-  for (let use = 1; use < EQUIPMENT_IDENTIFY_USES; use++) {
+  for (let use = 1; use < WEAPON_IDENTIFY_HITS; use++) {
     weapon.learnEquipmentFromUse();
     assert.equal(weapon.identified, false, `still unknown after ${use} use(s)`);
     assert.equal(weapon.displayName, 'Shortsword ? (Tier 2)');

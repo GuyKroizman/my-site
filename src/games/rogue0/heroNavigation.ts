@@ -8,12 +8,14 @@ import { actorHasVisibleTile, actorIsConcealed } from './actorVisibility.ts';
 export function createHeroNavigation(services: HeroControlServices) {
   const { dungeon, hasEffect, isGrassConcealed, isModalOpen,
     actionCost, starvationDamageDuring, terrainFeatureAt } = services;
-  // Count a tile the hero actually walked onto toward armor familiarity.
-  // Forced displacement, teleports and falls do not end on the intended
-  // tile, so they never reach the worn armor through this helper.
+  // Count a tile the hero actually walked onto toward familiarity of the
+  // worn armor and the wielded weapon. Forced displacement, teleports and
+  // falls do not end on the intended tile, so they never reach either
+  // through this helper.
   const noteWalkedStep = (hero: HeroControlHost, x: number, y: number): void => {
     if (hero.x === x && hero.y === y) {
       (hero as { armor?: Entity }).armor?.learnArmorFromStep?.();
+      (hero as { weapon?: Entity }).weapon?.learnWeaponFromStep?.();
     }
   };
   // Route to the nearest tile beside a blocking statue, with the statue tile

@@ -32,6 +32,10 @@ export const EQUIPMENT_IDENTIFY_USES = 30;
 export const ARMOR_IDENTIFY_BLOWS = 15;
 export const ARMOR_IDENTIFY_STEPS = 200;
 export const ARMOR_IDENTIFY_ABSORBED_PER_TIER = 20;
+// A wielded weapon likewise becomes familiar from landed attacks or from
+// the distance walked with it in hand.
+export const WEAPON_IDENTIFY_HITS = 15;
+export const WEAPON_IDENTIFY_STEPS = 200;
 
 // Independent rolls using the resulting level: +1 = 10%, +2 = 20%, …
 // Capped at 100% from +10 onward; found upgrades count toward this level too.
@@ -473,6 +477,8 @@ export abstract class Entity {
   // absorbed while worn. Either can identify the armor before its blows.
   armorStepsWalked: number = 0;
   armorAbsorbedDamage: number = 0;
+  // Tiles walked with this weapon wielded; can identify it before its hits.
+  weaponStepsWalked: number = 0;
   maxLevel: number = Number.POSITIVE_INFINITY;
   charges: number = 0;
   equipSlot: EquipSlot = "junk";
@@ -565,12 +571,15 @@ export abstract class Entity {
     if (this.identified || !this.isUpgradable) return;
     this.equipmentUses = (this.equipmentUses ?? 0) + 1;
     // Wands need half as many uses as other equipment to reveal their magic.
-    // Armor needs fewer blows than a weapon needs landed attacks because
-    // being hit is the rarer, riskier event.
+    // Weapons and armor need fewer combat events than the generic threshold:
+    // being hit is the rarer, riskier event for armor, and 15 landed attacks
+    // is long enough to reveal a weapon's upgrade.
     const requiredUses = this.equipSlot === 'armor'
       ? ARMOR_IDENTIFY_BLOWS
-      : this.textureKey?.startsWith('wand-')
-        ? EQUIPMENT_IDENTIFY_USES / 2 : EQUIPMENT_IDENTIFY_USES;
+      : this.equipSlot === 'weapon' && this.isPhysicalEquipment
+        ? WEAPON_IDENTIFY_HITS
+        : this.textureKey?.startsWith('wand-')
+          ? EQUIPMENT_IDENTIFY_USES / 2 : EQUIPMENT_IDENTIFY_USES;
     if (this.equipmentUses >= requiredUses) identify(this);
   }
 
@@ -579,6 +588,14 @@ export abstract class Entity {
     if (this.identified || this.equipSlot !== 'armor') return;
     this.armorStepsWalked = (this.armorStepsWalked ?? 0) + 1;
     if (this.armorStepsWalked >= ARMOR_IDENTIFY_STEPS) identify(this);
+  }
+
+  // A wielded weapon becomes familiar from the distance the hero walks
+  // with it in hand, without needing to land attacks.
+  learnWeaponFromStep(): void {
+    if (this.identified || this.equipSlot !== 'weapon' || !this.isPhysicalEquipment) return;
+    this.weaponStepsWalked = (this.weaponStepsWalked ?? 0) + 1;
+    if (this.weaponStepsWalked >= WEAPON_IDENTIFY_STEPS) identify(this);
   }
 
   // Physical damage stopped by this armor teaches it faster when blows land

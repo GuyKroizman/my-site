@@ -8,7 +8,7 @@ const load = (name, bindings) => loadLogic(`src/games/rogue0/${name}.ts`, bindin
 const tiles = load('tiles');
 const {
   Entity, EQUIPMENT_IDENTIFY_USES, ARMOR_IDENTIFY_BLOWS, ARMOR_IDENTIFY_STEPS,
-  ARMOR_IDENTIFY_ABSORBED_PER_TIER
+  ARMOR_IDENTIFY_ABSORBED_PER_TIER, WEAPON_IDENTIFY_HITS, WEAPON_IDENTIFY_STEPS
 } = load('entity');
 const hasEffect = (e, id) => (e.effects ?? []).some(effect => effect.id === id);
 const removeEffect = (e, id) => { e.effects = (e.effects ?? []).filter(effect => effect.id !== id); };
@@ -90,7 +90,7 @@ for (let tier = 1; tier <= 5; tier++) {
   ctx.player = player;
   const enemy = actor(ctx, 'enemy', 2, 1, 100);
   assert.equal(weapon.displayName, 'Shortsword ? (Tier 2)');
-  for (let use = 1; use < EQUIPMENT_IDENTIFY_USES; use++) {
+  for (let use = 1; use < WEAPON_IDENTIFY_HITS; use++) {
     dungeon.resolveAndApplyAttack(ctx, player, enemy, 0, 'physical');
     assert.equal(weapon.identified, false, `still unknown after ${use} swing(s)`);
     assert.equal(weapon.displayName, 'Shortsword ? (Tier 2)');
@@ -153,6 +153,30 @@ for (let tier = 1; tier <= 5; tier++) {
   assert.ok(cappedBlows < ARMOR_IDENTIFY_BLOWS, 'fixture absorbs faster than the blow route');
 }
 
+// Walking with a weapon in hand teaches it without landing any attacks.
+{
+  const ctx = { messages: [] };
+  const weapon = Object.assign(new Entity(), {
+    context: ctx, type: 'item', equipSlot: 'weapon', name: 'Dagger',
+    tier: 1, level: 2, identified: false,
+  });
+  for (let step = 1; step < WEAPON_IDENTIFY_STEPS; step++) {
+    weapon.learnWeaponFromStep();
+    assert.equal(weapon.identified, false, `still unknown after ${step} step(s)`);
+  }
+  weapon.learnWeaponFromStep();
+  assert.equal(weapon.identified, true, 'the 200th step identifies a wielded weapon');
+  assert.equal(weapon.displayName, 'Dagger +2 (Tier 1)');
+
+  const armor = Object.assign(new Entity(), {
+    context: ctx, type: 'item', equipSlot: 'armor', name: 'Cloth Armor',
+    tier: 1, level: 0, identified: false,
+  });
+  armor.learnWeaponFromStep();
+  assert.equal(armor.identified, false, 'weapon steps never teach armor');
+  assert.equal(armor.weaponStepsWalked, 0);
+}
+
 // Walking in armor teaches it without any combat at all.
 {
   const ctx = { messages: [] };
@@ -212,11 +236,11 @@ for (let tier = 1; tier <= 5; tier++) {
     actionCost: () => 1,
     starvationDamageDuring: () => 0,
   });
-  const makeWalker = armor => Object.assign(new Entity(), {
+  const makeWalker = (armor, weapon) => Object.assign(new Entity(), {
     context: { entities: [], visibleTiles: new Set(), messages: walkCtx.messages },
-    x: 0, y: 0, effects: [], armor,
+    x: 0, y: 0, effects: [], armor, weapon,
     walkPath: [], inputBuffer: [], hunger: 100,
-    canAct: () => true, spendTurn() {}, currentWeapon: () => undefined,
+    canAct: () => true, spendTurn() {}, currentWeapon: () => weapon,
     addItem: () => false, tryStepIntoChasm: () => false,
   });
 
@@ -234,6 +258,16 @@ for (let tier = 1; tier <= 5; tier++) {
   autoHero.nextStepToward = (x, y) => nav.nextStepToward(autoHero, x, y);
   nav.stepAutoWalk(autoHero);
   assert.equal(autoArmor.armorStepsWalked, 1, 'an auto-walked tile counts as a step');
+
+  const walkedWeapon = gear(walkCtx, 'weapon', 0);
+  const weaponHero = makeWalker(undefined, walkedWeapon);
+  nav.stepManually(weaponHero, 1, 0);
+  assert.equal(walkedWeapon.weaponStepsWalked, 1, 'a manual step counts toward the wielded weapon');
+  weaponHero.x = 0; weaponHero.y = 0;
+  weaponHero.walkPath = [{ x: 1, y: 0 }];
+  weaponHero.nextStepToward = (x, y) => nav.nextStepToward(weaponHero, x, y);
+  nav.stepAutoWalk(weaponHero);
+  assert.equal(walkedWeapon.weaponStepsWalked, 2, 'an auto-walked tile counts toward the wielded weapon');
 }
 
 // Only the currently wielded/worn slot learns; backpack gear stays unknown.
@@ -246,7 +280,7 @@ for (let tier = 1; tier <= 5; tier++) {
   player.currentWeapon = () => weapon;
   ctx.player = player;
   const enemy = actor(ctx, 'enemy', 2, 1, 100);
-  for (let i = 0; i < EQUIPMENT_IDENTIFY_USES; i++) {
+  for (let i = 0; i < WEAPON_IDENTIFY_HITS; i++) {
     dungeon.resolveAndApplyAttack(ctx, player, enemy, 0, 'physical');
   }
   assert.equal(weapon.identified, true);
@@ -275,4 +309,4 @@ for (let tier = 1; tier <= 5; tier++) {
   }
 }
 
-console.log(`Rogue0 equipment identification: unknown gear hides upgrades; weapons/rings/artifacts after ${EQUIPMENT_IDENTIFY_USES} uses, armor after ${ARMOR_IDENTIFY_BLOWS} blows, ${ARMOR_IDENTIFY_STEPS} walked steps, or ${ARMOR_IDENTIFY_ABSORBED_PER_TIER} absorbed damage per tier; only equipped/worn gear learns passed`);
+console.log(`Rogue0 equipment identification: unknown gear hides upgrades; weapons after ${WEAPON_IDENTIFY_HITS} landed attacks or ${WEAPON_IDENTIFY_STEPS} walked steps, armor after ${ARMOR_IDENTIFY_BLOWS} blows, ${ARMOR_IDENTIFY_STEPS} walked steps, or ${ARMOR_IDENTIFY_ABSORBED_PER_TIER} absorbed damage per tier, rings/artifacts after ${EQUIPMENT_IDENTIFY_USES} uses; only equipped/worn gear learns passed`);
