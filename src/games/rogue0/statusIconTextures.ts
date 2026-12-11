@@ -57,7 +57,7 @@ export const STATUS_ICON_PALETTES: Record<string, StatusIconPalette> = {
   'mind-vision': { ink: 0x4fd6c0, light: 0xc9fff4, dark: 0x1c6b60 },
   blinded: { ink: 0x9a93a8, light: 0xe0dbe8, dark: 0x4a4552 },
   rooted: { ink: 0x8fa860, light: 0xd4e6a8, dark: 0x435626 },
-  'chalice-regeneration': { ink: 0x8a6ad8, light: 0xd6c4ff, dark: 0x442b8a },
+  'chalice-nourishment': { ink: 0x8a6ad8, light: 0xd6c4ff, dark: 0x442b8a },
   'chalice-drain': { ink: 0xc03a52, light: 0xff98a8, dark: 0x64101f }
 };
 
@@ -424,14 +424,14 @@ const GLYPHS: Record<string, readonly string[]> = {
     '..#......#..',
     '............'
   ],
-  // Chalice with a healing cross.
-  'chalice-regeneration': [
+  // Chalice holding a round portion of food.
+  'chalice-nourishment': [
     '.##########.',
     '.#........#.',
-    '.#...##...#.',
+    '.#..####..#.',
     '.#.######.#.',
-    '.#...##...#.',
-    '.#...##...#.',
+    '.#.######.#.',
+    '.#..####..#.',
     '..########..',
     '...######...',
     '....####....',

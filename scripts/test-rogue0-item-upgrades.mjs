@@ -463,11 +463,14 @@ for (let level = 0; level <= 3; level++) {
 assert.equal(fang.strikes, 0);
 
 let effect;
-const Chalice = itemClass('ChaliceOfBlood', {
+const Chalice = itemClass('ChaliceOfNutrition', {
   applyEffect(_player, value) { effect = value; },
-  removeEffect(_player, id) { assert.ok(id === 'chalice-regeneration' || id === 'chalice-drain', `unexpected chalice effect ${id}`); effect = undefined; },
+  removeEffect(_player, id) { assert.ok(['chalice-nourishment', 'chalice-regeneration', 'chalice-drain'].includes(id), `unexpected chalice effect ${id}`); effect = undefined; },
 });
-const context = { messages: [], player: { name: 'Elf', healthPoints: 99, maxHealthPoints: 100 } };
+const context = { messages: [], player: {
+  name: 'Elf', healthPoints: 99, maxHealthPoints: 100, hunger: 90, maxHunger: 100,
+  restoreHunger(amount) { this.hunger = Math.min(this.maxHunger, this.hunger + amount); },
+} };
 const chalice = new Chalice(context);
 // Artifact identity and flavor are visible, but upgrades and curses stay hidden.
 for (const artifact of [chalice, fang]) {
@@ -494,7 +497,7 @@ for (const artifact of [chalice, fang]) {
   }
   Object.assign(artifact, original);
 }
-assert.equal(chalice.spriteTextureKey, 'chalice-of-blood');
+assert.equal(chalice.spriteTextureKey, 'chalice-of-nutrition');
 assert.equal(chalice.spriteFrame, 0);
 assert.equal(chalice.unidentifiedTextureKey, chalice.spriteTextureKey);
 chalice.equip();
@@ -504,8 +507,8 @@ context.player.artifact = chalice;
 for (let tick = 0; tick < EQUIPMENT_IDENTIFY_USES; tick++) chalice.refresh();
 context.player.artifact = savedArtifact;
 assert.equal(chalice.identified, true, 'extended wear identifies an artifact');
-function healingTick(missing = 10) {
-  context.player.healthPoints = context.player.maxHealthPoints - missing;
+function feedingTick(missing = 10) {
+  context.player.hunger = context.player.maxHunger - missing;
   effect.tick(context.player, context);
 }
 // Use the actual monster death callback, including its XP/kill accounting.
@@ -515,39 +518,46 @@ const monster = Object.assign(Object.create(Monster.prototype), {
 });
 context.player.gainXp = () => {};
 monster.onDestroy();
-assert.ok(chalice.displayDescription.includes('Slowly regenerates health'), 'description stays short');
+assert.ok(chalice.displayDescription.includes('Slowly nourishes you'), 'description stays short');
 context.player.artifact = chalice;
 for (let level = 1; level <= 10; level++) {
   assert.equal(chalice.level, level);
-  assert.equal(chalice.healingInterval, 11 - level);
-  healingTick(0); // Full health resets the healing clock.
-  for (let turn = 1; turn < chalice.healingInterval; turn++) {
-    healingTick();
-    assert.equal(context.player.healthPoints, 90, 'no early healing');
+  assert.equal(chalice.feedingInterval, 16 - level);
+  feedingTick(0); // Full hunger resets the feeding clock.
+  for (let turn = 1; turn < chalice.feedingInterval; turn++) {
+    feedingTick();
+    assert.equal(context.player.hunger, 90, 'no early feeding');
   }
-  healingTick();
-  assert.equal(context.player.healthPoints, 91, 'heals exactly one HP');
-  for (let i = 0; i < 100; i++) healingTick();
-  assert.equal(chalice.level, level, 'healing never grants levels');
+  feedingTick();
+  assert.equal(context.player.hunger, 91, 'feeds exactly one food');
+  assert.equal(context.player.healthPoints, 99, 'feeding never heals directly');
+  for (let i = 0; i < 100; i++) feedingTick();
+  assert.equal(chalice.level, level, 'feeding never grants levels');
   if (level === 10) break;
   const threshold = 5 * level;
   assert.equal(chalice.killsToNextLevel, threshold);
   for (let i = 0; i < threshold - 1; i++) monster.onDestroy();
   assert.equal(chalice.level, level, 'must not level early');
-  assert.equal(chalice.displayDescription, 'Slowly regenerates health while equipped.', 'progress is not shown in the description');
-  context.player.healthPoints = context.player.maxHealthPoints;
-  monster.onDestroy(); // Kills count even at full health.
+  assert.equal(chalice.displayDescription, 'Slowly nourishes you while equipped.', 'progress is not shown in the description');
+  context.player.hunger = context.player.maxHunger;
+  monster.onDestroy(); // Kills count even at full hunger.
   assert.equal(chalice.level, level + 1);
 }
-for (let i = 0; i < 1000; i++) { monster.onDestroy(); healingTick(); }
+for (let i = 0; i < 1000; i++) { monster.onDestroy(); feedingTick(); }
 assert.equal(chalice.level, 10);
-assert.equal(context.player.healthPoints, 91);
-assert.equal(chalice.displayDescription, 'Slowly regenerates health while equipped.');
+// The 1000 resets above end mid-cycle, so tick (without resetting hunger)
+// until the next pulse lands, at most one interval away.
+for (let i = 0; i < chalice.feedingInterval && context.player.hunger !== 91; i++) effect.tick(context.player, context);
+assert.equal(context.player.hunger, 91);
+assert.equal(context.player.healthPoints, 99, 'the chalice never restores health');
+assert.equal(chalice.displayDescription, 'Slowly nourishes you while equipped.');
 upgrade(chalice);
 assert.equal(chalice.level, 10, 'generic upgrades must respect the artifact cap');
-healingTick(1);
-assert.equal(context.player.healthPoints, 100);
-assert.ok(!context.messages.some(message => message.includes('regenerates')), 'passive chalice healing is silent');
+context.player.hunger = context.player.maxHunger - 1;
+for (let i = 0; i < chalice.feedingInterval && context.player.hunger !== 100; i++) effect.tick(context.player, context);
+assert.equal(context.player.hunger, 100);
+assert.equal(context.player.healthPoints, 99);
+assert.ok(!context.messages.some(message => message.includes('nourishes')), 'passive chalice feeding is silent');
 chalice.unequip(); assert.equal(effect, undefined);
 
 // Actual inventory cell renderer: backpack/unidentified and equipped/identified
@@ -562,7 +572,7 @@ const inventory = new InventoryWindow(scene, {
 inventory.winRoot = { add() {} };
 chalice.identified = false; inventory.renderCell(0, 0, chalice, false);
 chalice.identified = true; inventory.renderCell(0, 0, chalice, true);
-assert.deepEqual(drawn, [['chalice-of-blood', 0], ['chalice-of-blood', 0]]);
+assert.deepEqual(drawn, [['chalice-of-nutrition', 0], ['chalice-of-nutrition', 0]]);
 
 class BasicHeroStub {
   talentRank() { return 0; }
@@ -606,7 +616,7 @@ function pngPixels(path) {
   }
   return pixels;
 }
-for (const name of ['ration', 'chalice-of-blood']) {
+for (const name of ['ration', 'chalice-of-nutrition']) {
   const pixels = pngPixels(`public/rogue0/items/${name}.png`);
   const alpha = Array.from(pixels).filter((_value, i) => i % 4 === 3);
   assert.ok(alpha.every(value => value === 0 || value === 255));

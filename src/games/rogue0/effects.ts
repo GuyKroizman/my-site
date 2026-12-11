@@ -559,8 +559,8 @@ const EFFECT_DESCRIPTIONS: Record<string, string> = {
   "mind-vision": "Senses nearby enemies through walls.",
   blinded: "Sight reduced to your tile; accuracy -25.",
   rooted: "Cannot move.",
-  "chalice-regeneration": "Regenerates health over time from the Chalice of Blood.",
-  "chalice-drain": "Drains health over time from a cursed Chalice of Blood."
+  "chalice-nourishment": "Restores food over time from the Chalice of Nutrition.",
+  "chalice-drain": "Drains food over time from a cursed Chalice of Nutrition."
 };
 
 export function describeEffect(effect: StatusEffect): string {

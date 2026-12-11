@@ -6,7 +6,7 @@ import Cleric from './classes/cleric';
 import Elf from './classes/elf';
 import Wizard from './classes/wizard';
 import BerserkPotion from './items/berserkPotion';
-import ChaliceOfBlood from './items/ChaliceOfBlood';
+import ChaliceOfNutrition from './items/ChaliceOfNutrition';
 import Chest from './items/chest';
 import SkeletalRemains from './items/skeletalRemains';
 import FangOfTheBeast from './items/FangOfTheBeast';
@@ -79,7 +79,11 @@ export const saveRegistry: Registry = {
   './classes/warrior.ts:default': Warrior,
   './classes/wizard.ts:default': Wizard,
   './items/berserkPotion.ts:default': BerserkPotion,
-  './items/ChaliceOfBlood.ts:default': ChaliceOfBlood,
+  // Chalice of Blood was renamed to the Chalice of Nutrition. The historical
+  // path-key stays as a decode alias for existing v1 saves; the semantic ID
+  // listed after it is the canonical encoding for new saves.
+  './items/ChaliceOfBlood.ts:default': ChaliceOfNutrition,
+  'item:chalice-of-nutrition': ChaliceOfNutrition,
   './items/chest.ts:default': Chest,
   'item:skeletal-remains': SkeletalRemains,
   // The standalone Cursed Gem was retired. Its old wire ID stays as an alias

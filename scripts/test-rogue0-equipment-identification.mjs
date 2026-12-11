@@ -293,7 +293,7 @@ for (let tier = 1; tier <= 5; tier++) {
   const ctx = { messages: [] };
   for (const [equipSlot, label] of [['ring', 'Ring'], ['artifact', 'Artifact']]) {
     const item = Object.assign(new Entity(), {
-      context: ctx, type: 'item', equipSlot, name: equipSlot === 'ring' ? 'Ring of Haste' : 'Chalice of Blood',
+      context: ctx, type: 'item', equipSlot, name: equipSlot === 'ring' ? 'Ring of Haste' : 'Chalice of Nutrition',
       level: 2, identified: false,
     });
     assert.equal(item.isRecognizableEquipment, equipSlot === 'artifact');

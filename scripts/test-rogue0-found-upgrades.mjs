@@ -19,7 +19,7 @@ assert.equal(canBeFoundUpgraded(makeItem({ equipSlot: 'armor', name: 'Cloth Armo
 assert.equal(canBeFoundUpgraded(makeItem({ equipSlot: 'junk', name: 'Wand of Frost', textureKey: 'wand-frost' })), true, 'wands');
 assert.equal(canBeFoundUpgraded(makeItem({ equipSlot: 'weapon', name: 'Scroll of Fireball' })), false, 'weapon-slot spell scrolls are starting gear');
 assert.equal(canBeFoundUpgraded(makeItem({ equipSlot: 'ring', name: 'Ring of Might' })), false);
-assert.equal(canBeFoundUpgraded(makeItem({ equipSlot: 'artifact', name: 'Chalice of Blood' })), false);
+assert.equal(canBeFoundUpgraded(makeItem({ equipSlot: 'artifact', name: 'Chalice of Nutrition' })), false);
 assert.equal(canBeFoundUpgraded(makeItem({ equipSlot: 'consumable', name: 'Potion of Healing' })), false);
 assert.equal(canBeFoundUpgraded(makeItem({ type: 'enemy', equipSlot: 'junk', name: 'Rat' })), false);
 

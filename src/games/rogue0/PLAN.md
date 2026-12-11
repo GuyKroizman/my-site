@@ -561,7 +561,7 @@ guards, and `scripts/test-rogue0-cursed-items.mjs`.
   a zap may redirect the wand's own effect onto the caster instead of the
   target (a cursed Firebolt ignites you), still spending the charge. Cursed
   artifacts roll the **Corrupted** curse, interpreted per artifact: the
-  Chalice of Blood drains health instead of regenerating, and the Fang of the
+  Chalice of Nutrition drains food instead of nourishing, and the Fang of the
   Beast inverts its damage bonus into a penalty. Artifacts use the existing
   lock-on guards; wands remain backpack tools and are never locked on.
 - [x] **Lock-on & reveal.** Keep the existing unequip/drop/throw guards for

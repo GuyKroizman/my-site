@@ -43,7 +43,7 @@ export const SHOP_ITEM_IDS: Record<string, string> = {
   'weapon': './items/tieredEquipment.ts:TieredWeapon',
   'armor': './items/tieredEquipment.ts:TieredArmor',
   'ration': './items/ration.ts:default',
-  'chalice-of-blood': './items/ChaliceOfBlood.ts:default',
+  'chalice-of-nutrition': 'item:chalice-of-nutrition',
   'fang-of-the-beast': './items/FangOfTheBeast.ts:default',
   'boot': './items/Shoe.ts:default',
 };

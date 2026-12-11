@@ -233,7 +233,7 @@ for (const type of ['enemy', 'player']) {
   assert.equal(victim.effects.length, 1);
   assert.equal(victim.effects[0].poisonDamage, 3);
   assert.equal(victim.effects[0].nextTick, phase);
-  const { restoreEffects } = load('saveEffects', { effects });
+  const { restoreEffects } = load('saveEffects', { effects, ChaliceOfNutrition: class {} });
   victim.effects = restoreEffects(JSON.parse(JSON.stringify(victim.effects)));
   ctx.simulationTime = phase; victim.tickEffects();
   assert.equal(victim.healthPoints, 17, 'restored poison ticks with saved potency, not factory defaults');

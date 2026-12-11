@@ -11,9 +11,9 @@ const { TieredWeapon, TieredArmor, WEAPON_TEXTURES } = load('src/games/rogue0/it
   Entity, Phaser: { Math: { Between: (_min, max) => max } },
 });
 const effects = load('src/games/rogue0/effects.ts', { spawnEntityFloatingText() {}, dungeon: {} });
-const ChaliceOfBlood = load('src/games/rogue0/items/ChaliceOfBlood.ts', { Entity }).default;
+const ChaliceOfNutrition = load('src/games/rogue0/items/ChaliceOfNutrition.ts', { Entity }).default;
 const Gold = load('src/games/rogue0/items/gold.ts', { Entity }).default;
-const { restoreEffects } = load('src/games/rogue0/saveEffects.ts', { effects, ChaliceOfBlood });
+const { restoreEffects } = load('src/games/rogue0/saveEffects.ts', { effects, ChaliceOfNutrition });
 const registry = { weapon: TieredWeapon, armor: TieredArmor };
 const context = { messages: [], visibleTiles: new Set(), simulationTime: 4.5 };
 const weapon = new TieredWeapon(context, undefined, undefined, 5);
@@ -58,19 +58,29 @@ assert.deepEqual(restored.floors.get(1).seen[4], [true, false, true]);
 // A sparse fog row becomes explicit undefined after JSON: snapshotting it again
 // must not throw (browser resume regression).
 assert.doesNotThrow(() => restored.floors.get(1).seen.map(row => [...(row ?? [])]));
-const chalice = new ChaliceOfBlood(context);
+const chalice = new ChaliceOfNutrition(context);
 chalice.level = 5;
-chalice.healingTurns = 5;
-chalice.bloodProgress = 7;
-const artifactSave = encodeGraph({ artifact: chalice, effects: [chalice.regenEffect()] }, { chalice: ChaliceOfBlood });
-const artifactRun = decodeGraph(JSON.parse(JSON.stringify(artifactSave)), { chalice: ChaliceOfBlood });
+chalice.feedingTurns = 10; // One tick short of the level-5 feeding interval (11).
+chalice.killProgress = 7;
+const artifactSave = encodeGraph({ artifact: chalice, effects: [chalice.nourishEffect()] }, { chalice: ChaliceOfNutrition });
+const artifactRun = decodeGraph(JSON.parse(JSON.stringify(artifactSave)), { chalice: ChaliceOfNutrition });
 const artifactEffects = restoreEffects(artifactRun.effects, artifactRun.artifact);
-const wounded = { healthPoints: 5, maxHealthPoints: 10 };
-artifactEffects[0].tick(wounded);
-assert.equal(wounded.healthPoints, 6, 'artifact resumes healing counter and callback against restored instance');
-assert.equal(artifactRun.artifact.healingTurns, 0);
-assert.equal(artifactRun.artifact.bloodProgress, 7);
-assert.equal(chalice.healingTurns, 5, 'restored callback never touches original artifact');
+const hungry = { healthPoints: 5, maxHealthPoints: 10, hunger: 50, maxHunger: 100,
+  restoreHunger(amount) { this.hunger = Math.min(this.maxHunger, this.hunger + amount); } };
+artifactEffects[0].tick(hungry);
+assert.equal(hungry.hunger, 51, 'artifact resumes feeding counter and callback against restored instance');
+assert.equal(hungry.healthPoints, 5, 'restored nourishment never heals');
+assert.equal(artifactRun.artifact.feedingTurns, 0);
+assert.equal(artifactRun.artifact.killProgress, 7);
+assert.equal(chalice.feedingTurns, 10, 'restored callback never touches original artifact');
+// A Chalice of Blood save carries the old healing effect id and name; both
+// migrate onto the nourishment pulse instead of resurrecting the heal.
+const legacyEffects = restoreEffects([{ id: 'chalice-regeneration', name: 'Regeneration', duration: Infinity, manualExpiry: true }], artifactRun.artifact);
+assert.equal(legacyEffects[0].id, 'chalice-nourishment', 'legacy chalice effect id migrates');
+assert.equal(legacyEffects[0].name, 'Nourishment', 'legacy chalice effect name migrates');
+for (let i = 0; i < artifactRun.artifact.feedingInterval; i++) legacyEffects[0].tick(hungry);
+assert.equal(hungry.hunger, 52, 'migrated legacy effect feeds instead of healing');
+assert.equal(hungry.healthPoints, 5);
 const knowledge = { appearances: [['potion:Healing', 'potion-3']], known: ['potion:Healing'] };
 restoreConsumableKnowledge(context, knowledge);
 assert.deepEqual(saveConsumableKnowledge(context), knowledge);
@@ -110,7 +120,15 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     tier: 1, equipSlot: 'consumable', goldAmount: 7, count: 3, tile: 218,
     identified: true,
   });
-  hero.backpack = [scroll, ...legacyWeapons, legacyCursedGem];
+  // A Chalice of Blood checkpoint: old name, description, art and private
+  // counter field names, decoded through the historical wire alias.
+  const legacyChalice = Object.assign(Object.create(ChaliceOfNutrition.prototype), {
+    context: savedContext, type: 'item', name: 'Chalice of Blood',
+    description: 'Slowly regenerates health while equipped, growing stronger as you defeat monsters.',
+    textureKey: 'chalice-of-blood', tier: 1, equipSlot: 'artifact', level: 3,
+    bloodProgress: 4, healingTurns: 9, identified: true, cursed: false, count: 1, effects: [],
+  });
+  hero.backpack = [scroll, ...legacyWeapons, legacyCursedGem, legacyChalice];
   hero.quickslots = [legacyCursedGem];
   hero.weapon = legacyWeapons[4];
   Object.assign(hero.weapon, { cursed: true, curseId: 'friendly' });
@@ -159,7 +177,8 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     IceElemental, TieredWeapon, Ghoul, Brute, Quloptsh, Skeleton, Boss,
     './items/gold.ts:default': Gold,
     './items/cursedGem.ts:default': Gold,
-    './items/PotionOfStrength.ts:default': PotionOfStrength };
+    './items/PotionOfStrength.ts:default': PotionOfStrength,
+    './items/ChaliceOfBlood.ts:default': ChaliceOfNutrition };
   const mapgen = load('src/games/rogue0/mapgen.ts', { isBlocking: () => false });
   const graph = encodeGraph({ player: hero, floor: 1, time: 0, nextTick: 1, messages: [],
     bossesSlain: new Set([5, 10]),
@@ -176,6 +195,7 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     Mimic: class {}, SwarmOfFlies: class {}, Chest: class {},
     CHEST_TEXTURE: 'chest-closed',
     IceElemental, Ghoul, Brute, Quloptsh, Skeleton,
+    ChaliceOfNutrition,
     Shoe: class {},
     ICE_ELEMENTAL_TEXTURE: 'monster-ice-elemental',
     // The run decoder validates the saved chasm floor against the generator's
@@ -206,6 +226,16 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   assert.equal(migratedGold.consumable, false, 'the retired gem has no use action');
   assert.equal(migratedGold.requiresItemTarget, false, 'no curse-reroll targeting remains');
   assert.equal(migratedGold.count, 3, 'migration preserves the stack');
+  const migratedChalice = run.player.backpack[7];
+  assert.ok(migratedChalice instanceof ChaliceOfNutrition, 'a legacy Chalice of Blood decodes as the Chalice of Nutrition');
+  assert.equal(migratedChalice.name, 'Chalice of Nutrition', 'legacy chalice is renamed on load');
+  assert.equal(migratedChalice.textureKey, 'chalice-of-nutrition', 'legacy chalice art is replaced');
+  assert.ok(migratedChalice.description.startsWith('Slowly nourishes you'), 'legacy chalice description is replaced');
+  assert.equal(migratedChalice.level, 3, 'chalice migration preserves its level');
+  assert.equal(migratedChalice.killProgress, 4, 'legacy blood progress becomes kill progress');
+  assert.equal(migratedChalice.feedingTurns, 9, 'legacy healing counter becomes the feeding counter');
+  assert.equal(migratedChalice.bloodProgress, undefined, 'legacy counter fields are removed');
+  assert.equal(migratedChalice.healingTurns, undefined, 'legacy counter fields are removed');
   const restoredBosses = run.floors.get(1).entities.filter(entity => entity.name === 'The Writhing Maw');
   assert.equal(restoredBosses.length, 2, 'both legacy boss names are renamed when the save is loaded');
   for (const restoredBoss of restoredBosses) {
@@ -461,7 +491,7 @@ assert.deepEqual(readRunSave(), {});
     ScrollOfUpgrade: class {}, ScrollOfRemoveCurse: class {}, TieredWeapon: class {},
     WEAPON_TEXTURES: [], Mimic: class {}, SwarmOfFlies: class {}, Chest: class {},
     CHEST_TEXTURE: 'chest-closed', IceElemental: class {}, Ghoul: class {}, Brute: class {},
-    Quloptsh: class {}, Skeleton: class {}, Shoe,
+    Quloptsh: class {}, Skeleton: class {}, Shoe, ChaliceOfNutrition,
     ICE_ELEMENTAL_TEXTURE: 'monster-ice-elemental',
     isChasmRoomFloor: mapgen.isChasmRoomFloor, pickChasmRoomFloor: mapgen.pickChasmRoomFloor,
   });

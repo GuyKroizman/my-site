@@ -17,6 +17,7 @@ import Wand from './items/wand';
 import Chest from './items/chest';
 import { TieredWeapon, WEAPON_TEXTURES } from './items/tieredEquipment';
 import Shoe from './items/Shoe';
+import ChaliceOfNutrition from './items/ChaliceOfNutrition';
 import Skeleton from './monsters/skelaton';
 import { CHEST_TEXTURE } from './chestTextures';
 import Mimic from './monsters/mimic';
@@ -132,6 +133,21 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
     }
     // Boot rename migration (keeps old saves readable).
     if (entity instanceof Shoe) entity.textureKey = 'junk-boot';
+    // Chalice of Blood → Chalice of Nutrition: old saves decode through the
+    // historical wire alias in saveRegistry but still carry the old name,
+    // description, art and private counter field names. Adopt the current
+    // identity from a fresh instance and carry the counters across.
+    if (entity instanceof ChaliceOfNutrition) {
+      const defaults = new ChaliceOfNutrition(context);
+      entity.name = defaults.name;
+      entity.description = defaults.description;
+      entity.textureKey = defaults.textureKey;
+      const legacy = entity as any;
+      if (legacy.killProgress === undefined) legacy.killProgress = legacy.bloodProgress ?? 0;
+      if (legacy.feedingTurns === undefined) legacy.feedingTurns = legacy.healingTurns ?? 0;
+      delete legacy.bloodProgress;
+      delete legacy.healingTurns;
+    }
     // Scroll classes now carry the generic 'scroll' marker; older saves stored
     // a type-named texture (scroll-teleport, …). Normalise it — the visible
     // glyph comes from the per-run scroll_1…scroll_10 appearance assignment,

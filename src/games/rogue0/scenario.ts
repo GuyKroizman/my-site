@@ -108,7 +108,7 @@ function categoryOf(ctor: ScenarioCtor): ScenarioCategory {
   if (/Scroll/.test(ctor.name)) return 'scroll';
   if (isOrExtends(ctor, TieredArmor)) return 'armor';
   if (/^(Ration)$/.test(ctor.name)) return 'food';
-  if (/^(Gold|Chest|ChaliceOfBlood|FangOfTheBeast|Shoe|StoneOfBlink|StoneOfDetectCurse|StoneOfSwap)$/.test(ctor.name)) {
+  if (/^(Gold|Chest|ChaliceOfNutrition|FangOfTheBeast|Shoe|StoneOfBlink|StoneOfDetectCurse|StoneOfSwap)$/.test(ctor.name)) {
     return 'treasure';
   }
   return 'weapon';

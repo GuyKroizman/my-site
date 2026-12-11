@@ -179,13 +179,13 @@ const ringCtx = () => ({ messages: [], player: {
   assert.equal(ctx.player.accuracy, 95);
 }
 
-// --- Cursed artifacts: Chalice drains instead of regenerating; Fang inverts.
+// --- Cursed artifacts: Chalice drains food instead of nourishing; Fang inverts.
 const artifactPlayer = () => Object.assign(new Entity(), {
-  effects: [], healthPoints: 10, maxHealthPoints: 20, artifact: undefined,
+  effects: [], healthPoints: 10, maxHealthPoints: 20, hunger: 50, maxHunger: 100, artifact: undefined,
 });
 const artifactApply = (e, eff) => { (e.effects ??= []).push(eff); };
 const artifactRemove = (e, id) => { e.effects = (e.effects ?? []).filter(x => x.id !== id); };
-const ChaliceOfBlood = load('src/games/rogue0/items/ChaliceOfBlood.ts', {
+const ChaliceOfNutrition = load('src/games/rogue0/items/ChaliceOfNutrition.ts', {
   Entity, identify: (e) => { e.identified = true; },
   applyEffect: artifactApply, removeEffect: artifactRemove,
   dungeon: { log() {} },
@@ -196,24 +196,25 @@ const FangOfTheBeast = load('src/games/rogue0/items/FangOfTheBeast.ts', {
 }).default;
 {
   const player = artifactPlayer();
-  const chalice = new ChaliceOfBlood({ player });
+  const chalice = new ChaliceOfNutrition({ player });
   chalice.cursed = true; chalice.curseId = 'corrupted';
   player.artifact = chalice;
   chalice.equip();
-  assert.ok(player.effects.some(e => e.id === 'chalice-drain'), 'cursed chalice applies a drain instead of regeneration');
+  assert.ok(player.effects.some(e => e.id === 'chalice-drain'), 'cursed chalice applies a drain instead of nourishment');
   chalice.cursed = false;
   chalice.onUncursed();
-  assert.ok(player.effects.some(e => e.id === 'chalice-regeneration'), 'uncursing restores regeneration');
+  assert.ok(player.effects.some(e => e.id === 'chalice-nourishment'), 'uncursing restores nourishment');
   assert.ok(!player.effects.some(e => e.id === 'chalice-drain'), 'uncursing removes the drain');
 }
 {
   const player = artifactPlayer();
-  const chalice = new ChaliceOfBlood({ player });
+  const chalice = new ChaliceOfNutrition({ player });
   chalice.cursed = true; chalice.curseId = 'corrupted';
   player.artifact = chalice;
   const drain = chalice.drainEffect();
-  for (let i = 0; i < 10; i++) drain.tick(player);
-  assert.equal(player.healthPoints, 9, 'cursed chalice drains 1 health per interval');
+  for (let i = 0; i < chalice.feedingInterval; i++) drain.tick(player);
+  assert.equal(player.hunger, 49, 'cursed chalice drains 1 food per interval');
+  assert.equal(player.healthPoints, 10, 'cursed chalice does not damage health directly');
 }
 {
   const fang = new FangOfTheBeast({ player: artifactPlayer() });

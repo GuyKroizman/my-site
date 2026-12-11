@@ -19,7 +19,7 @@ const RINGS = ['accuracy', 'evasion', 'elements', 'haste', 'might'].map(kind => 
 // Blink/Detect Curse are common utility stones. Infusion and Swap are rarer
 // tricks worth having on the shelf: each shares their row at one third of
 // their weight.
-const ARTIFACTS = ['chalice-of-blood', 'fang-of-the-beast'];
+const ARTIFACTS = ['chalice-of-nutrition', 'fang-of-the-beast'];
 
 type WeightedKind = { kind: string; weight: number };
 const weighted = (kinds: string[], weight = 1): WeightedKind[] => kinds.map(kind => ({ kind, weight }));

@@ -67,7 +67,7 @@ assert.notDeepEqual(statusIconPixels('brand-new-effect'), statusIconPixels('burn
 // source so a future effect cannot be added without noticing this test.
 const declaredIds = [
   ...fs.readFileSync('src/games/rogue0/effects.ts', 'utf8').matchAll(/id:\s*["']([a-z0-9-]+)["']/g),
-  ...fs.readFileSync('src/games/rogue0/items/ChaliceOfBlood.ts', 'utf8').matchAll(/id:\s*["']([a-z0-9-]+)["']/g)
+  ...fs.readFileSync('src/games/rogue0/items/ChaliceOfNutrition.ts', 'utf8').matchAll(/id:\s*["']([a-z0-9-]+)["']/g)
 ].map(match => match[1]);
 const uniqueDeclared = [...new Set(declaredIds)];
 assert.ok(uniqueDeclared.length >= 20, 'found the effect ids to check against');

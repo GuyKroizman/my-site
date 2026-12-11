@@ -100,7 +100,7 @@ import RingOfEvasion from "./items/RingOfEvasion";
 import RingOfElements from "./items/RingOfElements";
 import RingOfHaste from "./items/RingOfHaste";
 import RingOfMight from "./items/RingOfMight";
-import ChaliceOfBlood from "./items/ChaliceOfBlood";
+import ChaliceOfNutrition from "./items/ChaliceOfNutrition";
 import FangOfTheBeast from "./items/FangOfTheBeast";
 import Ration from "./items/ration";
 import Quloptsh from "./monsters/quloptsh";
@@ -253,7 +253,7 @@ const LOOT_TABLE: Array<[LootClass, number]> = [
   [RingOfElements, 2],
   [RingOfHaste, 2],
   [RingOfMight, 2],
-  [ChaliceOfBlood, 1],
+  [ChaliceOfNutrition, 1],
   [FangOfTheBeast, 1]
 ];
 
@@ -375,7 +375,7 @@ export class Scene0 extends Phaser.Scene {
     this.load.spritesheet('crystal-tiles', crystalTilesUrl, THEME_SHEET);
     this.load.spritesheet('volcanic-tiles', volcanicTilesUrl, THEME_SHEET);
     this.load.image("ration", "/rogue0/items/ration.png");
-    this.load.image("chalice-of-blood", "/rogue0/items/chalice-of-blood.png");
+    this.load.image("chalice-of-nutrition", "/rogue0/items/chalice-of-nutrition.png");
     this.load.image("fang-of-the-beast", "/rogue0/items/fang-of-the-beast.png");
     // Tier-3 falchion, tier-4 greatsword, tier-5 greataxe and all five armor
     // tiers are real PNG assets (from 1024px sources); only weapon tiers 1-2

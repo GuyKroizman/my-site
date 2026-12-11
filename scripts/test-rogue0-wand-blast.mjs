@@ -533,7 +533,7 @@ for (const player of [false, true]) {
   effects.tickEffects(actor, f.context);
   assert.equal(actor.effects[0].duration, 3);
   const saved = JSON.parse(JSON.stringify(actor.effects));
-  const { restoreEffects } = load('saveEffects', { effects, ChaliceOfBlood: class {} });
+  const { restoreEffects } = load('saveEffects', { effects, ChaliceOfNutrition: class {} });
   actor.effects = restoreEffects(saved);
   if (!player) f.hero.nextActionTime = 4;
   manager.update(f.context.entities);

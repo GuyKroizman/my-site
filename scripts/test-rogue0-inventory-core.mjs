@@ -340,7 +340,7 @@ assert.equal(equipSoundKind(gear('weapon', { name: 'Greatsword' })), 'weapon',
   const falchion = new Item({ equipSlot: 'weapon', name: 'Falchion', displayName: 'Falchion ? (Tier 3)' });
   const mail = new Item({ equipSlot: 'armor', name: 'Mail Armor', displayName: 'Mail Armor ? (Tier 3)' });
   const ring = new Item({ equipSlot: 'ring', name: 'Ring of Might', displayName: 'Ring of Might +2' });
-  const artifact = new Item({ equipSlot: 'artifact', name: 'Chalice of Blood', displayName: 'Chalice of Blood ?' });
+  const artifact = new Item({ equipSlot: 'artifact', name: 'Chalice of Nutrition', displayName: 'Chalice of Nutrition ?' });
   // Wands carry the default junk slot; only their visible wand artwork groups them.
   const wand = new Item({ equipSlot: 'junk', textureKey: 'wand-fire', name: 'Wand of Firebolt', displayName: 'Wand “Bakor” ?' });
   const potionAliasB = new Item({ name: 'Potion of Healing', displayName: 'Potion “Bakor”', identified: false });
