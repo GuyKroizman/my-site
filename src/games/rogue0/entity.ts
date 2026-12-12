@@ -74,7 +74,7 @@ export function saveConsumableKnowledge(context: GameContext) {
     known: [...(knownConsumables.get(context) ?? new Set<string>())] };
 }
 // Scroll artwork is a shuffled appearance pool, so its files/textures use
-// neutral numbered names (scroll_1…scroll_10, public/rogue0/items/scroll_*.png).
+// neutral numbered names (scroll_1…scroll_10, assets/items/scrolls/scroll_*.png).
 // They must not be named after scroll types: the glyph assigned to a type is
 // rerolled every run, so a type-named file would falsely imply a fixed mapping.
 export const SCROLL_APPEARANCES: readonly string[] =

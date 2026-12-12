@@ -617,7 +617,7 @@ function pngPixels(path) {
   return pixels;
 }
 for (const name of ['ration', 'chalice-of-nutrition']) {
-  const pixels = pngPixels(`public/rogue0/items/${name}.png`);
+  const pixels = pngPixels(`src/games/rogue0/assets/items/${name}.png`);
   const alpha = Array.from(pixels).filter((_value, i) => i % 4 === 3);
   assert.ok(alpha.every(value => value === 0 || value === 255));
   assert.equal(alpha[0], 0); assert.ok(alpha.filter(value => value === 255).length > 65);

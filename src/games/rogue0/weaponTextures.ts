@@ -4,7 +4,7 @@ import { WEAPON_TEXTURES } from "./items/tieredEquipment";
 // Hand-placed 16px sprites for tiers 1-2: diagonal swords grow in length and
 // blade width. No gradients or subpixel strokes, so edges stay crisp at the
 // game's nearest-neighbor zoom. Tiers 3-5 (falchion, greatsword, greataxe) are
-// real PNGs loaded by scene0.ts from public/rogue0/items/ under the same keys.
+// real PNGs in assets/weapons/, loaded by scene0.ts under the same keys.
 // . transparent, # outline, e edge, s steel, d bevel/fullers,
 // g gold/brass, b dark metal, h leather, l leather wrap, j inset jewel.
 const PALETTE: Record<string, number> = {

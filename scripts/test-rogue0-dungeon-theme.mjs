@@ -14,10 +14,10 @@ const floors = Array.from({ length: 25 }, (_, i) => i + 1);
 for (const floor of [...floors, 0, 26]) {
   const prefix = expected[floor - 1] ?? 'stone';
   assert.deepEqual(dungeonTheme(floor), { tiles: `${prefix}-tiles`, wallFrame: WALL_TILE });
-  assert.ok(fs.existsSync(`src/games/rogue0/assets/${prefix}-tiles.png`));
+  assert.ok(fs.existsSync(`src/games/rogue0/assets/terrain/${prefix}-tiles.png`));
   // Floor and wall live in one sheet per theme; a second wall PNG is the
   // duplicate this layout was collapsed from.
-  assert.ok(!fs.existsSync(`src/games/rogue0/assets/${prefix}-wall.png`));
+  assert.ok(!fs.existsSync(`src/games/rogue0/assets/terrain/${prefix}-wall.png`));
 }
 const dungeon = fs.readFileSync('src/games/rogue0/dungeon.ts', 'utf8');
 const scene = fs.readFileSync('src/games/rogue0/scene0.ts', 'utf8');
@@ -32,14 +32,14 @@ assert.ok(scene.includes('this.syncWallDecal(key, x, y, theme, raised,'), 'decal
 for (const theme of ['stone', 'crypt', 'sandstone', 'crystal', 'volcanic']) {
   assert.ok(scene.includes(`this.load.spritesheet('${theme}-tiles', ${theme}TilesUrl, THEME_SHEET)`));
   // All five sheets share one layout, so the shared wall frame index is valid.
-  const image = fs.readFileSync(`src/games/rogue0/assets/${theme}-tiles.png`);
-  assert.deepEqual(image.subarray(16, 24), fs.readFileSync('src/games/rogue0/assets/stone-tiles.png').subarray(16, 24));
+  const image = fs.readFileSync(`src/games/rogue0/assets/terrain/${theme}-tiles.png`);
+  assert.deepEqual(image.subarray(16, 24), fs.readFileSync('src/games/rogue0/assets/terrain/stone-tiles.png').subarray(16, 24));
 }
 // Every sheet is a 16px grid with 1px spacing, which is what makes the
 // spritesheet frame index equal the tilemap tile index.
 assert.ok(scene.includes('frameWidth: 16, frameHeight: 16, spacing: 1'));
-const sheetWidth = fs.readFileSync('src/games/rogue0/assets/stone-tiles.png').readUInt32BE(16);
-const sheetHeight = fs.readFileSync('src/games/rogue0/assets/stone-tiles.png').readUInt32BE(20);
+const sheetWidth = fs.readFileSync('src/games/rogue0/assets/terrain/stone-tiles.png').readUInt32BE(16);
+const sheetHeight = fs.readFileSync('src/games/rogue0/assets/terrain/stone-tiles.png').readUInt32BE(20);
 const columns = Math.floor((sheetWidth + 1) / 17);
 const rows = Math.floor((sheetHeight + 1) / 17);
 assert.ok(WALL_TILE < columns * rows, `wall frame ${WALL_TILE} must exist in a ${columns}x${rows} sheet`);

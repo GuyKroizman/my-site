@@ -1,14 +1,14 @@
 import Phaser from "phaser";
-import shopArtUrl from './assets/shop.png';
+import shopArtUrl from './assets/scenes/shop.png';
 import { placeStorePortal } from './store/portal';
 import { generatePortalTexture, PORTAL_TEXTURE, portalFrame } from './portalVisuals';
 import { showSurpriseVisual, updateSurpriseVisuals, clearSurpriseVisuals } from './surpriseVisuals';
 // Vite emits content-hashed URLs, so deployed art cannot reuse an older file.
-import stoneTilesUrl from './assets/stone-tiles.png';
-import cryptTilesUrl from './assets/crypt-tiles.png';
-import sandstoneTilesUrl from './assets/sandstone-tiles.png';
-import crystalTilesUrl from './assets/crystal-tiles.png';
-import volcanicTilesUrl from './assets/volcanic-tiles.png';
+import stoneTilesUrl from './assets/terrain/stone-tiles.png';
+import cryptTilesUrl from './assets/terrain/crypt-tiles.png';
+import sandstoneTilesUrl from './assets/terrain/sandstone-tiles.png';
+import crystalTilesUrl from './assets/terrain/crystal-tiles.png';
+import volcanicTilesUrl from './assets/terrain/volcanic-tiles.png';
 import { doorStyleName, doorTextureKeys, dungeonThemeName, WALL_TILE } from './dungeonTheme';
 import { stairsHint } from './uiLabels';
 import { dialogBubbleWrapWidth, layoutDialogBubble } from './dialogBubbleLayout';
@@ -23,16 +23,43 @@ const THEME_SHEET = { frameWidth: 16, frameHeight: 16, spacing: 1 };
 // of Infusion.
 export const CHASM_CHEST_GOLD = 150;
 
-import heroArtUrl from './assets/hero-color.png';
+import heroArtUrl from './assets/characters/hero-color.png';
 import cultistArtUrl from './assets/monsters/cultist.png';
 import goblinArtUrl from './assets/monsters/goblin.png';
 import ghoulArtUrl from './assets/monsters/ghoul.png';
 import bruteArtUrl from './assets/monsters/brute.png';
 import quloptshArtUrl from './assets/monsters/quloptsh.png';
 import skeletonArtUrl from './assets/monsters/skeleton.png';
-import grass0Url from './assets/tall-grass-0.png';
-import grass1Url from './assets/tall-grass-1.png';
-import grass2Url from './assets/tall-grass-2.png';
+import grass0Url from './assets/terrain/tall-grass-0.png';
+import grass1Url from './assets/terrain/tall-grass-1.png';
+import grass2Url from './assets/terrain/tall-grass-2.png';
+import rationArtUrl from './assets/items/ration.png';
+import chaliceArtUrl from './assets/items/chalice-of-nutrition.png';
+import fangArtUrl from './assets/items/fang-of-the-beast.png';
+import clothArmorArtUrl from './assets/armor/cloth-armor.png';
+import leatherArmorArtUrl from './assets/armor/leather-armor.png';
+import mailArmorArtUrl from './assets/armor/mail-armor.png';
+import scaleArmorArtUrl from './assets/armor/scale-armor.png';
+import plateArmorArtUrl from './assets/armor/plate-armor.png';
+import falchionArtUrl from './assets/weapons/falchion.png';
+import greatswordArtUrl from './assets/weapons/greatsword.png';
+import greataxeArtUrl from './assets/weapons/greataxe.png';
+
+// Scroll glyphs are a numbered set (scroll_1…scroll_10 plus the plain
+// unknown-scroll), imported explicitly like every other asset here —
+// import.meta.glob would break the node test loader, which evaluates this
+// file with its imports stripped. See assets/README.md for the full layout.
+import unknownScrollArtUrl from './assets/items/scrolls/scroll.png';
+import scroll1ArtUrl from './assets/items/scrolls/scroll_1.png';
+import scroll2ArtUrl from './assets/items/scrolls/scroll_2.png';
+import scroll3ArtUrl from './assets/items/scrolls/scroll_3.png';
+import scroll4ArtUrl from './assets/items/scrolls/scroll_4.png';
+import scroll5ArtUrl from './assets/items/scrolls/scroll_5.png';
+import scroll6ArtUrl from './assets/items/scrolls/scroll_6.png';
+import scroll7ArtUrl from './assets/items/scrolls/scroll_7.png';
+import scroll8ArtUrl from './assets/items/scrolls/scroll_8.png';
+import scroll9ArtUrl from './assets/items/scrolls/scroll_9.png';
+import scroll10ArtUrl from './assets/items/scrolls/scroll_10.png';
 import { updateHeroAnimation } from './heroAnimation';
 import { updateHeroBurning, clearHeroBurning } from './heroBurningVisuals';
 import { updateMonsterStatusVisuals, clearMonsterStatusVisuals } from './monsterStatusVisuals';
@@ -374,26 +401,42 @@ export class Scene0 extends Phaser.Scene {
     this.load.spritesheet('sandstone-tiles', sandstoneTilesUrl, THEME_SHEET);
     this.load.spritesheet('crystal-tiles', crystalTilesUrl, THEME_SHEET);
     this.load.spritesheet('volcanic-tiles', volcanicTilesUrl, THEME_SHEET);
-    this.load.image("ration", "/rogue0/items/ration.png");
-    this.load.image("chalice-of-nutrition", "/rogue0/items/chalice-of-nutrition.png");
-    this.load.image("fang-of-the-beast", "/rogue0/items/fang-of-the-beast.png");
+    this.load.image("ration", rationArtUrl);
+    this.load.image("chalice-of-nutrition", chaliceArtUrl);
+    this.load.image("fang-of-the-beast", fangArtUrl);
     // Tier-3 falchion, tier-4 greatsword, tier-5 greataxe and all five armor
     // tiers are real PNG assets (from 1024px sources); only weapon tiers 1-2
     // are generated in create().
-    this.load.image("armor-cloth", "/rogue0/items/cloth-armor.png");
-    this.load.image("armor-leather", "/rogue0/items/leather-armor.png");
-    this.load.image("armor-mail", "/rogue0/items/mail-armor.png");
-    this.load.image("armor-scale", "/rogue0/items/scale-armor.png");
-    this.load.image("armor-plate", "/rogue0/items/plate-armor.png");
-    this.load.image("weapon-falchion", "/rogue0/items/falchion.png");
-    this.load.image("weapon-greatsword", "/rogue0/items/greatsword.png");
-    this.load.image("weapon-greataxe", "/rogue0/items/greataxe.png");
+    this.load.image("armor-cloth", clothArmorArtUrl);
+    this.load.image("armor-leather", leatherArmorArtUrl);
+    this.load.image("armor-mail", mailArmorArtUrl);
+    this.load.image("armor-scale", scaleArmorArtUrl);
+    this.load.image("armor-plate", plateArmorArtUrl);
+    this.load.image("weapon-falchion", falchionArtUrl);
+    this.load.image("weapon-greatsword", greatswordArtUrl);
+    this.load.image("weapon-greataxe", greataxeArtUrl);
     // Neutral numbered glyphs (scroll_1…scroll_10): shuffled per run, so the
-    // file/texture names must not be tied to a scroll type.
+    // file/texture names must not be tied to a scroll type. The key→URL map
+    // is built here (not at module scope) because the node test loader
+    // evaluates this file with its imports stripped.
+    const scrollArtUrls: Record<string, string> = {
+      scroll_1: scroll1ArtUrl,
+      scroll_2: scroll2ArtUrl,
+      scroll_3: scroll3ArtUrl,
+      scroll_4: scroll4ArtUrl,
+      scroll_5: scroll5ArtUrl,
+      scroll_6: scroll6ArtUrl,
+      scroll_7: scroll7ArtUrl,
+      scroll_8: scroll8ArtUrl,
+      scroll_9: scroll9ArtUrl,
+      scroll_10: scroll10ArtUrl,
+    };
     for (const key of SCROLL_APPEARANCES) {
-      this.load.image(key, `/rogue0/items/${key}.png`);
+      const url = scrollArtUrls[key];
+      if (!url) throw new Error(`Missing scroll artwork for ${key} (assets/items/scrolls/${key}.png)`);
+      this.load.image(key, url);
     }
-    this.load.image("unknown-scroll", "/rogue0/items/scroll.png");
+    this.load.image("unknown-scroll", unknownScrollArtUrl);
   }
 
   create() {

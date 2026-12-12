@@ -31,7 +31,7 @@ Status: **implemented v1** (portal door, store scene, buy/sell, persistent
 stock, save round-trip). Manual and headless checks are listed below; touch /
 small-screen playtesting and gold tuning are still open.
 
-Art: `src/games/rogue0/assets/shop.png` (600 × 338, confirmed). It is loaded
+Art: `src/games/rogue0/assets/scenes/shop.png` (600 × 338, confirmed). It is loaded
 once, during `scene0.preload`, so the store opens without a loading pause.
 
 Goal: fix the run's biggest open gap — gold has no sink — with one authored

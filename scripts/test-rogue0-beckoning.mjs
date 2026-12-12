@@ -173,5 +173,5 @@ for (const [file, marker] of [
   ['store/shopItems.ts', "'scroll-beckoning': './items/ScrollOfBeckoning.ts:default'"],
   ['store/shopStock.ts', "'beckoning'"],
 ]) assert.ok(fs.readFileSync(`src/games/rogue0/${file}`, 'utf8').includes(marker));
-assert.ok(fs.existsSync('public/rogue0/items/scroll_10.png'), 'beckoning glyph artwork is the neutral scroll_10 file');
+assert.ok(fs.existsSync('src/games/rogue0/assets/items/scrolls/scroll_10.png'), 'beckoning glyph artwork is the neutral scroll_10 file');
 console.log('Beckoning: floor-local calls, sleep/mimics, melee/swarm pursuit, arrival, doors, crowding and saves passed.');
