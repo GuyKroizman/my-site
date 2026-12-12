@@ -10,7 +10,7 @@ const load = (name, bindings) => loadLogic(`src/games/rogue0/${name}.ts`, bindin
 const tiles = load('tiles');
 const fov = load('fov', tiles);
 import { bossArenaLayout } from '../src/games/rogue0/bossArenas.ts';
-const { generateMap, carveOrganicRoom, findFarthestWalkable, floorHasSecretRoom, floorIsBossArena, floorTerrainTheme } = load('mapgen', tiles);
+const { generateMap, carveOrganicRoom, findFarthestWalkable, floorDimensions, floorHasSecretRoom, floorIsBossArena, floorTerrainTheme } = load('mapgen', tiles);
 const {
   floorHasChasmRoom, chasmRoomChance, floorRollsLevitationLoot, floorWantsChasmRoom,
   pickChasmRoomFloor, isChasmRoomFloor, CHASM_ROOM_FLOORS, DEEP_CHASM_ROOM_CHANCE
@@ -20,6 +20,24 @@ const themeRolls = new Set();
 for (let i = 0; i < 400; i++) themeRolls.add(floorTerrainTheme(2));
 assert.deepEqual([...themeRolls].sort(), ['flooded', 'neutral', 'overgrown'], 'floors roll between plain, overgrown and flooded biomes');
 assert.equal(floorTerrainTheme(1), 'neutral', 'the introduction floor stays plain stone');
+// Floor footprints: the introduction keeps its fixed 50x40, boss floors keep
+// the standard 80x50 their halls are laid out for, and every other floor
+// rolls its own size between 2,000 and 4,000 tiles.
+assert.deepEqual(floorDimensions(1), { width: 50, height: 40 }, 'floor 1 keeps its fixed size');
+for (const floor of [5, 10, 15, 20, 25]) {
+  assert.deepEqual(floorDimensions(floor), { width: 80, height: 50 },
+    `boss floor ${floor} keeps the standard size`);
+}
+const rolledSizes = new Set();
+for (let i = 0; i < 300; i++) {
+  const { width, height } = floorDimensions(2);
+  const tilesTotal = width * height;
+  assert.ok(tilesTotal >= 2000 && tilesTotal <= 4000,
+    `rolled floor size ${width}x${height} stays within 2000-4000 tiles`);
+  assert.ok(width <= 80 && height <= 50, `rolled floor size ${width}x${height} never exceeds the standard footprint`);
+  rolledSizes.add(`${width}x${height}`);
+}
+assert.ok(rolledSizes.size > 20, `non-boss floors roll many different sizes (got ${rolledSizes.size})`);
 // Chasm room pacing: a run gives its chasm room to exactly one of the early
 // floors (1, 2, 3, 4, 6, 7 - never the floor-5 boss arena), and only deeper
 // floors may roll another, rarely. Shallower floors never carry one.
@@ -190,6 +208,15 @@ for (let i = 0; i < 200; i++) {
     assert.ok(!features.some(f => f.feature === 'secretDoor'), 'no secret door outside band floors');
   }
   assert.ok(map[0].every(cell => cell === 1), 'northern boundary stays sealed');
+  const footprint = map.length * map[0].length;
+  if (floor === 1) {
+    assert.equal(footprint, 2000, 'floor 1 keeps its fixed 50x40 footprint');
+  } else if (floorIsBossArena(floor)) {
+    assert.equal(footprint, 4000, `boss floor ${floor} keeps the standard 80x50 footprint`);
+  } else {
+    assert.ok(footprint >= 2000 && footprint <= 4000,
+      `floor ${floor} footprint ${map[0].length}x${map.length} stays within 2000-4000 tiles`);
+  }
   if (floorIsBossArena(floor)) {
     // A boss floor is a single arena hall, and every boss floor builds its own.
     assert.equal(rooms.length, 1, `floor ${floor} is a single arena room`);

@@ -4,6 +4,15 @@ import { bossArenaLayout } from './bossArenas.ts';
 
 export const MAP_WIDTH = 80;
 export const MAP_HEIGHT = 50;
+export const INTRO_FLOOR_WIDTH = 50;
+export const INTRO_FLOOR_HEIGHT = 40;
+// Non-boss floors after the introduction roll a footprint between the
+// introductory floor's 2,000 tiles and the standard 4,000.
+export const NON_BOSS_FLOOR_MIN_TILES = 2000;
+export const NON_BOSS_FLOOR_MAX_TILES = MAP_WIDTH * MAP_HEIGHT;
+// Shortest side a rolled floor may take: the big chasm chamber (up to 18
+// tall, starting at row 12) and the chasm room must still fit inside it.
+const NON_BOSS_FLOOR_MIN_HEIGHT = 33;
 
 // Secret gem rooms appear once per five-floor band (floors 5, 10, 15, 20, 25),
 // not on every floor. Keep this deterministic so tests and run pacing stay
@@ -17,6 +26,29 @@ export function floorHasSecretRoom(floor: number): boolean {
 // map generation stays free of gameplay imports.
 export function floorIsBossArena(floor: number): boolean {
   return Number.isInteger(floor) && floor > 0 && floor % 5 === 0;
+}
+
+// Footprint of one floor. The introduction keeps its fixed smaller size and
+// boss floors keep the standard one their halls are laid out for; every
+// other floor rolls its own: a target area between the two, with proportions
+// varied slightly around the standard shape. Rounding and the width/height
+// caps can push the product just outside the promised range, so the width
+// is nudged back until the footprint is within 2,000-4,000 tiles again.
+export function floorDimensions(floor: number): { width: number; height: number } {
+  if (floor === 1) return { width: INTRO_FLOOR_WIDTH, height: INTRO_FLOOR_HEIGHT };
+  if (floorIsBossArena(floor)) return { width: MAP_WIDTH, height: MAP_HEIGHT };
+
+  const targetTiles = NON_BOSS_FLOOR_MIN_TILES
+    + Math.random() * (NON_BOSS_FLOOR_MAX_TILES - NON_BOSS_FLOOR_MIN_TILES);
+  const aspect = (MAP_WIDTH / MAP_HEIGHT) * (0.85 + Math.random() * 0.325);
+  let width = Math.min(MAP_WIDTH, Math.max(1, Math.round(Math.sqrt(targetTiles * aspect))));
+  const height = Math.min(
+    MAP_HEIGHT,
+    Math.max(NON_BOSS_FLOOR_MIN_HEIGHT, Math.round(targetTiles / width))
+  );
+  while (width * height < NON_BOSS_FLOOR_MIN_TILES) width++;
+  while (width * height > NON_BOSS_FLOOR_MAX_TILES) width--;
+  return { width, height };
 }
 
 // Floor 5 is the run's trap gauntlet: its pillar hall keeps the usual hidden
@@ -1066,9 +1098,7 @@ export function generateMap(
   floor = 1,
   chasmRoomFloor: number = pickChasmRoomFloor()
 ): GeneratedMap {
-  // The introductory floor has half the area and half the rooms.
-  const width = floor === 1 ? 50 : MAP_WIDTH;
-  const height = floor === 1 ? 40 : MAP_HEIGHT;
+  const { width, height } = floorDimensions(floor);
   const map: number[][] = Array.from({ length: height }, () =>
     Array(width).fill(1)
   );
@@ -1114,7 +1144,12 @@ export function generateMap(
     chasmTiles = growOrganicChasm(bigChasmRoom, Math.floor(Math.random() * 1_000_000));
   }
 
-  const maxRooms = floor === 1 ? 7 : 14;
+  // Room count scales with the rolled footprint (7 on the smallest floors,
+  // 14 on the standard size) so a small floor is not crammed with rooms
+  // that cannot fit and a large one is not left sparse.
+  const maxRooms = floor === 1
+    ? 7
+    : clampInt(Math.round(14 * (width * height) / NON_BOSS_FLOOR_MAX_TILES), 7, 14);
   const maxAttempts = 200;
 
   // A chasm room: a small chamber whose walkable ring surrounds a chasm moat

@@ -1661,7 +1661,12 @@ export class Scene0 extends Phaser.Scene {
       // Join the current timeline instead of arriving with overdue actions.
       monster.nextActionTime = context.simulationTime ?? 0;
       context.entities.push(monster);
-    }, { floor: context.floor, blocked: (x, y) => gasTiles.has(`${x},${y}`) });
+    }, {
+      floor: context.floor,
+      // Bigger floors draw bigger reinforcement waves.
+      floorTiles: level[0].length * level.length,
+      blocked: (x, y) => gasTiles.has(`${x},${y}`),
+    });
 
     if (spawned === 1) {
       dungeon.log(context, "Something stirs in the darkness elsewhere on this floor.");
@@ -2857,7 +2862,10 @@ export class Scene0 extends Phaser.Scene {
         context.entities.push(new WandOfFirebolt(context, tile.x, tile.y));
       }
     }
-    const roster = floorMonsterRoster(floor);
+    // Monster quotas scale with the rolled footprint: bigger floors carry
+    // proportionally more monsters (boss/factory rosters ignore the size).
+    const floorTiles = (levelArray[0]?.length ?? 0) * levelArray.length;
+    const roster = floorMonsterRoster(floor, floorTiles);
     const skeletonCount = roster.skeleton;
     const goblinCount = roster.goblin;
     const ghoulCount = roster.ghoul;

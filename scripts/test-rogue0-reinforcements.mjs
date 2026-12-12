@@ -107,6 +107,22 @@ assert.equal(reinforcementCount(1, () => 0.99), 2);
 assert.equal(reinforcementCount(1, () => 0), 3);
 assert.equal(reinforcementCount(8, () => 0.99), 3);
 assert.equal(reinforcementCount(20, () => 0), 4);
+// Bigger floors draw bigger waves: +1 from the size-range midpoint, +2 at
+// the largest footprint; the smallest footprint (or no size) is unchanged.
+assert.equal(reinforcementCount(8, () => 0.99, 2000), 3);
+assert.equal(reinforcementCount(8, () => 0, 2000), 4);
+assert.equal(reinforcementCount(8, () => 0.99, 3000), 4);
+assert.equal(reinforcementCount(8, () => 0.99, 4000), 5);
+assert.equal(reinforcementCount(8, () => 0, 4000), 6);
+assert.equal(reinforcementCount(1, () => 0.99, 4000), 4);
+assert.equal(reinforcementCount(1, () => 0, 4000), 5);
+assert.equal(reinforcementCount(8, () => 0.99, 500), 3,
+  'below-minimum maps clamp to the smallest-footprint wave');
+for (const floor of [1, 8, 24]) {
+  const bySize = [2000, 2500, 3000, 3500, 4000].map(tiles => reinforcementCount(floor, () => 0.99, tiles));
+  assert.deepEqual(bySize, [...bySize].sort((a, b) => a - b),
+    `floor ${floor} waves never shrink as the footprint grows`);
+}
 for (const floor of [1, 2, 3, 8, 25]) {
   for (const roll of [0, 0.1, 0.5, 0.9, 0.999]) {
     assert.ok(reinforcementCount(floor, () => roll) >= 2, 'a refill is never empty');
@@ -138,6 +154,21 @@ assert.ok(spawns.every(s => Math.hypot(s.x - 7, s.y - 7) >= REINFORCEMENT_MIN_DI
 assert.equal(floorIsEmptyOfMonsters(context.entities), false,
   'the floor is populated before control returns to the game');
 assert.equal(context.entities.filter(entity => entity.type === 'enemy').length, 3);
+
+// Without an explicit count, the wave size comes from depth and footprint:
+// a largest-size floor 8+ draws 5-6, here 6 with the low roll.
+const bigContext = {
+  entities: [player, item],
+  player: { x: 7, y: 7 },
+  visibleTiles: new Set()
+};
+const bigSpawns = [];
+const bigSpawned = reinforceFloor(bigContext, field, (kind, x, y) => {
+  bigSpawns.push({ kind, x, y });
+  bigContext.entities.push({ type: 'enemy', isDecoy: false, healthPoints: 4, x, y });
+}, { floor: 8, floorTiles: 4000, random: () => 0 });
+assert.equal(bigSpawned, 6, 'a largest-size floor draws the largest wave');
+assert.equal(new Set(bigSpawns.map(s => `${s.x},${s.y}`)).size, 6);
 
 // A living monster means no wave; a decoy does not keep the floor populated.
 const occupiedContext = {

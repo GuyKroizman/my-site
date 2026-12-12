@@ -236,7 +236,8 @@ for (let run = 0; run < 5; run++) {
       assert.equal(secretRoom, undefined, 'secret room only appears on band floors');
     }
     const count = kind => items.filter(item => item.kind === kind).length;
-    const roster = floorMonsterRoster(floor);
+    // Actual quotas scale with this generated floor's rolled footprint.
+    const roster = floorMonsterRoster(floor, map[0].length * map.length);
     for (const [kind, cls] of Object.entries({ skeleton: 'Skeleton', frog: 'DeadlyFrog', swarm: 'SwarmOfFlies',
       goblin: 'Goblin', quloptsh: 'Quloptsh', ghoul: 'Ghoul', brute: 'Brute', cultist: 'Cultist',
       wraith: 'Wraith', mimic: 'Mimic', boss: 'Boss',

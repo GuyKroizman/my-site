@@ -256,17 +256,23 @@ and an XP-based difficulty forecast. New normal-run encounters arrive gradually:
 Normal floors keep the original Skeleton quota (`2 + min(floor, 5)`) and one
 Mimic from floor 2. Goblins ramp from one on floor 3 to four on floor 6;
 Quloptsh ramp from one on floor 6 to three on floor 8. Other unlocked types get
-one spawn, with one shared elemental slot chosen uniformly from unlocked
-variants. Boss floors still contain only the Writhing Maw. Scenarios can
-explicitly place out-of-band monsters.
+one spawn at the base size, with one shared elemental slot chosen uniformly
+from unlocked variants. Those quotas are the baseline for the smallest
+2,000-tile footprint: on larger rolled floors every unlocked encounter scales
+proportionally with the footprint area — roughly double at 4,000 tiles — so
+bigger floors are genuinely more populous (and more rewarding) than smaller
+ones at the same depth. The Mimic always stays at one, boss floors still
+contain only the Writhing Maw, and the factory guard roster is fixed.
+Scenarios can explicitly place out-of-band monsters.
 
 Skeleton and Mimic stats are unchanged. Swarms now have **28 HP and 6 damage**;
 offspring share the parent's remaining HP and also hit for 6. Other creatures,
 including bosses, receive depth-scaled HP and damage at construction, keeping
 existing XP rewards, defenses, effects and behavior.
 
-The forecast assumes clearing the initial non-Mimic roster on earlier floors.
-It excludes optional Mimic kills, endless reinforcements, summons, split bonus
+The forecast assumes clearing the initial non-Mimic roster on earlier floors
+at the smallest footprint, so the extra monsters (and XP) on larger floors are
+bonus rather than assumed. It excludes optional Mimic kills, endless reinforcements, summons, split bonus
 XP, haunted remains and XP potions. It uses the hero's actual XP thresholds
 (`8 × current level` to advance), +5 HP and +1 attack per level. Expected entry
 levels at floors **1 / 5 / 10 / 15 / 20 / 25** are **1 / 5 / 9 / 13 / 16 / 19**
@@ -712,8 +718,9 @@ are untouched: `meleeAttack()` returns their full primary damage.
 
 A floor is never allowed to become empty of hostile monsters. When a death
 removes the last living monster (items, corpses and friendly mirror images do
-not count), the scene immediately draws a small wave — two to four monsters,
-weighted from the regular roster for the current depth but never Mimics or the
+not count), the scene immediately draws a small wave — two to four monsters on
+the smallest floors, plus up to two more on the largest footprints — weighted
+from the regular roster for the current depth but never Mimics or the
 Writhing Maw. Unlocks match initial generation, including frogs only on floors 1–4
 and depth-gated elemental variants.
 The one exception is a **boss floor** (5, 10, 15, 20, 25): it is the Writhing Maw's
@@ -767,7 +774,12 @@ RNG, and clears on expiry, death, floor change and scene shutdown
 
 ## Run length and equipment progression
 
-A run has **25 floors**. Floors **5, 10, 15, 20 and 25** are boss floors, but
+A run has **25 floors**. Floor 1 keeps its fixed 50x40 footprint, and boss
+floors keep the standard 80x50 outer footprint their halls are laid out for.
+Every other floor rolls its own size — between 2,000 and 4,000 tiles, with
+proportions varied slightly around the standard shape — and its room count
+scales with the rolled area (7 rooms on the smallest floors, up to the usual
+14 on the largest). Floors **5, 10, 15, 20 and 25** are boss floors, but
 each now has its own encounter identity and win condition (`bossEncounters.ts`).
 Floors **5/15/20/25** are Writhing Maw arenas: their stairs stay sealed until
 the Maw dies, and slaying it on floor 25 ends the run. **Floor 10 is the Wand

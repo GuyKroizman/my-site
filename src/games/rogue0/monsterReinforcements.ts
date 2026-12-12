@@ -9,7 +9,7 @@
 // monster constructors.
 
 import type { Entity } from "./entity";
-import { monsterAvailable } from './monsterBalance.ts';
+import { monsterAvailable, monsterScaleForFloorTiles } from './monsterBalance.ts';
 import type { GameContext } from "./context";
 import { TILE_FOOTPRINT, footprintTiles } from "./footprint.ts";
 import type { Footprint } from "./footprint.ts";
@@ -53,9 +53,17 @@ export function floorAllowsReinforcements(floor: number): boolean {
   return !(Number.isInteger(floor) && floor > 0 && floor % REINFORCEMENT_BOSS_FLOOR_EVERY === 0);
 }
 
-export function reinforcementCount(floor: number, random: () => number = Math.random): number {
+export function reinforcementCount(
+  floor: number,
+  random: () => number = Math.random,
+  floorTiles?: number
+): number {
   const depthBonus = floor >= 8 ? 1 : 0;
-  return 2 + depthBonus + (random() < 0.35 ? 1 : 0);
+  // Larger floors draw larger waves: +1 from the midpoint of the size
+  // range, +2 at the largest footprint (see monsterScaleForFloorTiles).
+  // No size means the smallest-footprint wave, as before.
+  const sizeBonus = Math.round((monsterScaleForFloorTiles(floorTiles) - 1) * 2);
+  return 2 + depthBonus + sizeBonus + (random() < 0.35 ? 1 : 0);
 }
 
 // Weighted pool by depth, using the same unlocks/retirement as generation.
@@ -176,6 +184,8 @@ export function selectReinforcementTiles(
 
 export type ReinforcementFloorOptions = ReinforcementSelection & {
   floor?: number;
+  // Footprint of the floor being refilled; larger floors draw larger waves.
+  floorTiles?: number;
   count?: number;
   // Per-kind footprint for mixed-size waves. When present, kinds are chosen
   // first and one rectangle is reserved per spawn so bodies never overlap.
@@ -196,7 +206,7 @@ export function reinforceFloor(
   const floor = options.floor ?? 1;
   if (!floorAllowsReinforcements(floor)) return 0;
   const random = options.random ?? Math.random;
-  const count = options.count ?? reinforcementCount(floor, random);
+  const count = options.count ?? reinforcementCount(floor, random, options.floorTiles);
   const occupied = new Set<string>();
   for (const entity of context.entities) {
     if (entity.x !== undefined && entity.y !== undefined && entity.healthPoints > 0) {

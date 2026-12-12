@@ -37,7 +37,29 @@ export function elementalKindsForFloor(floor: number): ElementalKind[] {
   return kinds;
 }
 
-export function floorMonsterRoster(floor: number): Record<EncounterKind, number> {
+// Rolled non-boss floors span 2,000 (smallest) to 4,000 tiles. Monster
+// counts scale proportionally across that range: the smallest footprint
+// carries the base roster below, the standard-size footprint roughly
+// double. No size (the XP forecast, fixtures) or a map outside the range
+// clamps to the 2,000-tile baseline.
+const MONSTER_MIN_FLOOR_TILES = 2000;
+const MONSTER_MAX_FLOOR_TILES = 4000;
+
+export function monsterScaleForFloorTiles(floorTiles?: number): number {
+  if (floorTiles === undefined || !Number.isFinite(floorTiles)) return 1;
+  const clamped = Math.min(MONSTER_MAX_FLOOR_TILES, Math.max(MONSTER_MIN_FLOOR_TILES, floorTiles));
+  return clamped / MONSTER_MIN_FLOOR_TILES;
+}
+
+export function scaledMonsterCount(baseCount: number, floorTiles?: number): number {
+  if (baseCount <= 0) return 0;
+  return Math.max(baseCount, Math.round(baseCount * monsterScaleForFloorTiles(floorTiles)));
+}
+
+export function floorMonsterRoster(
+  floor: number,
+  floorTiles?: number
+): Record<EncounterKind, number> {
   const roster: Record<EncounterKind, number> = {
     skeleton: 0, frog: 0, swarm: 0, goblin: 0, quloptsh: 0, ghoul: 0,
     brute: 0, cultist: 0, wraith: 0, elemental: 0, mimic: 0, boss: 0,
@@ -60,13 +82,23 @@ export function floorMonsterRoster(floor: number): Record<EncounterKind, number>
   roster.skeleton = 2 + Math.min(floor, 5);
   roster.goblin = monsterAvailable('goblin', floor) ? Math.min(4, floor - 2) : 0;
   roster.quloptsh = monsterAvailable('quloptsh', floor) ? Math.min(3, floor - 5) : 0;
+  // Scale every unlocked encounter up with the rolled footprint, so a
+  // 4,000-tile floor is roughly twice as populous as a 2,000-tile one at
+  // the same depth. The Mimic deliberately stays at one per floor, and
+  // boss/factory rosters above return before this scaling.
+  for (const kind of Object.keys(roster) as EncounterKind[]) {
+    if (kind === 'mimic' || kind === 'boss') continue;
+    roster[kind] = scaledMonsterCount(roster[kind], floorTiles);
+  }
   return roster;
 }
 
 // Project a normal clear of preceding floors, not the current hero's live
 // stats. Exclude optional Mimics, endless reinforcements, summons, split bonus
 // XP and XP potions: grinding should give the player an advantage, not cause
-// rubber-banding. XP rewards stay unchanged by the toughness increase.
+// rubber-banding. XP rewards stay unchanged by the toughness increase. The
+// projection uses the smallest-footprint roster (no floorTiles), so the
+// extra monsters — and XP — on larger floors are bonus, never assumed.
 export function expectedHeroAtFloor(requestedFloor: number) {
   const floor = Math.max(1, Math.min(FINAL_FLOOR, Math.floor(requestedFloor)));
   let totalXp = 0;

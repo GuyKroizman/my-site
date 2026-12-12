@@ -16,6 +16,36 @@ const unlocks = { skeleton: 1, frog: 1, swarm: 2, mimic: 2, goblin: 3,
 assert.deepEqual(MONSTER_FIRST_FLOOR, unlocks);
 assert.deepEqual([1, 2, 3, 4].map(f => Object.values(floorMonsterRoster(f)).reduce((a, b) => a + b, 0)),
   [4, 7, 9, 11], 'opening floors build up gradually instead of spawning 15 enemies by floor 3');
+// Footprint scaling: the default (and the 2,000-tile minimum) roster is the
+// unscaled baseline the XP forecast uses; larger footprints scale every
+// unlocked encounter up proportionally, except the Mimic, which stays at one.
+assert.deepEqual(floorMonsterRoster(4, 2000), floorMonsterRoster(4),
+  'the smallest footprint carries the base roster');
+assert.deepEqual(floorMonsterRoster(4, 500), floorMonsterRoster(4),
+  'maps below the minimum footprint clamp to the base roster');
+const largestEarly = floorMonsterRoster(4, 4000);
+assert.equal(largestEarly.skeleton, 12, 'skeletons double on the largest footprint');
+assert.equal(largestEarly.frog, 2);
+assert.equal(largestEarly.swarm, 2);
+assert.equal(largestEarly.goblin, 4);
+assert.equal(largestEarly.mimic, 1, 'the Mimic stays at one however large the floor is');
+assert.equal(Object.values(largestEarly).reduce((a, b) => a + b, 0), 21,
+  'a largest-size floor 4 carries nearly twice the base 11 monsters');
+const midDeep = floorMonsterRoster(24, 3000);
+assert.equal(midDeep.skeleton, 11);
+assert.equal(midDeep.goblin, 6);
+assert.equal(midDeep.quloptsh, 5);
+assert.equal(midDeep.elemental, 2);
+assert.equal(midDeep.mimic, 1);
+assert.equal(Object.values(midDeep).reduce((a, b) => a + b, 0), 37,
+  'a mid-size deepest floor scales the base 22 up proportionally');
+const deepTotals = [2000, 2500, 3000, 3500, 4000].map(tiles =>
+  Object.values(floorMonsterRoster(24, tiles)).reduce((a, b) => a + b, 0));
+assert.deepEqual(deepTotals, [...deepTotals].sort((a, b) => a - b),
+  'monster totals never shrink as the footprint grows');
+assert.equal(floorMonsterRoster(25, 4000).boss, 1, 'the Maw is never scaled');
+assert.deepEqual(floorMonsterRoster(10, 4000), floorMonsterRoster(10),
+  'the factory guard roster ignores footprint scaling');
 // Independent exact weighted boundaries, including the frog's retirement.
 for (const [floor, weighted] of [
   [1, [['skeleton', 4], ['frog', 1]]],

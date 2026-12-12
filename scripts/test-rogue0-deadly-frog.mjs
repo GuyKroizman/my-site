@@ -222,8 +222,8 @@ function makeContext() {
 
   const scene0 = fs.readFileSync('src/games/rogue0/scene0.ts', 'utf8');
   assert.match(scene0, /const frogCount = roster.frog/);
-  assert.match(scene0, /const roster = floorMonsterRoster\(floor\)/,
-    'generation uses the shared depth roster');
+  assert.match(scene0, /const roster = floorMonsterRoster\(floor, floorTiles\)/,
+    'generation uses the shared depth-and-size roster');
   assert.match(scene0, /spawnGroup\(DeadlyFrog, frogCount\)/);
   assert.match(scene0, /case "frog": return new DeadlyFrog\(context, x, y\)/);
   assert.match(scene0, /generateDeadlyFrogTexture\(this\)/,
