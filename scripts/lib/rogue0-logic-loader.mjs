@@ -4,7 +4,7 @@ import { applyAttackResult } from '../../src/games/rogue0/combatApplication.ts';
 import { createInventoryActions, splitStackItem } from '../../src/games/rogue0/inventory.ts';
 import { forgetInspectedEntity } from '../../src/games/rogue0/context.ts';
 import { clearFloorSprite, clearItemUI, placeFloorItem } from '../../src/games/rogue0/itemPresentation.ts';
-import { heroStatsText, heroHudView, heroStatRows } from '../../src/games/rogue0/heroViewModel.ts';
+import { heroStatsText, heroHudView, heroStatRows, statusDurationLabel } from '../../src/games/rogue0/heroViewModel.ts';
 import { createHeroNavigation } from '../../src/games/rogue0/heroNavigation.ts';
 import { createHeroTargeting } from '../../src/games/rogue0/heroTargeting.ts';
 import { createHeroInput } from '../../src/games/rogue0/heroInput.ts';
@@ -21,6 +21,7 @@ import { retireGemsFromSave } from '../../src/games/rogue0/saveRetiredGems.ts';
 // Plain key constants; the module only imports Phaser as a type.
 import * as projectileTextures from '../../src/games/rogue0/projectileTextures.ts';
 import * as statIconTextures from '../../src/games/rogue0/statIconTextures.ts';
+import * as statusIconTextures from '../../src/games/rogue0/statusIconTextures.ts';
 import { onTap } from '../../src/games/rogue0/tapGuard.ts';
 import * as sight from '../../src/games/rogue0/fov.ts';
 import { bossArenaLayout } from '../../src/games/rogue0/bossArenas.ts';
@@ -85,9 +86,9 @@ export function loadLogic(path, bindings = {}) {
   // Legacy fixtures may inject the real fusion module; otherwise a harmless
   // no-op keeps their isolated source evaluator loadable.
   const tryFuseWands = (...args) => bindings.tryFuseWands?.(...args);
-  const dependencies = { log: logStatusEffect, removeStatusEffect, tickStatusEffects, ...monsterBalance, xpForHeroLevel, retireGemsFromSave, ...talentTree, ...projectileTextures, ...statIconTextures, onTap, ...sight, applyAttackResult, heroInventory, heroControlsFor: () => heroControls, isHostile, hostileAtTile,
+  const dependencies = { log: logStatusEffect, removeStatusEffect, tickStatusEffects, ...monsterBalance, xpForHeroLevel, retireGemsFromSave, ...talentTree, ...projectileTextures, ...statIconTextures, ...statusIconTextures, onTap, ...sight, applyAttackResult, heroInventory, heroControlsFor: () => heroControls, isHostile, hostileAtTile,
     terrainFor: () => bindings.tiles ?? bindings, ...tilePresentation, ...actorBodies, ...footprint, ...placement, ...combatFeedback,
-    forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, bossArenaLayout, dialogBubbleWrapWidth, layoutDialogBubble, playMonsterDeath, ...equipmentGlyphs, tryReviveHero: () => false,
+    forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, statusDurationLabel, bossArenaLayout, dialogBubbleWrapWidth, layoutDialogBubble, playMonsterDeath, ...equipmentGlyphs, tryReviveHero: () => false,
     // Headless fixtures have no Phaser scene; real floating text is a visual no-op.
     spawnEntityFloatingText: () => {}, tryBlessShoeRitual: () => false, ...bindings };
   const exports = {};

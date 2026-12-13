@@ -62,6 +62,11 @@ assert.equal(statusIconFrame('brand-new-effect'), STATUS_ICON_IDS.length, 'unkno
 assert.equal(statusIconFrame(''), STATUS_ICON_IDS.length, 'an empty id falls back too');
 assert.equal(statusIconGlyph('').length, 12, 'the fallback glyph is a real 12x12 glyph');
 assert.notDeepEqual(statusIconPixels('brand-new-effect'), statusIconPixels('burning'), 'the fallback is not borrowed art');
+// The bleeding glyph used to be two small drops in opposite corners of the
+// frame (~100 ink pixels): in the character modal on a phone it read as
+// stray specks, not an icon. Solid drops must fill most of the frame.
+const bleedingInk = statusIconPixels('bleeding').filter(p => p >= 0).length;
+assert.ok(bleedingInk >= 300, `bleeding: ${bleedingInk} ink pixels is too sparse to read as an icon at phone size`);
 
 // Every status effect the game can apply must have its own icon. Parsed from
 // source so a future effect cannot be added without noticing this test.

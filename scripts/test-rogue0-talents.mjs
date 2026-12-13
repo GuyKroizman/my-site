@@ -82,23 +82,46 @@ assert.equal(foreign.learnTalent('grace'), false);
 foreign.talentRanks.grace = 2; assert.equal(foreign.talentRank('grace'), 0);
 // The Hero-panel Talents button opens the fullscreen tree; ranks are spent
 // there, never from the small modal, and opening it costs no world time.
-const { UI } = load('ui', { Phaser: { Scene: class {} } });
+const { UI } = load('ui', { Phaser: { Scene: class {} }, describeEffect: effects.describeEffect });
 function widget() {
-  return { events: {}, text: '', visible: true,
+  return { events: {}, text: '', visible: true, x: undefined, y: undefined, destroyed: false,
     setDepth() { return this; }, setOrigin() { return this; }, setScale() { return this; },
     setStrokeStyle() { return this; }, setInteractive() { return this; },
     setColor() { return this; }, add() { return this; },
+    setPosition(x, y) { this.x = x; this.y = y; return this; },
+    setDisplaySize(width, height) { this.width = width; this.height = height; return this; },
+    destroy() { this.destroyed = true; return this; },
     setVisible(value) { this.visible = value; return this; },
     setText(value) { this.text = value; return this; },
     on(event, callback) { this.events[event] = callback; return this; }
   };
+}
+function containerWidget(x, y, children = []) {
+  const result = widget();
+  result.x = x; result.y = y; result.children = [...children];
+  result.add = (child) => { result.children.push(...(Array.isArray(child) ? child : [child])); return result; };
+  result.removeAll = (destroy) => {
+    if (destroy) result.children.forEach(child => child.destroy?.());
+    result.children = [];
+  };
+  return result;
+}
+function textWidget(x, y, text, style) {
+  const result = widget();
+  result.x = x; result.y = y; result.text = text; result.style = style;
+  return result;
+}
+function imageWidget(x, y, texture, frame) {
+  const result = widget();
+  result.x = x; result.y = y; result.texture = texture; result.frame = frame;
+  return result;
 }
 const ui = Object.create(UI.prototype);
 const choosing = hero('Warrior'); choosing.level = 2; choosing.effects = [];
 choosing.statsText = () => 'Hero stats';
 let opened = 0;
 ui.context = { player: choosing, simulationTime: 12.5, onOpenTalentTree: () => { opened += 1; } };
-ui.add = { container: widget, rectangle: widget, text: widget, image: widget };
+ui.add = { container: containerWidget, rectangle: widget, text: textWidget, image: imageWidget };
 ui.buildHeroModal(); ui.heroModalOpen = true;
 ui.updateHeroModal();
 assert.match(ui.talentButton.text, /Talents \(1\)/);
@@ -108,4 +131,38 @@ assert.equal(opened, 1, 'Talents button opens the fullscreen scene');
 assert.equal(ui.heroModalOpen, false, 'the small modal closes first');
 assert.equal(choosing.talentRank('fury'), 0, 'no spending happens in the modal');
 assert.equal(choosing.spent, undefined); assert.equal(ui.context.simulationTime, 12.5);
+// Each effect in the Hero modal gets its own status icon beside its label,
+// with the same frame the HUD/inspect badges use (unknown ids fall back).
+const { STATUS_ICON_TEXTURE, statusIconFrame } = load('statusIconTextures');
+choosing.effects = [
+  { id: 'burning', name: 'Burning', duration: 5 },
+  { id: 'haste', name: 'Haste', duration: 8, description: 'Doubles movement speed.' },
+  { id: 'brand-new-effect', name: 'Mystery', duration: 2 }
+];
+ui.updateHeroModal();
+assert.match(ui.heroModalText.text, /Effects:/, 'the header stays in the modal text');
+const effectIcons = () => ui.heroEffects.children.filter(child => child.texture);
+const effectLabels = () => ui.heroEffects.children.filter(child => child.text);
+assert.equal(effectIcons().length, 3, 'one icon per effect');
+assert.deepEqual(effectIcons().map(icon => icon.frame), choosing.effects.map(effect => statusIconFrame(effect.id)));
+assert.ok(effectIcons().every(icon => icon.texture === STATUS_ICON_TEXTURE && icon.width === 24 && icon.height === 24));
+assert.match(effectLabels()[0].text, /^Burning \(5\) — Takes 1 fire damage per turn\./);
+assert.equal(effectLabels()[1].text, 'Haste (8) — Doubles movement speed.');
+assert.equal(effectLabels()[2].text, 'Mystery (2)');
+effectIcons().forEach((icon, i) => {
+  assert.ok(icon.x < effectLabels()[i].x && icon.y === effectLabels()[i].y,
+    'the icon sits immediately beside its effect label');
+});
+assert.ok(effectLabels()[1].y > effectLabels()[0].y && effectLabels()[2].y > effectLabels()[1].y,
+  'effect rows stack downwards');
+const stableIcons = effectIcons();
+ui.updateHeroModal();
+assert.equal(effectIcons()[0], stableIcons[0], 'unchanged effects are not rebuilt every frame');
+choosing.effects[0].duration = 4;
+ui.updateHeroModal();
+assert.ok(stableIcons.every(icon => icon.destroyed), 'a changed duration rebuilds the rows');
+assert.match(effectLabels()[0].text, /^Burning \(4\) — /);
+choosing.effects = [];
+ui.updateHeroModal();
+assert.equal(ui.heroEffects.children.length, 0, 'expired effects clear their icons');
 console.log('Rogue0 talent awards, ranks, class restrictions, passive bonuses and panel actions passed');

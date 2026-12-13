@@ -94,20 +94,21 @@ const GLYPHS: Record<string, readonly string[]> = {
     '....#####...',
     '.....###....'
   ],
-  // Three drops falling in a cascade.
+  // One heavy blood drop filling the frame. The old cascade of two small
+  // corner drops read as stray specks at HUD/modal sizes on phones.
   bleeding: [
-    '..#.........',
-    '.###........',
-    '#####.......',
-    '.###........',
-    '..#.........',
-    '.........#..',
-    '........###.',
-    '.......#####',
-    '........###.',
-    '.........#..',
-    '............',
-    '............'
+    '.....##.....',
+    '....####....',
+    '...######...',
+    '..########..',
+    '.##########.',
+    '.##++++###-.',
+    '.##++++###-.',
+    '.########--.',
+    '..########..',
+    '..########..',
+    '...######...',
+    '....####....'
   ],
   // A closed gash: the lingering wound left by a fall.
   wounded: [

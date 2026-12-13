@@ -45,6 +45,10 @@ const HERO_STATS_TOP = 26;
 const HERO_STAT_ROWS = 3;
 const HERO_STAT_ROW_H = 24;
 const HERO_STAT_ICON_W = 18;
+const HERO_TEXT_TOP = HERO_STATS_TOP + HERO_STAT_ROWS * HERO_STAT_ROW_H + 8;
+// Gap between an effect icon and its label, and between effect rows.
+const HERO_EFFECT_ICON_GAP = 6;
+const HERO_EFFECT_ROW_GAP = 4;
 
 /** Which texture draws a stat icon: game sprite for gold/food, generated otherwise. */
 function statIconArt(id: StatIconId): { key: string; frame: number | undefined; size: number } {
@@ -96,6 +100,8 @@ export class UI extends Phaser.Scene {
   private heroModal: Phaser.GameObjects.Container | undefined;
   private heroModalBg: Phaser.GameObjects.Rectangle | undefined;
   private heroModalText: Phaser.GameObjects.Text | undefined;
+  private heroEffects: Phaser.GameObjects.Container | undefined;
+  private heroEffectSignature = '';
   private heroStatsGrid: Phaser.GameObjects.Container | undefined;
   private heroStatsCells: Phaser.GameObjects.GameObject[] = [];
   private statPopup: Phaser.GameObjects.Container | undefined;
@@ -151,6 +157,8 @@ export class UI extends Phaser.Scene {
     this.inventoryWindow = undefined;
     this.heroModal = undefined;
     this.heroModalText = undefined;
+    this.heroEffects = undefined;
+    this.heroEffectSignature = '';
     this.heroStatsGrid = undefined;
     this.heroStatsCells = [];
     this.statPopup = undefined;
@@ -480,7 +488,7 @@ export class UI extends Phaser.Scene {
     // width differences in the pixel font never break column alignment.
     this.heroStatsGrid = this.add.container(10, HERO_STATS_TOP);
     root.add(this.heroStatsGrid);
-    this.heroModalText = this.add.text(10, HERO_STATS_TOP + HERO_STAT_ROWS * HERO_STAT_ROW_H + 8, "", {
+    this.heroModalText = this.add.text(10, HERO_TEXT_TOP, "", {
       fontFamily: `${FONT_MONO}, monospace`,
       fontSize: 17,
       color: COL.text,
@@ -488,6 +496,9 @@ export class UI extends Phaser.Scene {
       wordWrap: { width: w - 20 }
     });
     root.add(this.heroModalText);
+    // Effect rows (icon + label) sit below heroModalText; see renderHeroEffects.
+    this.heroEffects = this.add.container(10, HERO_TEXT_TOP);
+    root.add(this.heroEffects);
     // A real button, not a tab/toggle: it always opens the fullscreen tree.
     const talentsBg = this.add.rectangle(10, h - 52, w - 20, 40, 0x302432)
       .setOrigin(0).setStrokeStyle(1, 0xb29061)
@@ -757,15 +768,57 @@ export class UI extends Phaser.Scene {
     if (p.effects.length) {
       if (text) text += "\n\n";
       text += "Effects:";
-      for (const e of p.effects) {
-        const duration = statusDurationLabel(e);
-        const detail = describeEffect(e);
-        text += detail
-          ? `\n${e.name} (${duration}) — ${detail}`
-          : `\n${e.name} (${duration})`;
-      }
     }
     this.heroModalText.setText(text);
+    this.renderHeroEffects(p);
+  }
+
+  /**
+   * One row per active effect: its status icon beside the label, mirroring
+   * the monster inspect badges (see MonsterInspectStatuses). Rows are only
+   * rebuilt when an effect, its duration/detail, or the modal width changes,
+   * since updateHeroModal runs every frame.
+   */
+  private renderHeroEffects(p: NonNullable<GameContext["player"]>) {
+    const container = this.heroEffects;
+    const header = this.heroModalText;
+    if (!container || !header) return;
+    // Sit below the "Unspent talent points…" / "Effects:" header text. The
+    // line-count fallback covers a Text whose height is not yet measurable.
+    const headerHeight = typeof header.height === "number" && header.height > 0
+      ? header.height
+      : (header.text?.split("\n").length ?? 1) * 21;
+    container.setPosition(10, header.y + headerHeight + HERO_EFFECT_ROW_GAP);
+    const width = this.heroModalBg?.width ?? 360;
+    const signature = JSON.stringify([
+      width,
+      p.effects.map(effect => [effect.id, effect.name, statusDurationLabel(effect), describeEffect(effect)])
+    ]);
+    if (signature === this.heroEffectSignature) return;
+    this.heroEffectSignature = signature;
+    container.removeAll(true);
+    if (!p.effects.length) return;
+    const labelX = STATUS_ICON_SIZE + HERO_EFFECT_ICON_GAP;
+    const labelWidth = Math.max(40, width - 20 - labelX);
+    const labelStyle = {
+      fontFamily: `${FONT_MONO}, monospace`, fontSize: 17, color: COL.text,
+      lineSpacing: 2, wordWrap: { width: labelWidth }
+    };
+    let y = 0;
+    for (const effect of p.effects) {
+      const duration = statusDurationLabel(effect);
+      const detail = describeEffect(effect);
+      const labelText = detail
+        ? `${effect.name} (${duration}) — ${detail}`
+        : `${effect.name} (${duration})`;
+      const icon = this.add.image(0, y, STATUS_ICON_TEXTURE, statusIconFrame(effect.id))
+        .setOrigin(0)
+        .setDisplaySize(STATUS_ICON_SIZE, STATUS_ICON_SIZE);
+      const label = this.add.text(labelX, y, labelText, labelStyle);
+      container.add([icon, label]);
+      const labelHeight = typeof label.height === "number" && label.height > 0 ? label.height : 0;
+      y += Math.max(STATUS_ICON_SIZE, labelHeight) + HERO_EFFECT_ROW_GAP;
+    }
   }
 
   /** Fills the two-column stat grid: one icon cell + one value cell per stat. */
