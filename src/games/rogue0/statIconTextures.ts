@@ -2,7 +2,8 @@
 //
 // The artwork is a real image file, `assets/icons/stat-icons.png`: a
 // 24px-wide vertical sheet with one 24x24 frame per stat, top to bottom
-// in STAT_ICON_IDS order. It is loaded as a Phaser spritesheet in
+// in STAT_ICON_IDS order (the food frame is the ration artwork and the
+// gold frame is a pile of coins). It is loaded as a Phaser spritesheet in
 // scene0.preload() under STAT_ICON_TEXTURE. Edit the PNG itself (e.g. in
 // LibreSprite) while keeping the sheet size and frame order.
 //
