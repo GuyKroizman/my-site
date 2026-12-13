@@ -60,6 +60,8 @@ import scroll7ArtUrl from './assets/items/scrolls/scroll_7.png';
 import scroll8ArtUrl from './assets/items/scrolls/scroll_8.png';
 import scroll9ArtUrl from './assets/items/scrolls/scroll_9.png';
 import scroll10ArtUrl from './assets/items/scrolls/scroll_10.png';
+import statusIconsUrl from './assets/icons/status-icons.png';
+import statIconsUrl from './assets/icons/stat-icons.png';
 import { updateHeroAnimation } from './heroAnimation';
 import { updateHeroBurning, clearHeroBurning } from './heroBurningVisuals';
 import { updateMonsterStatusVisuals, clearMonsterStatusVisuals } from './monsterStatusVisuals';
@@ -401,6 +403,10 @@ export class Scene0 extends Phaser.Scene {
     this.load.spritesheet('sandstone-tiles', sandstoneTilesUrl, THEME_SHEET);
     this.load.spritesheet('crystal-tiles', crystalTilesUrl, THEME_SHEET);
     this.load.spritesheet('volcanic-tiles', volcanicTilesUrl, THEME_SHEET);
+    // Icon sheets for the HUD/modal: 24px frames stacked top-to-bottom in
+    // STATUS_ICON_IDS / STAT_ICON_IDS order (unknown-effect frame last).
+    this.load.spritesheet('status-icons', statusIconsUrl, { frameWidth: 24, frameHeight: 24 });
+    this.load.spritesheet('stat-icons', statIconsUrl, { frameWidth: 24, frameHeight: 24 });
     this.load.image("ration", rationArtUrl);
     this.load.image("chalice-of-nutrition", chaliceArtUrl);
     this.load.image("fang-of-the-beast", fangArtUrl);

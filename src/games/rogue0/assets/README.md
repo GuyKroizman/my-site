@@ -13,7 +13,8 @@ location: e.g.
 | `weapons/` | `falchion.png`, `greatsword.png`, `greataxe.png` (tiers 3–5) | `weapon-falchion`, `weapon-greatsword`, `weapon-greataxe` |
 | `armor/` | `cloth-armor.png`, `leather-armor.png`, `mail-armor.png`, `scale-armor.png`, `plate-armor.png` (tiers 1–5) | `armor-cloth`, `armor-leather`, `armor-mail`, `armor-scale`, `armor-plate` |
 | `items/` | `ration.png`, `chalice-of-nutrition.png`, `fang-of-the-beast.png` | texture named after the file |
-| `items/scrolls/` | `scroll.png` (unknown scroll) + `scroll_1.png`…`scroll_10.png`; matching `.aseprite` sources for `scroll` and `scroll_1`…`scroll_9` (`scroll_10` has no source file) | `unknown-scroll`, `scroll_1`…`scroll_10` |
+| `items/scrolls/` | `scroll.png` (unknown scroll) + `scroll_1.png`…`scroll_10.png` | `unknown-scroll`, `scroll_1`…`scroll_10` |
+| `icons/` | `status-icons.png` (24×648 sheet: one 24px frame per effect in `STATUS_ICON_IDS` order, unknown frame last), `stat-icons.png` (24×144 sheet: strength, level, xp, hp, food, gold) | `status-icons`, `stat-icons` (spritesheets) |
 | `terrain/` | `stone-tiles.png`, `crypt-tiles.png`, `sandstone-tiles.png`, `crystal-tiles.png`, `volcanic-tiles.png` (one 16px spritesheet per dungeon theme), `tall-grass-0.png`…`tall-grass-2.png` | `<theme>-tiles`, `tall-grass-<n>` |
 | `scenes/` | `shop.png` (store background) | `shop-background` |
 
@@ -25,15 +26,16 @@ Notes:
   and a listing in `SCROLL_APPEARANCES` in `entity.ts` (explicit imports,
   not `import.meta.glob`, so the node test loader can still evaluate
   `scene0.ts`).
-- **Procedural textures are not files.** Potions, rings, wands, chests,
-  traps, water/ice/chasm, status icons, several monsters (wraith, boss,
-  elementals, frog, flies, …) and weapon tiers 1–2 are drawn in code
-  (`*Textures.ts` / `*Visuals.ts` next to the game code) and generated at
-  runtime. Only real PNG art belongs in this folder.
-- **`.aseprite` sources** sit next to their exported PNGs and are not
-  shipped: Vite only emits files that are imported, and nothing imports
-  them. (They previously sat in `public/rogue0/items/`, where they were
-  deployed verbatim.)
+- **Some textures are still procedural.** Potions, rings, wands, chests,
+  traps, water/ice/chasm, several monsters (wraith, boss, elementals, frog,
+  flies, …) and weapon tiers 1–2 are drawn in code (`*Textures.ts` /
+  `*Visuals.ts` next to the game code) and generated at runtime. The
+  status/stat icon sheets above are real PNG files now — edit them
+  directly (e.g. in LibreSprite) keeping sheet size and frame order; the
+  matching `statusIconTextures.ts` / `statIconTextures.ts` modules only
+  carry the frame order and lookup.
+- **No `.aseprite` sources are kept in the project.** The exported PNGs
+  above are the artwork; edit the PNGs (LibreSprite opens them fine).
 - To add art: drop the PNG in the matching subfolder, import it at the top
   of `scene0.ts`, and load it in `preload()` under its texture key. New
   categories get a new subfolder plus a row in the table above.

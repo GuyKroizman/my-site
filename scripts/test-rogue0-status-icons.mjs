@@ -1,8 +1,10 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('status-icons');
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import ts from 'typescript';
+import zlib from 'node:zlib';
 
 const transpile = (path) => {
   const source = fs.readFileSync(path, 'utf8').replace(/^import.*;$/gm, '');
@@ -12,60 +14,109 @@ const transpile = (path) => {
 };
 
 const icons = transpile('src/games/rogue0/statusIconTextures.ts');
+const statIcons = transpile('src/games/rogue0/statIconTextures.ts');
 const layoutModule = transpile('src/games/rogue0/statusHudLayout.ts');
 const view = transpile('src/games/rogue0/heroViewModel.ts');
 
 const {
   STATUS_ICON_IDS, STATUS_ICON_FRAME_COUNT, STATUS_ICON_SIZE, STATUS_ICON_TEXTURE,
-  statusIconFrame, statusIconGlyph, statusIconPalette, statusIconPixels,
-  generateStatusIconTextures
+  statusIconFrame
 } = icons;
+const { STAT_ICON_IDS, STAT_ICON_SIZE, STAT_ICON_TEXTURE, statIconFrame } = statIcons;
 const { statusIconLayout, LOG_STRIP_HEIGHT, LOG_STRIP_GAP, HUD_EDGE } = layoutModule;
 const { statusDurationLabel } = view;
 
-// --- the icon sheet itself -------------------------------------------------
+// --- minimal PNG reader (8-bit RGBA, non-interlaced: what the sheets are) ---
 
-assert.equal(STATUS_ICON_SIZE, 24, 'icons are drawn at 24x24, one pixel per game pixel');
-assert.equal(STATUS_ICON_FRAME_COUNT, STATUS_ICON_IDS.length + 1, 'one frame per effect plus the unknown fallback');
-assert.equal(new Set(STATUS_ICON_IDS).size, STATUS_ICON_IDS.length, 'no duplicate icon entries');
-
-for (const id of STATUS_ICON_IDS) {
-  const glyph = statusIconGlyph(id);
-  assert.equal(glyph.length, 12, `${id}: twelve authored rows`);
-  glyph.forEach((row, i) => {
-    assert.equal(row.length, 12, `${id} row ${i}: twelve authored columns`);
-    assert.match(row, /^[.#+-]{12}$/, `${id} row ${i}: only ink/highlight/shade/transparent`);
-  });
-  const palette = statusIconPalette(id);
-  assert.ok(Number.isInteger(palette.ink) && Number.isInteger(palette.dark), `${id}: has its own palette`);
-
-  const pixels = statusIconPixels(id);
-  assert.equal(pixels.length, STATUS_ICON_SIZE * STATUS_ICON_SIZE, `${id}: full 24x24 frame`);
-  const drawn = pixels.filter(p => p >= 0);
-  assert.ok(drawn.length > 0, `${id}: is not an empty icon`);
-  // Art is authored on a 12x12 grid and doubled into 2x2 blocks, so a frame
-  // never needs fractional scaling to stay crisp.
-  for (let y = 0; y < STATUS_ICON_SIZE; y += 2) {
-    for (let x = 0; x < STATUS_ICON_SIZE; x += 2) {
-      const block = [pixels[y * 24 + x], pixels[y * 24 + x + 1], pixels[(y + 1) * 24 + x], pixels[(y + 1) * 24 + x + 1]];
-      assert.ok(block.every(p => p === block[0]), `${id}: pixel block at ${x},${y} is uniform`);
+function decodePngRgba(path) {
+  const buf = fs.readFileSync(path);
+  assert.deepEqual([...buf.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${path}: PNG signature`);
+  let width = 0, height = 0;
+  const idat = [];
+  for (let pos = 8; pos < buf.length;) {
+    const len = buf.readUInt32BE(pos);
+    const type = buf.toString('ascii', pos + 4, pos + 8);
+    const data = buf.subarray(pos + 8, pos + 8 + len);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0); height = data.readUInt32BE(4);
+      assert.equal(data[8], 8, `${path}: 8-bit depth`);
+      assert.equal(data[9], 6, `${path}: RGBA color type`);
+      assert.equal(data[12], 0, `${path}: non-interlaced`);
+    } else if (type === 'IDAT') idat.push(data);
+    else if (type === 'IEND') break;
+    pos += 12 + len;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const stride = width * 4;
+  const out = Buffer.alloc(stride * height);
+  const paeth = (a, b, c) => {
+    const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+    return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+  };
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    const row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    const prev = y > 0 ? out.subarray((y - 1) * stride, y * stride) : null;
+    const recon = out.subarray(y * stride, (y + 1) * stride);
+    for (let i = 0; i < stride; i++) {
+      const left = i >= 4 ? recon[i - 4] : 0;
+      const up = prev ? prev[i] : 0;
+      const upLeft = prev && i >= 4 ? prev[i - 4] : 0;
+      let v = row[i];
+      if (filter === 1) v += left;
+      else if (filter === 2) v += up;
+      else if (filter === 3) v += (left + up) >> 1;
+      else if (filter === 4) v += paeth(left, up, upLeft);
+      else assert.equal(filter, 0, `${path}: unsupported PNG filter ${filter}`);
+      recon[i] = v & 255;
     }
   }
-  const allowed = new Set([palette.ink, palette.light, palette.dark]);
-  assert.ok(pixels.every(p => p < 0 || allowed.has(p)), `${id}: every pixel comes from its palette`);
+  return { width, height, data: out };
 }
 
-// Distinct frames: this is the bug the new art replaced.
-const frames = STATUS_ICON_IDS.map(statusIconFrame);
-assert.equal(new Set(frames).size, frames.length, 'every effect resolves to a frame of its own');
-assert.equal(statusIconFrame('brand-new-effect'), STATUS_ICON_IDS.length, 'unknown effects fall back to the ? icon');
+function sheetFrames(sheet, size, count) {
+  const frames = [];
+  for (let f = 0; f < count; f++) {
+    const rows = [];
+    for (let y = 0; y < size; y++) {
+      rows.push(sheet.data.subarray(((f * size + y) * sheet.width) * 4, (((f * size + y) * sheet.width) + size) * 4));
+    }
+    frames.push(Buffer.concat(rows));
+  }
+  return frames;
+}
+const inkPixels = (frame) => {
+  let n = 0;
+  for (let i = 3; i < frame.length; i += 4) if (frame[i] > 0) n++;
+  return n;
+};
+const frameHash = (frame) => crypto.createHash('sha256').update(frame).digest('hex');
+
+// --- the icon sheets (real PNG files under assets/icons/) -------------------
+
+assert.equal(STATUS_ICON_SIZE, 24, 'status icons are 24x24 frames');
+assert.equal(STATUS_ICON_FRAME_COUNT, STATUS_ICON_IDS.length + 1, 'one frame per effect plus the unknown fallback');
+assert.equal(new Set(STATUS_ICON_IDS).size, STATUS_ICON_IDS.length, 'no duplicate icon entries');
+assert.equal(statIconFrame('gold'), STAT_ICON_IDS.indexOf('gold'), 'stat frames follow STAT_ICON_IDS order');
+
+const statusSheet = decodePngRgba('src/games/rogue0/assets/icons/status-icons.png');
+assert.equal(statusSheet.width, STATUS_ICON_SIZE, 'status sheet is one icon wide');
+assert.equal(statusSheet.height, STATUS_ICON_SIZE * STATUS_ICON_FRAME_COUNT, 'status sheet has one row per frame');
+const statusFrames = sheetFrames(statusSheet, STATUS_ICON_SIZE, STATUS_ICON_FRAME_COUNT);
+statusFrames.forEach((frame, i) => {
+  assert.ok(inkPixels(frame) > 0, `status frame ${i} (${STATUS_ICON_IDS[i] ?? 'unknown'}): is not empty`);
+});
+
+// Distinct frames: this is the bug the old tilesheet art had.
+const hashes = statusFrames.map(frameHash);
+assert.equal(new Set(hashes).size, hashes.length, 'every status frame is its own picture');
+assert.equal(statusIconFrame('brand-new-effect'), STATUS_ICON_IDS.length, 'unknown effects fall back to the ? frame');
 assert.equal(statusIconFrame(''), STATUS_ICON_IDS.length, 'an empty id falls back too');
-assert.equal(statusIconGlyph('').length, 12, 'the fallback glyph is a real 12x12 glyph');
-assert.notDeepEqual(statusIconPixels('brand-new-effect'), statusIconPixels('burning'), 'the fallback is not borrowed art');
+assert.notEqual(hashes[STATUS_ICON_IDS.length], hashes[statusIconFrame('burning')], 'the fallback is not borrowed art');
 // The bleeding glyph used to be two small drops in opposite corners of the
 // frame (~100 ink pixels): in the character modal on a phone it read as
 // stray specks, not an icon. Solid drops must fill most of the frame.
-const bleedingInk = statusIconPixels('bleeding').filter(p => p >= 0).length;
+const bleedingInk = inkPixels(statusFrames[statusIconFrame('bleeding')]);
 assert.ok(bleedingInk >= 300, `bleeding: ${bleedingInk} ink pixels is too sparse to read as an icon at phone size`);
 
 // Every status effect the game can apply must have its own icon. Parsed from
@@ -80,64 +131,33 @@ for (const id of uniqueDeclared) {
   assert.ok(STATUS_ICON_IDS.includes(id), `effect "${id}" has a status icon`);
 }
 
-// --- the canvas sheet ------------------------------------------------------
-
-const added = [];
-const puts = [];
-const created = [];
-const context = {
-  createImageData(width, height) {
-    return { width, height, data: new Uint8ClampedArray(width * height * 4) };
-  },
-  putImageData(image, x, y) { puts.push({ image, x, y }); }
-};
-let refreshed = 0;
-const scene = {
-  textures: {
-    exists: () => false,
-    createCanvas(key, width, height) {
-      const texture = {
-        key, width, height,
-        getContext: () => context,
-        add(frame, source, x, y, w, h) { added.push({ frame, source, x, y, w, h }); },
-        refresh() { refreshed++; }
-      };
-      created.push(texture);
-      return texture;
-    }
-  }
-};
-
-const random = Math.random;
-try {
-  Math.random = () => { throw Error('icons must not consume gameplay RNG'); };
-  generateStatusIconTextures(scene);
-} finally { Math.random = random; }
-
-const sheet = created[0];
-assert.equal(created.length, 1, 'builds one sheet');
-assert.equal(sheet.key, STATUS_ICON_TEXTURE, 'under the HUD texture key');
-assert.equal(sheet.width, STATUS_ICON_SIZE, 'one icon wide');
-assert.equal(sheet.height, STATUS_ICON_SIZE * STATUS_ICON_FRAME_COUNT, 'one row per frame');
-assert.equal(added.length, STATUS_ICON_FRAME_COUNT, 'registers every frame');
-assert.equal(puts.length, STATUS_ICON_FRAME_COUNT, 'writes every frame');
-assert.equal(refreshed, 1, 'refreshes the canvas once');
-added.forEach((frame, i) => {
-  assert.equal(frame.frame, i, 'frames are registered in order');
-  assert.equal(frame.w, STATUS_ICON_SIZE, 'frame width');
-  assert.equal(frame.h, STATUS_ICON_SIZE, 'frame height');
-  assert.equal(frame.y, i * STATUS_ICON_SIZE, 'frame rows stack top to bottom');
+// The hero-modal stat sheet (strength, level, xp, hp, food, gold).
+const statSheet = decodePngRgba('src/games/rogue0/assets/icons/stat-icons.png');
+assert.equal(statSheet.width, STAT_ICON_SIZE, 'stat sheet is one icon wide');
+assert.equal(statSheet.height, STAT_ICON_SIZE * STAT_ICON_IDS.length, 'stat sheet has one row per stat');
+const statFrames = sheetFrames(statSheet, STAT_ICON_SIZE, STAT_ICON_IDS.length);
+statFrames.forEach((frame, i) => {
+  assert.ok(inkPixels(frame) > 0, `stat frame ${i} (${STAT_ICON_IDS[i]}): is not empty`);
 });
-assert.deepEqual([...puts[0].image.data.slice(0, 4)], [0, 0, 0, 0], 'transparent where the glyph has no ink');
-assert.ok(puts[0].image.data.some((v, i) => i % 4 === 3 && v === 255), 'the burning frame has opaque pixels');
+assert.equal(new Set(statFrames.map(frameHash)).size, statFrames.length, 'every stat frame is distinct');
 
-generateStatusIconTextures({ textures: { exists: () => true, createCanvas: () => { throw Error('must not rebuild'); } } });
-assert.doesNotThrow(
-  () => generateStatusIconTextures({ textures: { exists: () => false, createCanvas: () => undefined } }),
-  'a scene that cannot create the canvas simply skips the sheet'
-);
+// The sheets must be wired into the game, and no .aseprite sources remain.
+const scene0 = fs.readFileSync('src/games/rogue0/scene0.ts', 'utf8');
+assert.match(scene0, /load\.spritesheet\('status-icons', statusIconsUrl/, 'scene0 loads the status sheet');
+assert.match(scene0, /load\.spritesheet\('stat-icons', statIconsUrl/, 'scene0 loads the stat sheet');
+assert.equal(STATUS_ICON_TEXTURE, 'status-icons', 'status sheet loads under the HUD texture key');
+assert.equal(STAT_ICON_TEXTURE, 'stat-icons', 'stat sheet loads under the modal texture key');
+function findFiles(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) findFiles(p, out); else out.push(p);
+  }
+  return out;
+}
+const asepriteFiles = findFiles('src/games/rogue0/assets').filter(p => p.endsWith('.aseprite'));
+assert.deepEqual(asepriteFiles, [], 'no .aseprite sources are kept in the project');
 
-// --- the HUD column --------------------------------------------------------
+// --- the HUD column ---------------------------------------------------------
 
 const metric = (w) => Math.max(24, Math.min(34, Math.floor((w - 36) / 7)));
 const COLUMN = { iconSize: 28, gap: 4 };
@@ -175,12 +195,12 @@ assert.equal(
   'the column stops where the message strip starts'
 );
 
-// --- remaining-turn label --------------------------------------------------
+// --- remaining-turn label ---------------------------------------------------
 
 assert.equal(statusDurationLabel({ duration: 20 }), '20', 'a levitation potion reads as 20 turns');
 assert.equal(statusDurationLabel({ duration: 1 }), '1', 'the last turn is still shown');
 assert.equal(statusDurationLabel({ duration: Number.POSITIVE_INFINITY }), '∞', 'curses never count down');
 assert.equal(statusDurationLabel({ duration: 50, manualExpiry: true }), '∞', 'manual-expiry effects read as ∞');
 
-console.log('Rogue0 status icons: 24 own 24x24 icons, distinct frames per effect, '
-  + 'block-aligned palettes, canvas sheet, portrait column layout with wrapping and turn badges passed');
+console.log('Rogue0 status/stat icons: PNG sheets with distinct non-empty frames per effect/stat, '
+  + 'unknown fallback, bleeding coverage, scene wiring, portrait column layout with wrapping and turn badges passed');

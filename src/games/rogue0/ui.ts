@@ -12,7 +12,6 @@ import { heroHudView, heroPortrait, heroStatRows, statusDurationLabel } from './
 import {
   STATUS_ICON_SIZE,
   STATUS_ICON_TEXTURE,
-  generateStatusIconTextures,
   statusIconFrame
 } from './statusIconTextures';
 import {
@@ -20,7 +19,6 @@ import {
   STAT_ICON_TEXTURE,
   STAT_EXPLANATIONS,
   STAT_LABELS,
-  generateStatIconTextures,
   statIconFrame,
   type StatIconId
 } from './statIconTextures';
@@ -50,10 +48,8 @@ const HERO_TEXT_TOP = HERO_STATS_TOP + HERO_STAT_ROWS * HERO_STAT_ROW_H + 8;
 const HERO_EFFECT_ICON_GAP = 6;
 const HERO_EFFECT_ROW_GAP = 4;
 
-/** Which texture draws a stat icon: game sprite for gold/food, generated otherwise. */
+/** Which texture draws a stat icon: its frame in the stat-icons PNG sheet. */
 function statIconArt(id: StatIconId): { key: string; frame: number | undefined; size: number } {
-  if (id === 'gold') return { key: 'gold-pile', frame: undefined, size: 16 };
-  if (id === 'food') return { key: 'ration', frame: undefined, size: 16 };
   return { key: STAT_ICON_TEXTURE, frame: statIconFrame(id), size: STAT_ICON_SIZE };
 }
 // Number of inspect entries shown per page (one row per line).
@@ -242,8 +238,7 @@ export class UI extends Phaser.Scene {
   }
 
   buildHUD() {
-    generateStatusIconTextures(this);
-    generateStatIconTextures(this);
+    // Status/stat icon sheets are real PNGs loaded by scene0.preload().
     generateBootRitualIllustration(this);
     this.buildToolbar();
     this.buildStatusIcons();
