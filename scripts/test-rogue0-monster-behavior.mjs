@@ -513,10 +513,12 @@ assert.equal(offspring.sprite.scale, 0.7, 'small swarm scale survives floor recr
   assert.equal(chest.gold, 15, 'the purse matches a real chest in the first band');
   assert.equal(deep.gold, 35, 'the purse scales to the deepest band');
   assert.deepEqual(deep.loot, [
-    false, false, false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false, false,
     MimicLoot.PotionOfHealing, MimicLoot.PotionOfHealing, MimicLoot.PotionOfHealing, MimicLoot.PotionOfHealing,
     MimicLoot.BerserkPotion, MimicLoot.BerserkPotion, MimicLoot.BerserkPotion, MimicLoot.BerserkPotion,
     MimicLoot.StoneOfInfusion,
+    [[MimicLoot.WandOfFirebolt, MimicLoot.WandOfFrost, MimicLoot.WandOfLightning, MimicLoot.WandOfBlast],
+     [MimicLoot.RingOfAccuracy, MimicLoot.RingOfEvasion, MimicLoot.RingOfElements, MimicLoot.RingOfHaste, MimicLoot.RingOfMight]],
     [[MimicLoot.WandOfFirebolt, MimicLoot.WandOfFrost, MimicLoot.WandOfLightning, MimicLoot.WandOfBlast],
      [MimicLoot.RingOfAccuracy, MimicLoot.RingOfEvasion, MimicLoot.RingOfElements, MimicLoot.RingOfHaste, MimicLoot.RingOfMight]],
   ]);

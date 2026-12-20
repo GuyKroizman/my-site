@@ -346,13 +346,15 @@ assert.equal(context.scene.input.enabled, true);
   assert.deepEqual(loot('Ghoul'), [false, false, false, false]);
   assert.deepEqual(loot('Cultist'), [false, false, false, false]);
   // The mimic always pays out: empty slots fall back to its guaranteed purse
-  // (15 gold at floor 5's band) — 50% gold, 20% healing, 20% berserk, 5% the
-  // enchantment stone, 5% a wand or a ring. No rations.
+  // (15 gold at floor 5's band) — 45% gold, 20% healing, 20% berserk, 5% the
+  // enchantment stone, 10% a wand or a ring. No rations.
   assert.deepEqual(loot('Mimic'), [
-    false, false, false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false, false,
     stub.PotionOfHealing, stub.PotionOfHealing, stub.PotionOfHealing, stub.PotionOfHealing,
     stub.BerserkPotion, stub.BerserkPotion, stub.BerserkPotion, stub.BerserkPotion,
     stub.StoneOfInfusion,
+    [[stub.WandOfFirebolt, stub.WandOfFrost, stub.WandOfLightning, stub.WandOfBlast],
+     [stub.RingOfAccuracy, stub.RingOfEvasion, stub.RingOfElements, stub.RingOfHaste, stub.RingOfMight]],
     [[stub.WandOfFirebolt, stub.WandOfFrost, stub.WandOfLightning, stub.WandOfBlast],
      [stub.RingOfAccuracy, stub.RingOfEvasion, stub.RingOfElements, stub.RingOfHaste, stub.RingOfMight]],
   ]);

@@ -274,15 +274,17 @@ const LOOT_TABLE: Array<[LootClass, number]> = [
   [ScrollOfBeckoning, 2],
   [ScrollOfTerror, 2],
   [ScrollOfRecharging, 2],
-  [WandOfFirebolt, 2],
-  [WandOfFrost, 2],
-  [WandOfLightning, 2],
-  [WandOfBlast, 2],
-  [RingOfAccuracy, 2],
-  [RingOfEvasion, 2],
-  [RingOfElements, 2],
-  [RingOfHaste, 2],
-  [RingOfMight, 2],
+  // Wands and rings are rare floor finds (weight 1 each); mimics, shops and
+  // the Wand Factory are their more reliable sources.
+  [WandOfFirebolt, 1],
+  [WandOfFrost, 1],
+  [WandOfLightning, 1],
+  [WandOfBlast, 1],
+  [RingOfAccuracy, 1],
+  [RingOfEvasion, 1],
+  [RingOfElements, 1],
+  [RingOfHaste, 1],
+  [RingOfMight, 1],
   [ChaliceOfNutrition, 1],
   [FangOfTheBeast, 1]
 ];

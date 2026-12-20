@@ -24,15 +24,17 @@ const tierForFloor = (floor: number | undefined): number =>
 // The purse inside a real chest at this depth (see items/chest.ts).
 const mimicPurse = (floor: number | undefined): number => 10 + tierForFloor(floor) * 5;
 
-// Twenty slots, rolled uniformly. The ten empty slots pay the purse instead:
+// Twenty slots, rolled uniformly. The nine empty slots pay the purse instead:
 // guaranteedDrop makes the gold fallback unconditional, so no slot drops
-// nothing. The last slot is a nested group (see Monster.onDestroy): a wand
-// or a ring, chosen by category first, then by kind within the category.
+// nothing. The last two slots are a nested group (see Monster.onDestroy): a
+// wand or a ring, chosen by category first, then by kind within the category.
 const mimicLoot = (): any[] => [
-  false, false, false, false, false, false, false, false, false, false, // 50% purse
+  false, false, false, false, false, false, false, false, false, // 45% purse
   PotionOfHealing, PotionOfHealing, PotionOfHealing, PotionOfHealing, // 20%
   BerserkPotion, BerserkPotion, BerserkPotion, BerserkPotion, // 20%
   StoneOfInfusion, // 5% enchantment stone
+  [[WandOfFirebolt, WandOfFrost, WandOfLightning, WandOfBlast],
+   [RingOfAccuracy, RingOfEvasion, RingOfElements, RingOfHaste, RingOfMight]], // 5% a wand or a ring
   [[WandOfFirebolt, WandOfFrost, WandOfLightning, WandOfBlast],
    [RingOfAccuracy, RingOfEvasion, RingOfElements, RingOfHaste, RingOfMight]], // 5% a wand or a ring
 ];
