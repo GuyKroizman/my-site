@@ -44,11 +44,12 @@ const originalRandom = Math.random;
 try {
   // Sweep all reward slots, but test container interactions only once per
   // reward category rather than repeating them for every weighted duplicate.
-  // Retired gem slots now give gold; healing and equipment keep their odds.
+  // Retired gem slots now give gold; healing keeps its odds. Armor takes
+  // only the last gear slot, weapons the other three.
   const chestRewards = [
     ...Array(5).fill('Gold'), ...Array(4).fill('Ration'),
     ...Array(4).fill('Gold'), 'PotionOfHealing',
-    'TieredWeapon', 'TieredWeapon', 'TieredArmor', 'TieredArmor'
+    'TieredWeapon', 'TieredWeapon', 'TieredWeapon', 'TieredArmor'
   ];
   for (let roll = 0; roll < 18; roll++) {
     Math.random = () => (roll + 0.1) / 18;
@@ -64,10 +65,10 @@ try {
   // kept cloth roll stay tier 1.
   {
     const context = { floor: 1, messages: [], entities: [], visibleTiles: new Set() };
-    Math.random = () => 16.5 / 18; // armor slot, late keep roll
+    Math.random = () => 17.5 / 18; // armor slot, late keep roll
     const leather = new Chest(context, 1, 1);
     assert.equal(leather.contents[0].value, 2, 'tier-1 chest armor rolls as tier 2');
-    const scripted = [16.5 / 18, 0]; // armor slot, early keep roll
+    const scripted = [17.5 / 18, 0]; // armor slot, early keep roll
     Math.random = () => scripted.shift() ?? 0;
     const cloth = new Chest(context, 1, 1);
     assert.equal(cloth.contents[0].value, 1, 'a kept cloth chest armor stays tier 1');

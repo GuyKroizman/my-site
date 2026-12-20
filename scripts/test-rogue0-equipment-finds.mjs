@@ -42,7 +42,7 @@ function setup({ armor = false, cursed = false, floor = 16 } = {}) {
   // Kind, tier, upgrade, curse chance, (when cursed) curse ID, then glyph
   // chance. 0.99 on the glyph roll keeps the find plain so existing gear
   // assertions stay deterministic.
-  sequence([armor ? 0.5 : 0, 0.5, 0.99, cursed ? 0 : 0.99, ...(cursed ? [0] : []), 0.99]);
+  sequence([armor ? 0 : 0.5, 0.5, 0.99, cursed ? 0 : 0.99, ...(cursed ? [0] : []), 0.99]);
   const context = { floor, messages: [], entities: [], visibleTiles: new Set() };
   let turns = 0, ready = true;
   const player = Object.assign(Object.create(Hero.prototype), {
@@ -60,6 +60,7 @@ function setup({ armor = false, cursed = false, floor = 16 } = {}) {
 
 try {
   assert.equal(finds.FLOOR_EQUIPMENT_CHANCE, 0.1);
+  assert.equal(finds.ARMOR_FIND_CHANCE, 0.25, 'gear finds skew to weapons over armor');
   assert.equal(finds.NON_REMAINS_EQUIPMENT_SCALE, 1 / 3);
   assert.equal(finds.REMAINS_EQUIPMENT_CHANCE, undefined, 'bone piles no longer roll for emptiness');
   assert.equal(finds.CURSED_REMAINS_WRAITH_CHANCE, undefined, 'cursed loot always summons');
@@ -150,8 +151,8 @@ try {
   assert.match(sceneSource, /generateRemainsTexture\(this\)/);
   assert.match(sceneSource, /11 \* NON_REMAINS_EQUIPMENT_SCALE/,
     'random weapon loot uses the one-third scale');
-  assert.match(sceneSource, /4 \* NON_REMAINS_EQUIPMENT_SCALE/,
-    'random armor loot uses the one-third scale');
+  assert.match(sceneSource, /2 \* NON_REMAINS_EQUIPMENT_SCALE/,
+    'random armor loot uses the one-third scale at half the old armor weight');
   assert.match(fs.readFileSync('src/games/rogue0/items/chest.ts', 'utf8'), /Math\.random\(\) \* 18/,
     'chest gear rolls use eighteen reward slots');
 } finally { Math.random = originalRandom; }

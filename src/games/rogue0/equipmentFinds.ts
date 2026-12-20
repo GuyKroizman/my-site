@@ -11,13 +11,16 @@ export const NON_REMAINS_EQUIPMENT_SCALE = 1 / 3;
 // Independent bonus find, in addition to existing supplies and weighted loot.
 // One third of the old 30% roll.
 export const FLOOR_EQUIPMENT_CHANCE = 0.10;
+// Only one armor slot exists, so finds skew to weapons: three finds in four
+// are weapons rather than the old even split.
+export const ARMOR_FIND_CHANCE = 0.25;
 
 export function rollFloorEquipment(floor: number, random: () => number = Math.random): boolean {
   return !isBossFloor(floor) && random() < FLOOR_EQUIPMENT_CHANCE;
 }
 
 export function createEquipmentFind(context: GameContext, x?: number, y?: number) {
-  const Gear = Math.random() < 0.5 ? TieredWeapon : TieredArmor;
+  const Gear = Math.random() < ARMOR_FIND_CHANCE ? TieredArmor : TieredWeapon;
   const tier = Gear === TieredArmor ? armorLootTier(context.floor) : lootTier(context.floor);
   const item = new Gear(context, x, y, tier);
   rollFoundUpgrade(item);

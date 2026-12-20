@@ -32,10 +32,10 @@ export default class Chest extends Entity {
       this.contents = forcedContents;
     } else {
       const tier = Math.max(1, Math.min(5, Math.ceil((context.floor ?? 1) / 5)));
-      // Keep all 18 slots: retired Gem outcomes now pay gold. Healing and gear
-      // retain their original odds; no Upgrade Scrolls are added. Cloth armor
-      // is thinned out the same way as other armor finds; the guaranteed floor
-      // gear and the rest of the table are untouched.
+      // Keep all 18 slots: retired Gem outcomes now pay gold. Healing keeps
+      // its odds and no Upgrade Scrolls are added. Weapons take three gear
+      // slots and armor only one, so chests do not pile up duplicate suits;
+      // cloth armor is thinned out the same way as other armor finds.
       const roll = Math.floor(Math.random() * 18);
       const weapon = new TieredWeapon(context, undefined, undefined, tier);
       const armor = new TieredArmor(context, undefined, undefined, thinTier1Armor(tier));
@@ -49,7 +49,7 @@ export default class Chest extends Entity {
         : roll < 9 ? new Ration(context)
         : roll < 13 ? new Gold(context, undefined, undefined, 10 + tier * 5)
         : roll === 13 ? new PotionOfHealing(context)
-        : roll < 16 ? weapon
+        : roll < 17 ? weapon
         : armor];
     }
     this.init(context, x, y);

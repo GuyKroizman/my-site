@@ -78,10 +78,10 @@ const Chest = load('src/games/rogue0/items/chest.ts', {
 }).default;
 const originalRandom = Math.random;
 try {
-  // Zero-based reward slots 14–15 are weapons; 16–17 are armor.
+  // Zero-based reward slots 14–16 are weapons; 17 is armor.
   for (const [contentRoll, upgradeRoll, expected, Type] of [
     [14.5 / 18, 0.999, 3, TieredWeapon], [14.5 / 18, 0, 0, TieredWeapon],
-    [16.5 / 18, 0.999, 3, TieredArmor], [16.5 / 18, 0, 0, TieredArmor]
+    [17.5 / 18, 0.999, 3, TieredArmor], [17.5 / 18, 0, 0, TieredArmor]
   ]) {
     // Armor also rolls a keep chance for its tier-1 thinning; keep it cloth so
     // these cases stay focused on found-upgrade levels.

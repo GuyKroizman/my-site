@@ -256,9 +256,9 @@ const LOOT_TABLE: Array<[LootClass, number]> = [
   [PotionOfHealing, 1],
   [ScrollOfIdentify, 4],
   // Bone piles are the main gear source; random armor and weapons are a third
-  // as likely as before.
+  // as likely as before, and armor is rarer still than weapons.
   [TieredWeapon, 11 * NON_REMAINS_EQUIPMENT_SCALE],
-  [TieredArmor, 4 * NON_REMAINS_EQUIPMENT_SCALE],
+  [TieredArmor, 2 * NON_REMAINS_EQUIPMENT_SCALE],
   // The scroll is the only way to lift a curse, and it now cleanses a single
   // chosen item rather than the whole pack, so it carries the weight the Holy
   // Potion used to contribute to the table.
