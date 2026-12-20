@@ -184,6 +184,9 @@ export type GameContext = {
   onResumeFollow?: () => void;
   // Forget the current floor's explored memory (used by Boot revival).
   onForgetFloorMemory?: () => void;
+  // Mark the whole current floor as known (Scroll of Mapping). The scene owns
+  // the explored-memory grid, so items request the reveal through here.
+  onRevealFloorLayout?: () => void;
   // Called after an item is visually placed on the floor.
   onFloorItemPlaced?: (item: import('./entity').Entity) => void;
   // Wall tile carrying the floor-7 boot blessing ritual mural, when present.

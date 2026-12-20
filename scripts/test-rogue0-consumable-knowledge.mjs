@@ -34,7 +34,7 @@ for (const file of itemFiles) {
   const text = fs.readFileSync(`src/games/rogue0/items/${file}`, 'utf8');
   // Potions carry a colour texture (potion-red…); scroll classes carry the
   // generic 'scroll' marker, since their visible glyph is a shuffled
-  // scroll_1…scroll_10 appearance rather than anything type-named.
+  // scroll_1…scroll_11 appearance rather than anything type-named.
   const category = /textureKey\s*=\s*["'](potion|scroll)(?:-|["'])/.exec(text)?.[1];
   if (!category) continue;
   const name = /(?:this\.)?name(?:: string)?\s*=\s*["']([^"']+)["']/.exec(text)?.[1];
@@ -70,7 +70,7 @@ for (const [category, entries] of [['potion', potions], ['scroll', page('scroll'
 assert.deepEqual(
   new Set(page('scroll').map(entry => entry.appearance)),
   new Set(SCROLL_APPEARANCES),
-  'scroll appearances are exactly scroll_1…scroll_10',
+  'scroll appearances are exactly scroll_1…scroll_11',
 );
 
 // The listing is stable: opening it again changes neither order nor labels.

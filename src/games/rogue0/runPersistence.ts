@@ -150,7 +150,7 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
     }
     // Scroll classes now carry the generic 'scroll' marker; older saves stored
     // a type-named texture (scroll-teleport, …). Normalise it — the visible
-    // glyph comes from the per-run scroll_1…scroll_10 appearance assignment,
+    // glyph comes from the per-run scroll_1…scroll_11 appearance assignment,
     // whose legacy names are migrated in restoreConsumableKnowledge.
     if (entity.textureKey?.startsWith('scroll-')) entity.textureKey = 'scroll';
     if ((entity as any)?.name === 'Blessed Shoe' || (entity as any)?.textureKey === 'blessed-shoe') {

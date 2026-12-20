@@ -45,7 +45,7 @@ import falchionArtUrl from './assets/weapons/falchion.png';
 import greatswordArtUrl from './assets/weapons/greatsword.png';
 import greataxeArtUrl from './assets/weapons/greataxe.png';
 
-// Scroll glyphs are a numbered set (scroll_1…scroll_10 plus the plain
+// Scroll glyphs are a numbered set (scroll_1…scroll_11 plus the plain
 // unknown-scroll), imported explicitly like every other asset here —
 // import.meta.glob would break the node test loader, which evaluates this
 // file with its imports stripped. See assets/README.md for the full layout.
@@ -60,6 +60,7 @@ import scroll7ArtUrl from './assets/items/scrolls/scroll_7.png';
 import scroll8ArtUrl from './assets/items/scrolls/scroll_8.png';
 import scroll9ArtUrl from './assets/items/scrolls/scroll_9.png';
 import scroll10ArtUrl from './assets/items/scrolls/scroll_10.png';
+import scroll11ArtUrl from './assets/items/scrolls/scroll_11.png';
 import statusIconsUrl from './assets/icons/status-icons.png';
 import statIconsUrl from './assets/icons/stat-icons.png';
 import { updateHeroAnimation } from './heroAnimation';
@@ -121,6 +122,7 @@ import ScrollOfRage from "./items/ScrollOfRage";
 import ScrollOfBeckoning from "./items/ScrollOfBeckoning";
 import ScrollOfTerror from "./items/ScrollOfTerror";
 import ScrollOfRecharging from "./items/ScrollOfRecharging";
+import ScrollOfMapping from "./items/ScrollOfMapping";
 import WandOfFirebolt from "./items/WandOfFirebolt";
 import WandOfFrost from "./items/WandOfFrost";
 import WandOfLightning from "./items/WandOfLightning";
@@ -274,6 +276,7 @@ const LOOT_TABLE: Array<[LootClass, number]> = [
   [ScrollOfBeckoning, 2],
   [ScrollOfTerror, 2],
   [ScrollOfRecharging, 2],
+  [ScrollOfMapping, 2],
   // Wands and rings are rare floor finds (weight 1 each); mimics, shops and
   // the Wand Factory are their more reliable sources.
   [WandOfFirebolt, 1],
@@ -424,7 +427,7 @@ export class Scene0 extends Phaser.Scene {
     this.load.image("weapon-falchion", falchionArtUrl);
     this.load.image("weapon-greatsword", greatswordArtUrl);
     this.load.image("weapon-greataxe", greataxeArtUrl);
-    // Neutral numbered glyphs (scroll_1…scroll_10): shuffled per run, so the
+    // Neutral numbered glyphs (scroll_1…scroll_11): shuffled per run, so the
     // file/texture names must not be tied to a scroll type. The key→URL map
     // is built here (not at module scope) because the node test loader
     // evaluates this file with its imports stripped.
@@ -439,6 +442,7 @@ export class Scene0 extends Phaser.Scene {
       scroll_8: scroll8ArtUrl,
       scroll_9: scroll9ArtUrl,
       scroll_10: scroll10ArtUrl,
+      scroll_11: scroll11ArtUrl,
     };
     for (const key of SCROLL_APPEARANCES) {
       const url = scrollArtUrls[key];
@@ -707,6 +711,7 @@ export class Scene0 extends Phaser.Scene {
     // Re-center the camera on the player after a free pan.
     this.context.onResumeFollow = () => this.resumeFollow();
     this.context.onForgetFloorMemory = () => this.forgetFloorMemory();
+    this.context.onRevealFloorLayout = () => this.revealFloorLayout();
     this.context.onFloorItemPlaced = (item) => tryBlessShoeRitual(this.context, item);
   }
 
@@ -820,6 +825,23 @@ export class Scene0 extends Phaser.Scene {
     this.lastVisionState = '';
     this.redrawFog();
     this.refreshFovIfNeeded();
+  }
+
+  // Scroll of Mapping: the hero learns the whole floor. Marking every tile
+  // seen lifts the fog to the remembered dimming everywhere (walls, stairs
+  // and terrain features included) and persists in the per-floor save like
+  // ordinary exploration. Monsters still only render inside live sight.
+  private revealFloorLayout(): void {
+    const level = dungeon.getCurrentLevel();
+    if (!level?.length) return;
+    this.seen = level.map(row => row.map(() => true));
+    const player = this.context.player;
+    if (player && player.x !== undefined && player.y !== undefined) {
+      this.recomputeFOV();
+    } else {
+      this.redrawFog();
+      this.applyEntityVisibility();
+    }
   }
 
   private resizeCamera(): void {

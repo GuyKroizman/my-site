@@ -13,7 +13,7 @@ location: e.g.
 | `weapons/` | `falchion.png`, `greatsword.png`, `greataxe.png` (tiers 3–5) | `weapon-falchion`, `weapon-greatsword`, `weapon-greataxe` |
 | `armor/` | `cloth-armor.png`, `leather-armor.png`, `mail-armor.png`, `scale-armor.png`, `plate-armor.png` (tiers 1–5) | `armor-cloth`, `armor-leather`, `armor-mail`, `armor-scale`, `armor-plate` |
 | `items/` | `ration.png`, `chalice-of-nutrition.png`, `fang-of-the-beast.png` | texture named after the file |
-| `items/scrolls/` | `scroll.png` (unknown scroll) + `scroll_1.png`…`scroll_10.png` | `unknown-scroll`, `scroll_1`…`scroll_10` |
+| `items/scrolls/` | `scroll.png` (unknown scroll) + `scroll_1.png`…`scroll_11.png` | `unknown-scroll`, `scroll_1`…`scroll_11` |
 | `icons/` | `status-icons.png` (24×648 sheet: one 24px frame per effect in `STATUS_ICON_IDS` order, unknown frame last), `stat-icons.png` (24×144 sheet: strength, level, xp, hp, food = ration artwork, gold = pile-of-coins artwork) | `status-icons`, `stat-icons` (spritesheets) |
 | `terrain/` | `stone-tiles.png`, `crypt-tiles.png`, `sandstone-tiles.png`, `crystal-tiles.png`, `volcanic-tiles.png` (one 16px spritesheet per dungeon theme), `tall-grass-0.png`…`tall-grass-2.png` | `<theme>-tiles`, `tall-grass-<n>` |
 | `scenes/` | `shop.png` (store background) | `shop-background` |
@@ -21,7 +21,7 @@ location: e.g.
 Notes:
 
 - **Scroll glyphs** are a shuffled appearance pool, so they use neutral
-  numbered names (`scroll_1`…`scroll_10`) — never name a file after a scroll
+  numbered names (`scroll_1`…`scroll_11`) — never name a file after a scroll
   type. New glyphs need an import + entry in `scrollArtUrls` in `scene0.ts`
   and a listing in `SCROLL_APPEARANCES` in `entity.ts` (explicit imports,
   not `import.meta.glob`, so the node test loader can still evaluate

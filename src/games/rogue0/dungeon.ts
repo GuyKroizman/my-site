@@ -449,6 +449,33 @@ const dungeon = {
     return found;
   },
 
+  // Reveal every secret door on the current floor at once, converting each
+  // disguised wall into a closed door exactly as searchAround does locally.
+  // Returns how many hidden walls were uncovered; terrain callbacks refresh
+  // visuals. Hidden traps are deliberately left hidden.
+  revealSecretDoors: function (context: GameContext): number {
+    const tiles = terrainFor(context);
+    const map = this.currentLevel?.length ? this.currentLevel : context.currentLevel;
+    if (!map?.length) return 0;
+
+    const secrets: Array<{ x: number; y: number }> = [];
+    tiles.forEachFeature((x, y, state) => {
+      if (state?.feature === "secretDoor" && map[y]?.[x] !== undefined) {
+        secrets.push({ x, y });
+      }
+    });
+
+    for (const { x, y } of secrets) {
+      map[y][x] = 0;
+      tiles.setFeature(x, y, "door", { door: "closed" });
+      this.layer?.putTileAt(Sprites.floor, x, y);
+      this.pathGrid?.setWalkableAt(x, y, false);
+    }
+
+    if (secrets.length > 0) this.onTerrainChanged?.();
+    return secrets.length;
+  },
+
   // A pressure plate fires once, choosing the nearest living actor of either
   // faction. Walls/closed doors stop the arrow, not the targeting mechanism.
   // The hit lands when the arrow's head reaches its target, never on the

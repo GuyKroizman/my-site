@@ -25,6 +25,7 @@ export const SHOP_ITEM_IDS: Record<string, string> = {
   'scroll-beckoning': './items/ScrollOfBeckoning.ts:default',
   'scroll-terror': './items/ScrollOfTerror.ts:default',
   'scroll-recharging': './items/ScrollOfRecharging.ts:default',
+  'scroll-mapping': 'item:scroll-of-mapping',
   'scroll-fireball': './items/scrolloffireball.ts:default',
   'scroll-lightning': './items/scrolloflightning.ts:default',
   'wand-firebolt': './items/WandOfFirebolt.ts:default',

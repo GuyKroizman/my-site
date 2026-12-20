@@ -29,6 +29,7 @@ import RingOfHaste from './items/RingOfHaste';
 import RingOfMight from './items/RingOfMight';
 import ScrollOfFireball from './items/scrolloffireball';
 import ScrollOfIdentify from './items/ScrollOfIdentify';
+import ScrollOfMapping from './items/ScrollOfMapping';
 import ScrollOfLightning from './items/scrolloflightning';
 import ScrollOfRage from './items/ScrollOfRage';
 import ScrollOfBeckoning from './items/ScrollOfBeckoning';
@@ -113,6 +114,7 @@ export const saveRegistry: Registry = {
   './items/RingOfMight.ts:default': RingOfMight,
   './items/scrolloffireball.ts:default': ScrollOfFireball,
   './items/ScrollOfIdentify.ts:default': ScrollOfIdentify,
+  'item:scroll-of-mapping': ScrollOfMapping,
   './items/scrolloflightning.ts:default': ScrollOfLightning,
   './items/ScrollOfRage.ts:default': ScrollOfRage,
   './items/ScrollOfBeckoning.ts:default': ScrollOfBeckoning,

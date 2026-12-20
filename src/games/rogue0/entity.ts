@@ -74,11 +74,11 @@ export function saveConsumableKnowledge(context: GameContext) {
     known: [...(knownConsumables.get(context) ?? new Set<string>())] };
 }
 // Scroll artwork is a shuffled appearance pool, so its files/textures use
-// neutral numbered names (scroll_1…scroll_10, assets/items/scrolls/scroll_*.png).
+// neutral numbered names (scroll_1…scroll_11, assets/items/scrolls/scroll_*.png).
 // They must not be named after scroll types: the glyph assigned to a type is
 // rerolled every run, so a type-named file would falsely imply a fixed mapping.
 export const SCROLL_APPEARANCES: readonly string[] =
-  Array.from({ length: 10 }, (_, i) => `scroll_${i + 1}`);
+  Array.from({ length: 11 }, (_, i) => `scroll_${i + 1}`);
 // Legacy saves stored appearances as scroll-<glyph>; each old name mapped to
 // the renamed file holding that same artwork (scroll-fireball.png → scroll_1.png…).
 const LEGACY_SCROLL_APPEARANCES: Readonly<Record<string, string>> = {
@@ -148,6 +148,7 @@ export const CONSUMABLE_NAMES: Record<ConsumableCategory, readonly string[]> = {
     'Scroll of Fireball',
     'Scroll of Identify',
     'Scroll of Lightning',
+    'Scroll of Mapping',
     'Scroll of Rage',
     'Scroll of Recharging',
     'Scroll of Remove Curse',

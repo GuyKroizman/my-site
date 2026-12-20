@@ -25,7 +25,7 @@ const make = (name, category, floor = false) => {
 const random = Math.random;
 try {
   Math.random = () => 0;
-  for (const [category, count] of [['potion', 12], ['scroll', 10]]) {
+  for (const [category, count] of [['potion', 12], ['scroll', 11]]) {
     const keys = new Set();
     const labels = new Set();
     for (let i = 0; i < count; i++) {
