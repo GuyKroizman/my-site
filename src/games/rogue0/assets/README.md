@@ -17,6 +17,7 @@ location: e.g.
 | `icons/` | `status-icons.png` (24×648 sheet: one 24px frame per effect in `STATUS_ICON_IDS` order, unknown frame last), `stat-icons.png` (24×144 sheet: strength, level, xp, hp, food = ration artwork, gold = pile-of-coins artwork) | `status-icons`, `stat-icons` (spritesheets) |
 | `terrain/` | `stone-tiles.png`, `crypt-tiles.png`, `sandstone-tiles.png`, `crystal-tiles.png`, `volcanic-tiles.png` (one 16px spritesheet per dungeon theme), `tall-grass-0.png`…`tall-grass-2.png` | `<theme>-tiles`, `tall-grass-<n>` |
 | `scenes/` | `shop.png` (store background) | `shop-background` |
+| `audio/deaths/` | `skeleton-death.ogg` (recorded monster death clips) | preloaded by `loadSfxBuffers` in `scene0.ts`, keys listed in `deathSounds.ts` |
 
 Notes:
 

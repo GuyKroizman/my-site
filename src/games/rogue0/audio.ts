@@ -339,6 +339,73 @@ export const sfx = {
 };
 
 // ---------------------------------------------------------------------------
+// Sample-based SFX (real audio files, preloaded so they play instantly)
+// ---------------------------------------------------------------------------
+
+// Decoded clips keyed by the same string an entity carries (e.g.
+// "skeleton-death"). Separate from the procedural `sfx` above so a monster can
+// opt into a recorded sound while everything else stays synthetic.
+const sfxBuffers = new Map<string, AudioBuffer>();
+const sfxBufferLoads = new Map<string, Promise<void>>();
+
+function loadOneSfxBuffer(key: string, url: string, c: AudioContext): Promise<void> {
+  if (sfxBuffers.has(key)) return Promise.resolve();
+  const inflight = sfxBufferLoads.get(key);
+  if (inflight) return inflight;
+  const task = fetch(url)
+    .then((response) => {
+      if (!response.ok) throw new Error(`Failed to fetch SFX "${key}" (${response.status}).`);
+      return response.arrayBuffer();
+    })
+    .then((data) => c.decodeAudioData(data))
+    .then((buffer) => {
+      sfxBuffers.set(key, buffer);
+    })
+    .finally(() => sfxBufferLoads.delete(key));
+  sfxBufferLoads.set(key, task);
+  return task;
+}
+
+/**
+ * Preload and decode a set of clips into memory. `entries` maps a clip key to
+ * its URL (a Vite content-hashed asset). Resolves once every clip is ready to
+ * play; a failure rejects so the caller can surface it, while already-decoded
+ * clips stay available.
+ */
+export function loadSfxBuffers(entries: Record<string, string>): Promise<void> {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('SFX loading requires a browser.'));
+  }
+  const c = getCtx();
+  if (!c) return Promise.reject(new Error('Audio is not available in this browser.'));
+  const tasks = Object.entries(entries).map(([key, url]) => loadOneSfxBuffer(key, url, c));
+  return Promise.all(tasks).then(() => undefined);
+}
+
+/**
+ * Play a preloaded clip. Returns true when playback was started, false when
+ * it could not be (no context, muted, or the clip is not loaded yet) so the
+ * caller can fall back to a procedural sound instead of staying silent.
+ */
+// Recorded clips are normalized to full scale, so the default gain is kept
+// below 1. The skeleton death clip was tuned down to 0.64 (80% of the
+// original 0.8) after playtesting it as too loud next to the procedural SFX.
+export function playSfxBuffer(key: string, volume = 0.64, delay = 0): boolean {
+  const c = getCtx();
+  if (!c || muted) return false;
+  const buffer = sfxBuffers.get(key);
+  if (!buffer) return false;
+  const source = c.createBufferSource();
+  source.buffer = buffer;
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(volume, c.currentTime + delay);
+  source.connect(gain);
+  gain.connect(c.destination);
+  source.start(c.currentTime + delay);
+  return true;
+}
+
+// ---------------------------------------------------------------------------
 // Music engine
 // ---------------------------------------------------------------------------
 

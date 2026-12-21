@@ -45,6 +45,9 @@ export type MonsterConfig = {
   meleeDamage?: number;
   // Which instrument/motif represents this monster in the music.
   musicCue?: MusicCue;
+  // Recorded death clip key (see audio.ts); falls back to the procedural
+  // sfx.death() when unset.
+  deathSfxKey?: string;
   // Physical rectangle, not artwork. Fixed-size creatures can instead override
   // the `footprint` getter on their class (restore-safe). A configured value is
   // carried on the instance so saved floors keep it.
@@ -113,6 +116,7 @@ export default class Monster extends Entity {
     this.projectileTexture = config.projectileTexture ?? this.projectileTexture;
     this.loot = config.loot ?? [];
     this.gold = config.gold ?? 3;
+    this.deathSfxKey = config.deathSfxKey;
     this.xpValue = config.xp ?? 5;
     this.accuracy = config.accuracy ?? 95;
     this.evasion = config.evasion ?? 0;

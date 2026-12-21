@@ -3,7 +3,7 @@ import Phaser from "phaser";
 import { actorOrigin, presentFloorItem, worldDepth } from './rendering';
 import { forgetInspectedEntity } from "./context.ts";
 import type { GameContext } from "./context";
-import { sfx } from "./audio";
+import { sfx, playSfxBuffer } from "./audio";
 import type { DamageType, StatusEffect } from "./effects";
 import { tickEffects as tickStatusEffects } from "./effectLifecycle.ts";
 import { actionCost, type ActionKind } from "./timing";
@@ -474,6 +474,10 @@ export abstract class Entity {
   // bends around it instead of bumping into (and provoking) it. Only Mimic
   // overrides this.
   get isDormantMimic(): boolean { return false; }
+  // Recorded death clip key for enemies that have one (see loadSfxBuffers /
+  // playSfxBuffer in audio.ts). Undefined falls back to the procedural
+  // sfx.death().
+  deathSfxKey?: string;
   blessed: boolean = false;
   level: number = 0;
   // Successful uses since the item was found. Tracked for unknown equipment
@@ -841,7 +845,9 @@ export function removeEntity(context: GameContext, entity: Entity) {
   entity.onDestroy();
 
   if (entity.type === "enemy" && !entity.isDecoy) {
-    sfx.death();
+    // A recorded clip plays when it is loaded; otherwise fall back to the
+    // procedural sound so a kill is never silent.
+    if (!(entity.deathSfxKey && playSfxBuffer(entity.deathSfxKey))) sfx.death();
   }
 
   // The scene checks whether this was the floor's last monster and, if so,

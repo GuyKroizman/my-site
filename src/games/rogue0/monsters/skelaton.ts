@@ -18,6 +18,7 @@ export default class Skeleton extends Monster {
       description: "A brittle skeleton animated by dark magic.",
       textureKey: 'skeleton',
       musicCue: 'skeleton',
+      deathSfxKey: 'skeleton-death',
       healthPoints: 8,
       movementSpeed: 1,
       attackDelay: 1,
