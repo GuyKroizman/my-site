@@ -28,6 +28,7 @@ import { bossArenaLayout } from '../../src/games/rogue0/bossArenas.ts';
 import { dialogBubbleWrapWidth, layoutDialogBubble } from '../../src/games/rogue0/dialogBubbleLayout.ts';
 import { playMonsterDeath } from '../../src/games/rogue0/monsters/monsterDeathVisuals.ts';
 import * as equipmentGlyphs from '../../src/games/rogue0/equipmentGlyphs.ts';
+import * as fireGlyphVisuals from '../../src/games/rogue0/fireGlyphVisuals.ts';
 import * as monsterBalance from '../../src/games/rogue0/monsterBalance.ts';
 import { xpForHeroLevel } from '../../src/games/rogue0/progression.ts';
 import { logStatusEffect, removeEffect as removeStatusEffect, tickEffects as tickStatusEffects } from '../../src/games/rogue0/effectLifecycle.ts';
@@ -88,7 +89,7 @@ export function loadLogic(path, bindings = {}) {
   const tryFuseWands = (...args) => bindings.tryFuseWands?.(...args);
   const dependencies = { log: logStatusEffect, removeStatusEffect, tickStatusEffects, ...monsterBalance, xpForHeroLevel, retireGemsFromSave, ...talentTree, ...projectileTextures, ...statIconTextures, ...statusIconTextures, onTap, ...sight, applyAttackResult, heroInventory, heroControlsFor: () => heroControls, isHostile, hostileAtTile,
     terrainFor: () => bindings.tiles ?? bindings, ...tilePresentation, ...actorBodies, ...footprint, ...placement, ...combatFeedback,
-    forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, statusDurationLabel, bossArenaLayout, dialogBubbleWrapWidth, layoutDialogBubble, playMonsterDeath, ...equipmentGlyphs, tryReviveHero: () => false,
+    forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, statusDurationLabel, bossArenaLayout, dialogBubbleWrapWidth, layoutDialogBubble, playMonsterDeath, ...equipmentGlyphs, ...fireGlyphVisuals, tryReviveHero: () => false,
     // Headless fixtures have no Phaser scene; real floating text is a visual no-op.
     spawnEntityFloatingText: () => {}, tryBlessShoeRitual: () => false, ...bindings };
   const exports = {};

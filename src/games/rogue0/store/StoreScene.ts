@@ -8,6 +8,7 @@ import { artToScreen, clampPan, isPanoramaView, moveSelection, panSlotAt, shelfS
 import { NO_PAN_GESTURE, PAN_DRAG_THRESHOLD, panGestureCancel, panGestureDown, panGestureMove,
   panGestureUp, type PanGesture } from './storePanGesture';
 import { buttonLabel, isTouchFirstDevice } from '../uiLabels';
+import { addFireGlyphFlames, isFireGlyph, isBladeFire } from '../fireGlyphVisuals';
 
 const FONT = 'VT323, monospace';
 const GOLD = '#f0c477';
@@ -69,6 +70,32 @@ export class StoreScene extends Phaser.Scene {
     const sprite = this.add.sprite(x, y, item.spriteTextureKey, item.spriteFrame);
     sprite.setScale(Math.min(size / sprite.width, size / sprite.height, maxScale));
     if (item.tint) sprite.setTint(item.tint);
+    return sprite;
+  }
+
+  // Fire-glyph flames share the inventory's artwork, palette and tween phases
+  // (see fireGlyphVisuals.ts). Drawn around the icon in the scene's display
+  // list and scaled to the icon's rendered size (the inventory baseline is a
+  // 16px texture at 2x, i.e. a flame scale of 1).
+  private renderIconScale(item: Entity, size: number, maxScale = 3): number {
+    const source = this.textures?.get(item.spriteTextureKey)?.getSourceImage?.() as
+      { width?: number; height?: number } | undefined;
+    const w = source?.width ?? 16;
+    const h = source?.height ?? 16;
+    return Math.min(size / w, size / h, maxScale);
+  }
+
+  private iconWithFire(item: Entity, x: number, y: number, size: number, maxScale = 3): Phaser.GameObjects.Sprite {
+    const fireGlyph = isFireGlyph(item);
+    const blade = isBladeFire(item);
+    const flameScale = fireGlyph ? this.renderIconScale(item, size, maxScale) / 2 : 0;
+    if (fireGlyph) {
+      addFireGlyphFlames(this, undefined, x, y, false, blade, flameScale, 16 * flameScale);
+    }
+    const sprite = this.icon(item, x, y, size, maxScale);
+    if (fireGlyph) {
+      addFireGlyphFlames(this, undefined, x, y, true, blade, flameScale, 16 * flameScale);
+    }
     return sprite;
   }
 
@@ -232,7 +259,7 @@ export class StoreScene extends Phaser.Scene {
           .setInteractive({ useHandCursor: true }).on('pointerup', () => {
             this.sellSelected = i; this.detail = item; this.mode = 'sell-detail'; this.renderStore();
           });
-        this.icon(item, cx + (cell - 4) / 2, cy + (cell - 4) / 2, Math.min(32, cell - 12));
+        this.iconWithFire(item, cx + (cell - 4) / 2, cy + (cell - 4) / 2, Math.min(32, cell - 12));
         this.text(cx + 4, cy + cell - 20, `${sellPrice(item)}g`, 14).setColor(GOLD);
         if (item.cursed && (item.identified || (item as any).curseScanned)) this.text(cx + 6, cy + 6, '!', 16).setColor('#e69898').setOrigin(0);
         if (item.count > 1) this.text(cx + cell - 8, cy + cell - 8, String(item.count), 16).setOrigin(1);
@@ -249,7 +276,7 @@ export class StoreScene extends Phaser.Scene {
     }
     const item = this.detail!;
     const buying = this.mode === 'buy';
-    this.icon(item, x + 40, y + 40, 42);
+    this.iconWithFire(item, x + 40, y + 40, 42);
     // Buy and sell-detail share this header. State the stack size here too,
     // since the per-unit price ("gold each") and "Sell all" hide it otherwise.
     this.text(x + 72, y + 14, `${item.displayName} ×${item.count}`, 23, mw - 86).setColor(GOLD);
