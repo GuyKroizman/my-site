@@ -384,16 +384,21 @@ function setup(actors) {
   dungeon.currentLevel = Array.from({ length: 9 }, () => Array(9).fill(0));
   return { entities: actors, messages: [], visibleTiles: new Set() };
 }
-let player = actor('player', 1, 3), enemy = actor('enemy', 4, 3);
+let player = actor('player', 1, 3), enemy = actor('enemy', 4, 3, 20);
 let ctx = setup([player, enemy, actor('item', 3, 3), actor('enemy', 3, 3, 0)]);
 assert.equal(dungeon.triggerArrowTrap(ctx, 3, 3), true);
-assert.equal(enemy.healthPoints, 5);
+assert.equal(enemy.healthPoints, 10, 'floor 1 arrow deals doubled 10 damage');
 assert.equal(player.healthPoints, 10);
 assert.equal(dungeon.triggerArrowTrap(ctx, 3, 3), false);
-player = actor('player', 3, 4); enemy = actor('enemy', 7, 3);
+// Deeper floors hit harder: floor 6 adds one per floor past floor 1 (15 total).
+ctx = setup([actor('enemy', 4, 3, 30)]);
+ctx.floor = 6;
+dungeon.triggerArrowTrap(ctx, 3, 3);
+assert.equal(ctx.entities[0].healthPoints, 15, 'arrow damage grows by 1 per deeper floor');
+player = actor('player', 3, 4, 20); enemy = actor('enemy', 7, 3);
 ctx = setup([enemy, player]);
 dungeon.triggerArrowTrap(ctx, 3, 3);
-assert.equal(player.healthPoints, 5, 'nearest player can be hit');
+assert.equal(player.healthPoints, 10, 'nearest player can be hit');
 ctx = setup([actor('enemy', 5, 3)]);
 dungeon.currentLevel[3][4] = 1;
 dungeon.triggerArrowTrap(ctx, 3, 3);
@@ -408,18 +413,18 @@ const Hero = load('classes/basicHero', {
   tiles, getFeature: tiles.getFeature,
   removeEntity: (ctx, e) => { ctx.entities = ctx.entities.filter(v => v !== e); }
 }).default;
-ctx = setup([actor('enemy', 4, 3)]);
+ctx = setup([actor('enemy', 4, 3, 20)]);
 const hero = Object.create(Hero.prototype);
 hero.context = ctx;
 hero.placeItemOnGround = () => {};
 hero.resolveThrowLanding({ type: 'item' }, 3, 3);
-assert.equal(ctx.entities[0].healthPoints, 5);
-const walker = actor('enemy', 2, 3);
+assert.equal(ctx.entities[0].healthPoints, 10);
+const walker = actor('enemy', 2, 3, 20);
 ctx = setup([walker]);
 ctx.map = { tileToWorldX: x => x * 16, tileToWorldY: y => y * 16 };
 ctx.scene = sceneStub();
 dungeon.moveEntityTo(ctx, walker, 3, 3);
-assert.equal(walker.healthPoints, 5, 'monster stepping triggers plate at new position');
+assert.equal(walker.healthPoints, 10, 'monster stepping triggers plate at new position');
 // Tall grass is trampled by walking onto it; flying actors pass over it.
 tiles.setFeature(4, 3, 'grass');
 const changesBeforeTrample = changes;
@@ -460,10 +465,10 @@ ctx = setup([actor('enemy', 4, 4)]);
 dungeon.currentLevel[3][4] = 1;
 dungeon.triggerArrowTrap(ctx, 3, 3);
 assert.equal(ctx.entities[0].healthPoints, 10);
-ctx = setup([actor('enemy', 5, 3)]);
+ctx = setup([actor('enemy', 5, 3, 20)]);
 tiles.setFeature(4, 3, 'chasm');
 dungeon.triggerArrowTrap(ctx, 3, 3);
-assert.equal(ctx.entities[0].healthPoints, 5);
+assert.equal(ctx.entities[0].healthPoints, 10);
 ctx = setup([actor('enemy', 5, 3)]);
 tiles.setFeature(4, 3, 'door');
 dungeon.triggerArrowTrap(ctx, 3, 3);
@@ -474,7 +479,7 @@ assert.equal(ctx.entities[0].healthPoints, 10);
 // projectile was still in the air, which reads as a miss.
 {
   const flights = [];
-  ctx = setup([actor('enemy', 4, 3)]);
+  ctx = setup([actor('enemy', 4, 3, 20)]);
   renderContext(ctx);
   ctx.scene.tweens = { add(opts) { flights.push(opts); }, killTweensOf() {} };
   ctx.visibleTiles.add('3,3');
@@ -482,7 +487,7 @@ assert.equal(ctx.entities[0].healthPoints, 10);
   dungeon.triggerArrowTrap(ctx, 3, 3);
   assert.equal(flights.length, 1, 'a visible arrow flies at the victim');
   assert.equal(flights[0].x, 4 * 16 + 8, 'the arrow flies to the victim tile');
-  assert.equal(ctx.entities[0].healthPoints, 10, 'the hit waits for the arrow');
+  assert.equal(ctx.entities[0].healthPoints, 20, 'the hit waits for the arrow');
   assert.equal(ctx.pendingTrapArrows, 1);
   assert.equal(ctx.messages[0], 'The arrow trap fires!');
   assert.equal(ctx.messages.length, 1, 'the hit is not logged on the firing frame');
@@ -503,17 +508,17 @@ assert.equal(ctx.entities[0].healthPoints, 10);
   manager.update(ctx.entities);
   assert.deepEqual(turns, [], 'no turn resolves while the arrow is in flight');
   flights.shift().onComplete();
-  assert.equal(skeleton.healthPoints, 5, 'the arrow hits when it arrives');
+  assert.equal(skeleton.healthPoints, 10, 'the arrow hits when it arrives');
   assert.equal(ctx.pendingTrapArrows, 0);
-  assert.equal(ctx.messages[0], 'The arrow hits enemy for 5 damage.');
+  assert.equal(ctx.messages[0], 'The arrow hits enemy for 10 damage.');
   manager.update(ctx.entities);
   assert.deepEqual(turns, ['hero'], 'the next turn resolves once the arrow lands');
 }
 // An unseen hit has no projectile to watch, so it resolves immediately.
-ctx = setup([actor('enemy', 4, 3)]);
+ctx = setup([actor('enemy', 4, 3, 20)]);
 renderContext(ctx);
 dungeon.triggerArrowTrap(ctx, 3, 3);
-assert.equal(ctx.entities[0].healthPoints, 5, 'an unseen hit resolves at once');
+assert.equal(ctx.entities[0].healthPoints, 10, 'an unseen hit resolves at once');
 assert.equal(ctx.pendingTrapArrows, undefined, 'nothing waits on an unseen arrow');
 
 function sprite() {
@@ -827,6 +832,8 @@ for (const feature of ['water', 'grass', 'dart', 'arrow']) {
   flightEffects.removeEffect(flyer, 'levitating');
   assert.equal(flyer.x, 2, 'expiry on solid ground does not relocate');
   assert.ok(!ctx.pendingFall);
+  // The doubled arrow would kill this 10hp fixture before the trigger asserts.
+  if (feature === 'arrow') flyer.healthPoints = 20;
   flyer.x = 1;
   flightDungeon.moveEntityTo(ctx, flyer, 2, 2);
   if (feature === 'water') assert.equal(flightEffects.hasEffect(flyer, 'burning'), false);

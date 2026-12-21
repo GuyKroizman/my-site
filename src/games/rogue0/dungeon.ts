@@ -58,6 +58,14 @@ function arrowFlightDuration(fromX: number, fromY: number, toX: number, toY: num
   return Math.min(240, 90 + Math.hypot(toX - fromX, toY - fromY) * 22);
 }
 
+// Arrow traps hit for twice their original 5 damage on floor 1, then one
+// more per deeper floor: 10 on floor 1, 11 on floor 2, and so on. Protection
+// is subtracted from this raw damage by the caller.
+export function arrowTrapDamageForFloor(floor: number): number {
+  if (!Number.isInteger(floor) || floor <= 0) return 10;
+  return 10 + (floor - 1);
+}
+
 const dungeon = {
   currentLevel: [] as number[][],
   layer: null as Phaser.Tilemaps.TilemapLayer | Phaser.Tilemaps.TilemapGPULayer | null,
@@ -514,6 +522,9 @@ const dungeon = {
     // resolves at once: there is no flight to sync with.
     const deferred = !!context.scene && !!context.map &&
       context.visibleTiles.has(`${x},${y}`) && context.visibleTiles.has(`${endX},${endY}`);
+    // Priced from the floor the trap sits on, when it fires: a deferred arrow
+    // lands a beat later and must not pick up a different floor's damage.
+    const arrowDamage = arrowTrapDamageForFloor(context.floor);
     let landed = false;
     const land = () => {
       // Tweens and their callers must never apply one arrow's hit twice.
@@ -521,7 +532,7 @@ const dungeon = {
       landed = true;
       if (deferred) context.pendingTrapArrows = Math.max(0, (context.pendingTrapArrows ?? 1) - 1);
       if (victim && victim.healthPoints > 0) {
-        const damage = Math.max(1, 5 - victim.protection());
+        const damage = Math.max(1, arrowDamage - victim.protection());
         victim.takeDamage(damage);
         announceHit(context, victim, `The arrow hits ${victim.type === "player" ? "you" : victim.name} for ${damage} damage.`, true);
         if (isEnemyVisible(context, victim)) this.applyHitEffects(context, victim);
