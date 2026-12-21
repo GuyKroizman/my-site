@@ -865,8 +865,25 @@ export default class BasicHero extends Entity implements HeroControlHost {
     context.throwItem = undefined;
   }
 
+  // A landed object presses whatever trap it lands on, on that exact tile.
+  // Test doubles may expose only the older arrow/fire probes, hence the
+  // fallback. The flight direction travels along for geyser traps.
+  private triggerTrapOnLanding(tx: number, ty: number, dirX = 0, dirY = 0): void {
+    const context = this.context;
+    if (typeof dungeon.triggerTrapOnLanding === "function") {
+      dungeon.triggerTrapOnLanding(context, tx, ty, dirX, dirY);
+      return;
+    }
+    dungeon.triggerArrowTrap(context, tx, ty);
+    dungeon.triggerFireTrap?.(context, tx, ty);
+  }
+
   private resolveThrowLanding(item: Entity, tx: number, ty: number): void {
     const context = this.context;
+    // Captured before any landing hook moves the hero: a geyser on the
+    // landing tile pushes its occupant along the object's flight direction.
+    const dirX = Math.sign(tx - (this.x ?? tx));
+    const dirY = Math.sign(ty - (this.y ?? ty));
     const potion = item.consumable && (item.textureKey?.startsWith('potion-') || /potion/i.test(item.name));
     // Stones such as Blink resolve themselves at the destination and never
     // rest on the floor. Their landing magic runs first, even on a closed
@@ -875,14 +892,14 @@ export default class BasicHero extends Entity implements HeroControlHost {
     // declines (a Stone of Swap miss) falls through to the door handling.
     if (item.onThrownLand?.(tx, ty)) {
       removeEntity(context, item);
-      dungeon.triggerArrowTrap(context, tx, ty);
+      this.triggerTrapOnLanding(tx, ty, dirX, dirY);
       return;
     }
     // Objects open ordinary doors and stop there.
     if (!potion && terrainFor(context).getDoorState?.(tx, ty) === 'closed' && dungeon.openDoor(tx, ty)) {
       dungeon.log(context, `${item.displayName} knocks the door open.`);
       this.placeItemOnGround(item, tx, ty, true);
-      dungeon.triggerArrowTrap(context, tx, ty);
+      this.triggerTrapOnLanding(tx, ty, dirX, dirY);
       return;
     }
     // Loot can share an actor's tile; entity array order must not hide the
@@ -902,7 +919,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
       if (!item.consumable) {
         this.applyThrownItemToEnemy(item, target);
         this.placeItemOnGround(item, tx, ty, true);
-        dungeon.triggerArrowTrap(context, tx, ty);
+        this.triggerTrapOnLanding(tx, ty, dirX, dirY);
         return;
       }
       // A thrown item whose landing hook declined (a Stone of Swap miss) is a
@@ -911,7 +928,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
       if (item.landsOnGroundWhenThrown) {
         target.onAttacked?.(this);
         this.placeItemOnGround(item, tx, ty, true);
-        dungeon.triggerArrowTrap(context, tx, ty);
+        this.triggerTrapOnLanding(tx, ty, dirX, dirY);
         return;
       }
       this.shatterPotion(item, tx, ty, target);
@@ -934,7 +951,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
       return;
     }
     this.placeItemOnGround(item, tx, ty);
-    dungeon.triggerArrowTrap(context, tx, ty);
+    this.triggerTrapOnLanding(tx, ty, dirX, dirY);
   }
 
   private shatterPotion(item: Entity, x: number, y: number, target?: Entity): void {
@@ -983,7 +1000,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
       dungeon.log(context, 'It splashes harmlessly.');
     }
     removeEntity(context, item);
-    dungeon.triggerArrowTrap(context, x, y);
+    this.triggerTrapOnLanding(x, y, Math.sign(x - (this.x ?? x)), Math.sign(y - (this.y ?? y)));
   }
 
   // A thrown object is not a melee attack. Non-consumables never damage the

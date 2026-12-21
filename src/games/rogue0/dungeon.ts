@@ -544,6 +544,131 @@ const dungeon = {
     return true;
   },
 
+  // A landed object presses a fire plate just as it presses an arrow plate:
+  // the trap erupts under whoever stands on it and ignites the grass around
+  // it, which spreads through the connected patch (igniteGrass). There is no
+  // burning actor to carry the fire to the grass on a later tick, so the
+  // ignition happens now.
+  triggerFireTrap: function (context: GameContext, x: number, y: number): boolean {
+    const tiles = terrainFor(context);
+    const state = tiles.getTileState(x, y);
+    if (state?.feature !== "trap" || state.trapKind !== "fire" || state.trap === "triggered") return false;
+    if (!tiles.activateTrap(x, y)) return false;
+    this.onTerrainChanged?.();
+    this.log(context, "The fire trap fires!");
+    this.igniteGrass(context, undefined, x, y);
+    // Anyone standing on the plate itself burns, as if they had stepped on
+    // it. Actors standing on the burning grass were ignited by igniteGrass.
+    for (const other of context.entities ?? []) {
+      if ((other.type === "player" || other.type === "enemy") && other.healthPoints > 0 &&
+          !other.isFlying && other.x !== undefined && other.y !== undefined &&
+          footprintContains(actorFootprint(other), other.x, other.y, x, y)) {
+        applyEffect(other, createBurningEffect());
+      }
+    }
+    return true;
+  },
+
+  // A thrown object landing on a trap tile presses the plate, whatever kind
+  // it is: the trap activates on that exact tile (spent, unless the kind is
+  // reusable), just as an actor stepping on it would fire it. Effects aimed
+  // at whoever stands on the tile — poison, freeze, confusion, teleport,
+  // geyser push — only take hold on a living occupant; the object itself is
+  // never affected. Effects with a life of their own — the arrow shot, the
+  // summon, the alarm — fire whether or not anyone is standing there.
+  // `dirX`/`dirY` are the object's flight direction, which a geyser needs
+  // to know which way its occupant was travelling when it erupted.
+  triggerTrapOnLanding: function (context: GameContext, x: number, y: number, dirX = 0, dirY = 0): boolean {
+    const tiles = terrainFor(context);
+    const state = tiles.getTileState(x, y);
+    if (state?.feature !== "trap" || state.trap === "triggered") return false;
+    const kind = state.trapKind ?? "dart";
+    if (kind === "arrow") return this.triggerArrowTrap(context, x, y);
+    if (kind === "fire") return this.triggerFireTrap(context, x, y);
+    if (!tiles.activateTrap(x, y)) return false;
+    this.onTerrainChanged?.();
+
+    const occupants = (context.entities ?? []).filter(other =>
+      (other.type === "player" || other.type === "enemy") && other.healthPoints > 0 &&
+      !other.isFlying && other.x !== undefined && other.y !== undefined &&
+      footprintContains(actorFootprint(other), other.x, other.y, x, y));
+
+    switch (kind) {
+      case "dart":
+        this.log(context, "The dart trap fires!");
+        for (const occupant of occupants) applyEffect(occupant, createPoisonedEffect());
+        break;
+      case "frost":
+        this.log(context, "The frost trap fires!");
+        for (const occupant of occupants) {
+          applyEffect(occupant, createFrozenEffect());
+          applyEffect(occupant, createChilledEffect());
+        }
+        break;
+      case "confusion":
+        this.log(context, "The confusion trap fires!");
+        for (const occupant of occupants) {
+          applyEffect(occupant, createConfusedEffect());
+          if (occupant === context.player) {
+            context.player.walkPath = [];
+            context.player.inputBuffer = [];
+          }
+        }
+        break;
+      case "teleport": {
+        this.log(context, "The teleport trap fires!");
+        for (const occupant of occupants) {
+          const tile = this.randomWalkableTile(context, x, y);
+          if (!tile || !this.canFootprintOccupy(context, occupant, tile.x, tile.y)) continue;
+          occupant.x = tile.x;
+          occupant.y = tile.y;
+          if (context.map && occupant.sprite) {
+            occupant.sprite.setPosition(
+              context.map.tileToWorldX(tile.x)!, context.map.tileToWorldY(tile.y)!
+            );
+          }
+          if (occupant === context.player) {
+            context.player.walkPath = [];
+            context.player.inputBuffer = [];
+          }
+          this.log(context, occupant.type === "player"
+            ? "The trap teleports you to a new location!"
+            : `The trap teleports ${occupant.name} to a new location!`);
+        }
+        break;
+      }
+      case "geyser": {
+        this.log(context, "The geyser trap fires!");
+        // Diagonal entries choose the horizontal component, exactly as a
+        // stepped-on geyser does, so the push never cuts a wall corner.
+        const dx = Math.sign(dirX);
+        const dy = dx === 0 ? Math.sign(dirY) : 0;
+        if (dx !== 0 || dy !== 0) {
+          for (const occupant of occupants) this.knockback(context, occupant, dx, dy);
+        }
+        break;
+      }
+      case "summon":
+        this.log(context, "The summoning trap fires!");
+        this.log(context, context.onSummonTrap?.(x, y)
+          ? "The trap summons a Skeleton!"
+          : "The summoning trap fizzles: no room for a Skeleton.");
+        break;
+      case "alarm":
+        this.log(context, "The alarm trap fires!");
+        for (const enemy of context.entities ?? []) {
+          if (enemy.type === "enemy" && enemy.healthPoints > 0 &&
+              enemy.x !== undefined && enemy.y !== undefined &&
+              Math.max(Math.abs(enemy.x - x), Math.abs(enemy.y - y)) <= 8) {
+            enemy.hearNoise?.(x, y);
+          }
+        }
+        this.log(context, "An alarm rings out! Nearby enemies investigate the noise.");
+        break;
+    }
+    return true;
+  },
+
   // Resolve the actor occupying a cell. Items stay one-cell objects; every
   // other living actor is found anywhere inside its footprint, so a tap or a
   // bolt on any body cell reaches the creature rather than the floor beneath.
@@ -1381,7 +1506,7 @@ const dungeon = {
 
   igniteGrass: function (
     context: GameContext,
-    entity: Entity,
+    entity: Entity | undefined,
     x: number,
     y: number
   ): void {
