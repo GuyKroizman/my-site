@@ -18,6 +18,7 @@ import PotionOfHealing from './items/PotionOfHealing';
 import PotionOfInvisibility from './items/PotionOfInvisibility';
 import PotionOfLevitation from './items/PotionOfLevitation';
 import PotionOfLiquidFlame from './items/PotionOfLiquidFlame';
+import PotionOfMonsterDetection from './items/PotionOfMonsterDetection';
 import PotionOfStrength from './items/PotionOfStrength';
 import PotionOfToxicGas from './items/PotionOfToxicGas';
 import Ration from './items/ration';
@@ -103,6 +104,7 @@ export const saveRegistry: Registry = {
   './items/PotionOfInvisibility.ts:default': PotionOfInvisibility,
   './items/PotionOfLevitation.ts:default': PotionOfLevitation,
   './items/PotionOfLiquidFlame.ts:default': PotionOfLiquidFlame,
+  'item:potion-of-monster-detection': PotionOfMonsterDetection,
   './items/PotionOfStrength.ts:default': PotionOfStrength,
   './items/PotionOfToxicGas.ts:default': PotionOfToxicGas,
   './items/ration.ts:default': Ration,

@@ -63,9 +63,14 @@ changes, including opening doors and burning away grass while stationary.
   15 are dark. Darkness reduces radius to 4.
 - `createTorchEffect(duration)` restores ordinary radius in darkness.
 - `createMagicalSightEffect(duration)` gives radius 12 and ignores opacity.
-- `createMindVisionEffect(duration)` marks every living on-map enemy with a
-  purple mind marker, regardless of radius or walls. It never reveals terrain,
-  adds exploration memory, or grants optical targeting. Wand bolts are aimed
+- `createMindVisionEffect(duration)` temporarily clears the fog from the
+  3x3 around every sensed living enemy (its footprint expanded by one tile),
+  following each monster as it moves, regardless of radius or walls, except
+  decoys (mirror images) and spectral wraiths (`hiddenFromMindVision`),
+  which slip past the sense. The cleared tiles are presentation only: they
+  are not added to exploration memory or optical sight, so they grant no
+  targeting, and fog returns when the monster moves away unless the hero
+  truly saw the tile. Wand bolts are aimed
   independently of sight: a zap may cross unlit or fogged tiles along a clear
   path, while walls, closed doors and secret doors still stop it.
 - `createBlindedEffect(duration)` limits optical sight to the hero's own cell,

@@ -119,7 +119,7 @@ for (const factory of [effects.createTorchEffect, effects.createMagicalSightEffe
 }
 assert.equal(hero.accuracy, 100, 'blindness restores accuracy');
 // Grass hides occupants, not the terrain endpoint. All detection uses the
-// same distance rule; mind markers remain separate from optical targeting.
+// same distance rule; mind-vision reveal tiles remain separate from optical targeting.
 tiles.clearAllFeatures();
 const clearing = Array.from({ length: 9 }, () => Array(9).fill(0));
 const sight = load('src/games/rogue0/fov.ts', tiles);

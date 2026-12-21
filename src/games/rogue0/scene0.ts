@@ -115,6 +115,7 @@ import PotionOfLiquidFlame from "./items/PotionOfLiquidFlame";
 import PotionOfFrost from "./items/PotionOfFrost";
 import PotionOfHaste from "./items/PotionOfHaste";
 import PotionOfLevitation from "./items/PotionOfLevitation";
+import PotionOfMonsterDetection from "./items/PotionOfMonsterDetection";
 import StoneOfInfusion from "./items/stoneOfInfusion";
 import PotionOfExperience from "./items/PotionOfExperience";
 import ScrollOfTeleport from "./items/ScrollOfTeleport";
@@ -143,7 +144,7 @@ import Boss from "./monsters/boss";
 import { TILE_FOOTPRINT, footprintContains } from './footprint';
 import type { Footprint } from './footprint';
 import { actorFootprint } from './actorBodies';
-import { resolveEntityVisibility } from './actorVisibility';
+import { mindVisionRevealTiles, resolveEntityVisibility } from './actorVisibility';
 import {
   firstFreeFootprintAnchor, footprintIsFree, nearestFreeFootprintAnchor,
   reserveFootprint, takeFootprintPlacement
@@ -270,6 +271,7 @@ const LOOT_TABLE: Array<[LootClass, number]> = [
   [PotionOfLiquidFlame, 3],
   [PotionOfToxicGas, 2],
   [PotionOfInvisibility, 2],
+  [PotionOfMonsterDetection, 2],
   [PotionOfExperience, 2],
   [ScrollOfTeleport, 2],
   [ScrollOfRage, 2],
@@ -334,7 +336,11 @@ export class Scene0 extends Phaser.Scene {
   private lastFovY?: number;
 
   private lastVisionState = "";
-  private mindMarkers!: Phaser.GameObjects.Graphics;
+  // Fog-free tiles around Mind Vision-sensed monsters (their 3x3), refreshed
+  // from current monster positions on every fog/visibility pass so the clear
+  // window follows monsters as they move. Presentation only: never copied
+  // into `seen` (exploration) or `visible`/`context.visibleTiles` (targeting).
+  private mindVisionTiles: Set<string> = new Set();
 
   private getVision() {
     const player = this.context.player;
@@ -346,6 +352,14 @@ export class Scene0 extends Phaser.Scene {
       mindVision: active("mind-vision"),
       blinded: active("blinded")
     });
+  }
+
+  // Recompute the Mind Vision clear window from where sensed monsters stand
+  // right now, so it moves with them turn by turn.
+  private refreshMindVisionTiles(): void {
+    this.mindVisionTiles = this.getVision().mindVision
+      ? mindVisionRevealTiles(this.context.entities)
+      : new Set();
   }
   private featureSprites: Map<string, Phaser.GameObjects.Sprite> = new Map();
   private waterSprites = new Map<string, { sprite: Phaser.GameObjects.Sprite; x: number; y: number; mask: number }>();
@@ -579,7 +593,6 @@ export class Scene0 extends Phaser.Scene {
 
     // Fog-of-war overlay drawn above tiles and entities.
     this.fog = this.add.graphics().setDepth(100);
-    this.mindMarkers = this.add.graphics().setDepth(101);
 
     // Inspect/throw cursor, drawn above entities and fog.
     this.cursor = this.add.graphics().setDepth(300);
@@ -2211,12 +2224,17 @@ export class Scene0 extends Phaser.Scene {
   private redrawFog() {
     const map = dungeon.getCurrentLevel();
     const t = 16;
+    this.refreshMindVisionTiles();
     const unseen: Array<[number, number]> = [];
     const remembered: Array<[number, number]> = [];
 
     for (let y = 0; y < map.length; y++) {
       for (let x = 0; x < map[0].length; x++) {
-        if (this.visible.has(`${x},${y}`)) continue;
+        const key = `${x},${y}`;
+        // Mind Vision tiles stay fog-free (floor layout included) while a
+        // sensed monster stands there; they are not `seen`, so fog returns
+        // when the monster moves on unless the hero truly saw the tile.
+        if (this.visible.has(key) || this.mindVisionTiles.has(key)) continue;
         if (this.seen[y] && this.seen[y][x]) {
           remembered.push([x, y]);
         } else {
@@ -2246,19 +2264,25 @@ export class Scene0 extends Phaser.Scene {
   private applyEntityVisibility() {
     const tiles = terrainFor(this.context);
     const player = this.context.player;
-    const mindVision = this.getVision().mindVision;
-    this.mindMarkers.clear();
+    this.refreshMindVisionTiles();
+    // Raised walls and decals show on Mind Vision tiles too, so a sensed
+    // monster's 3x3 surroundings include its floor layout, not just sprites.
     for (const [key, sprite] of this.wallSprites) {
       const [x, y] = key.split(',').map(Number);
-      sprite.setVisible(this.seen[y]?.[x] === true);
+      sprite.setVisible(this.seen[y]?.[x] === true || this.mindVisionTiles.has(key));
     }
     // Decals follow their wall: remembered walls keep theirs, unknowns hide.
     for (const [key, decal] of this.wallDecals ?? []) {
       const [x, y] = key.split(',').map(Number);
-      decal.sprite.setVisible(this.seen[y]?.[x] === true);
+      decal.sprite.setVisible(this.seen[y]?.[x] === true || this.mindVisionTiles.has(key));
     }
     const foreground = foregroundEntities(this.context.entities, player);
     const itemSlots = new Map<string, number>();
+    // Rendering-only sight: optical `visible` plus the Mind Vision clear
+    // window. `visible`/`context.visibleTiles` (targeting, inspect, combat
+    // awareness) stay purely optical, so the window grants no targeting.
+    const renderTiles = new Set(this.visible);
+    for (const key of this.mindVisionTiles) renderTiles.add(key);
 
     for (const entity of this.context.entities) {
       if (entity === player) continue;
@@ -2290,27 +2314,24 @@ export class Scene0 extends Phaser.Scene {
       // Body-aware for wide monsters, and tall objects (chests/mimics) are not
       // hidden by the grass beneath them. Grass further along the sight line
       // still keeps their tile out of the current field of view.
-      const { visible, rendered } = resolveEntityVisibility(entity, {
-        visibleTiles: this.visible,
-        isSeen: (x, y) => this.seen[y]?.[x] === true,
-        isGrassConcealed: (x, y) => tiles.isGrassConcealed(x, y, player?.x, player?.y),
+      const { rendered } = resolveEntityVisibility(entity, {
+        visibleTiles: renderTiles,
+        isSeen: (x, y) => this.seen[y]?.[x] === true || this.mindVisionTiles.has(`${x},${y}`),
+        // A Mind Vision tile shows its occupant even in tall grass: the
+        // sense clears the whole 3x3, concealment included.
+        isGrassConcealed: (x, y) =>
+          !this.mindVisionTiles.has(`${x},${y}`) && tiles.isGrassConcealed(x, y, player?.x, player?.y),
         foreground,
       });
-      // Monsters are only shown while actually visible; items stay
-      // remembered (dimmed by fog) once discovered.
+      // Monsters render inside optical sight or a Mind Vision window; items
+      // also stay remembered (dimmed by fog) once discovered.
       entity.sprite?.setVisible(rendered);
-      // Mark minds, not terrain: never add these cells to visible/seen or
-      // targeting LOS. Markers sit above opaque fog, unlike normal sprites.
-      if (mindVision && entity.type === "enemy" && entity.healthPoints > 0 && !visible) {
-        this.mindMarkers.lineStyle(1, 0xd99bff, 1);
-        this.mindMarkers.strokeCircle(entity.x * 16 + 8, entity.y * 16 + 8, 5);
-        this.mindMarkers.fillStyle(0xd99bff, 1);
-        this.mindMarkers.fillCircle(entity.x * 16 + 8, entity.y * 16 + 8, 2);
-      }
     }
 
     if (this.context.upstairsX !== undefined && this.context.upstairsY !== undefined) {
-      this.upstairsLabel?.setVisible(this.seen[this.context.upstairsY]?.[this.context.upstairsX] === true);
+      const key = `${this.context.upstairsX},${this.context.upstairsY}`;
+      this.upstairsLabel?.setVisible(this.seen[this.context.upstairsY]?.[this.context.upstairsX] === true
+        || this.mindVisionTiles.has(key));
     }
     if (
       this.stairsLabel &&
@@ -2319,7 +2340,7 @@ export class Scene0 extends Phaser.Scene {
     ) {
       const sx = this.context.stairsX;
       const sy = this.context.stairsY;
-      this.stairsLabel.setVisible(this.seen[sy]?.[sx] === true);
+      this.stairsLabel.setVisible(this.seen[sy]?.[sx] === true || this.mindVisionTiles.has(`${sx},${sy}`));
     }
   }
 
@@ -2491,7 +2512,7 @@ export class Scene0 extends Phaser.Scene {
               .setDepth(worldDepth(y * 16, 'terrain'));
             this.wallSprites.set(key, sprite);
           }
-          this.wallSprites.get(key)!.setVisible(this.seen[y]?.[x] === true);
+          this.wallSprites.get(key)!.setVisible(this.seen[y]?.[x] === true || this.mindVisionTiles.has(key));
         }
         this.syncWallDecal(key, x, y, theme, raised, key === muralKey ? BOOT_RITUAL_MURAL_FRAME : undefined);
       }

@@ -33,6 +33,7 @@
     "test:rogue0:haste-potion": "node scripts/test-rogue0-haste-potion.mjs",
     "test:rogue0:berserk-potion": "node scripts/test-rogue0-berserk-potion.mjs",
     "test:rogue0:potion-of-healing": "node scripts/test-rogue0-potion-of-healing.mjs",
+    "test:rogue0:monster-detection-potion": "node scripts/test-rogue0-monster-detection-potion.mjs",
     "test:rogue0:frost-effects": "node scripts/test-rogue0-frost-effects.mjs",
     "test:rogue0:rings": "node scripts/test-rogue0-rings.mjs",
     "test:rogue0:wand-projectiles": "node scripts/test-rogue0-wand-projectiles.mjs",

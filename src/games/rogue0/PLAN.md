@@ -678,7 +678,8 @@ guards, and `scripts/test-rogue0-cursed-items.mjs`.
       loot) are hidden beyond Chebyshev distance 1, including while levitating.
       Adjacent observers reveal them; enemy awareness, player inspection,
       automatic skill targeting and click attacks respect cover. Mind Vision
-      still marks hidden enemies without enabling optical targeting; Magical
+      still reveals hidden enemies (with the tiles around them) without
+      enabling optical targeting; Magical
       Sight reveals terrain but does not bypass grass concealment. Tile-aimed
       throws can still hit concealed actors. Sight never passes a grass tile:
       floors, walls and closed doors behind it stay hidden, and an occupant

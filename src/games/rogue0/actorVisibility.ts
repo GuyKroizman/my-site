@@ -53,6 +53,48 @@ export function actorIsVisible(
   return false;
 }
 
+export type MindVisionActor = Positioned & {
+  type: string;
+  healthPoints?: number;
+  isDecoy?: boolean;
+  hiddenFromMindVision?: boolean;
+};
+
+/** Whether Mind Vision senses this actor at all. Every living monster on
+ * the floor qualifies — through walls, fog and concealment — except
+ * illusory decoys (mirror images) and actors hidden from the sense entirely
+ * (spectral wraiths; see `hiddenFromMindVision`). */
+export function mindVisionSenses(entity: {
+  type: string;
+  healthPoints?: number;
+  isDecoy?: boolean;
+  hiddenFromMindVision?: boolean;
+}): boolean {
+  return entity.type === 'enemy'
+    && (entity.healthPoints ?? 0) > 0
+    && !entity.isDecoy
+    && !entity.hiddenFromMindVision;
+}
+
+/** Tiles Mind Vision clears around sensed monsters: each occupied tile plus
+ * its surrounding ring (a 3x3 for ordinary monsters; the footprint expanded
+ * by one tile for wide ones), regardless of walls. Recomputed from current
+ * positions, so the clear window follows monsters as they move each turn.
+ * Presentation only — the caller keeps these out of exploration memory and
+ * optical targeting sight. */
+export function mindVisionRevealTiles(entities: Iterable<MindVisionActor>): Set<string> {
+  const tiles = new Set<string>();
+  for (const entity of entities) {
+    if (!mindVisionSenses(entity) || entity.x === undefined || entity.y === undefined) continue;
+    for (const [x, y] of footprintTiles(actorFootprint(entity), entity.x, entity.y)) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) tiles.add(`${x + dx},${y + dy}`);
+      }
+    }
+  }
+  return tiles;
+}
+
 export type RenderedEntity = Positioned & {
   type: string;
   moving?: boolean;
@@ -73,8 +115,10 @@ export function entityIsGrassConcealed(
 }
 
 /** Scene0's reveal rule as a pure helper so it can be tested without Phaser.
- * `visible` drives mind markers; `rendered` also needs an in-view cell (or an
- * already-known tile for remembered items) and an unblocked foreground slot. */
+ * `visible` is the caller's render set (optical sight, plus Mind Vision
+ * reveal tiles when that effect is active); `rendered` also needs an in-view
+ * cell (or an already-known tile for remembered items) and an unblocked
+ * foreground slot. */
 export function resolveEntityVisibility(
   entity: RenderedEntity,
   options: {

@@ -16,6 +16,7 @@ export const SHOP_ITEM_IDS: Record<string, string> = {
   'potion-frost': './items/PotionOfFrost.ts:default',
   'potion-haste': 'item:potion-of-haste',
   'potion-levitation': './items/PotionOfLevitation.ts:default',
+  'potion-monster-detection': 'item:potion-of-monster-detection',
   'potion-berserk': './items/berserkPotion.ts:default',
   'scroll-identify': './items/ScrollOfIdentify.ts:default',
   'scroll-upgrade': './items/ScrollOfUpgrade.ts:default',

@@ -11,7 +11,7 @@ export const isShopFloor = (floor: number): boolean => SHOP_FLOORS.some(value =>
 // dungeon supply (two per five-floor band, see progression.ts), so the store
 // must never offer them for sale.
 const POTIONS = ['healing', 'experience', 'invisibility', 'toxic-gas',
-  'liquid-flame', 'frost', 'haste', 'levitation', 'holy'].map(kind => `potion-${kind}`);
+  'liquid-flame', 'frost', 'haste', 'levitation', 'monster-detection', 'holy'].map(kind => `potion-${kind}`);
 const SCROLLS = ['identify', 'upgrade', 'remove-curse', 'teleport', 'rage', 'terror',
   'recharging', 'beckoning', 'mapping'].map(kind => `scroll-${kind}`);
 const WANDS = ['firebolt', 'frost', 'lightning', 'blast'].map(kind => `wand-${kind}`);

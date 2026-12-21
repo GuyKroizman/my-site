@@ -556,7 +556,7 @@ const EFFECT_DESCRIPTIONS: Record<string, string> = {
   confused: "Movement picks a random direction.",
   torch: "Lights the area on dark floors.",
   "magical-sight": "Sees through walls in a 12-tile radius.",
-  "mind-vision": "Senses nearby enemies through walls.",
+  "mind-vision": "Reveals living monsters and the tiles around them through fog. Wraiths cannot be sensed.",
   blinded: "Sight reduced to your tile; accuracy -25.",
   rooted: "Cannot move.",
   "chalice-nourishment": "Restores food over time from the Chalice of Nutrition.",

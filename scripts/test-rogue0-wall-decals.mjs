@@ -183,7 +183,8 @@ assert.ok(/setDepth\(raised \? worldDepth\(y \* 16, 'terrain'\) \+ 0\.02 : 0\.3\
 assert.ok(/setOrigin\(0, raised \? UPRIGHT_LIFT \/ 16 : 0\)/.test(scene0), 'decals share their wall anchoring');
 assert.ok(scene0.includes('for (const decal of this.wallDecals.values()) decal.sprite.destroy()'), 'floor changes clear decals');
 // Fog of war: decals hide exactly like their wall.
-assert.ok(/Decals follow their wall[\s\S]{0,220}setVisible\(this\.seen\[y\]\?\.\[x\] === true\)/.test(scene0));
+assert.ok(/Decals follow their wall[\s\S]{0,220}setVisible\(this\.seen\[y\]\?\.\[x\] === true(?: \|\| this\.mindVisionTiles\.has\(key\))?\)/.test(scene0),
+  'decals show on seen walls (or Mind Vision-cleared tiles)');
 assert.ok(scene0.includes("dungeonThemeName(this.context.floor)"), 'theme comes from the current floor');
 
 console.log('Wall decals: pixels, palettes, sparse deterministic placement and atlas generation passed');

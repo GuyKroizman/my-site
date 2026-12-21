@@ -140,6 +140,7 @@ export const CONSUMABLE_NAMES: Record<ConsumableCategory, readonly string[]> = {
     'Potion of Invisibility',
     'Potion of Levitation',
     'Potion of Liquid Flame',
+    'Potion of Monster Detection',
     'Potion of Strength',
     'Potion of Toxic Gas'
   ],
@@ -329,6 +330,10 @@ export abstract class Entity {
   // not hide them. Grass elsewhere along the sight line still blocks the FOV.
   // A prototype getter (not an instance field) also works for restored saves.
   get visibleAboveGrass(): boolean { return false; }
+  // Mind Vision never reveals these actors (no clear 3x3 around them):
+  // spectral monsters (wraiths) have no living mind for the sense to read. A prototype getter,
+  // like visibleAboveGrass, so restored saves keep the exemption.
+  get hiddenFromMindVision(): boolean { return false; }
   openContainer(): boolean { return false; }
   requiresItemTarget = false;
   itemTargetTitle = "CLEANSE: CHOOSE ITEM";

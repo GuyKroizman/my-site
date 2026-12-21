@@ -44,7 +44,7 @@ function drawConfusion(swirl: Phaser.GameObjects.Graphics, sprite: Phaser.GameOb
   }
 }
 
-/** Run after FOV: hidden monsters (including mind-vision silhouettes) reveal no effects. */
+/** Run after FOV: monsters whose sprite is hidden reveal no effects. */
 export function updateMonsterStatusVisuals(scene: Phaser.Scene, entities: Entity[], now: number): void {
   let entries = indicators.get(scene);
   if (!entries) {

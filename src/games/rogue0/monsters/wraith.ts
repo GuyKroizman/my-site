@@ -26,6 +26,13 @@ export default class Wraith extends Monster {
     this.damageType = "magic";
   }
 
+  // A spectral horror has no living mind for Mind Vision to read, so a
+  // Potion of Monster Detection never reveals a wraith (see
+  // Entity.hiddenFromMindVision). It still shows normally in sight.
+  get hiddenFromMindVision(): boolean {
+    return true;
+  }
+
   onHitEffects() {
     return [createWeakenedEffect(3)];
   }
