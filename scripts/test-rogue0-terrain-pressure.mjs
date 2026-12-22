@@ -1390,7 +1390,9 @@ for (const trapKind of ['dart', 'fire', 'frost', 'teleport', 'arrow', 'summon', 
   flightDungeon.moveEntityTo(ctx, flyer, 2, 2);
   assert.equal(attempts, 1, 'fizzled single-use trap does not retry');
 }
-// Fire consumes an entire connected patch, not just one tile per movement.
+// Fire spreads through a connected patch one tile per turn: the ignited
+// tile burns at once, its cardinal neighbours on the next turn, and so on,
+// igniting grounded occupants as each tile catches.
 {
   const { ctx, flyer: source } = flightSetup();
   tiles.clearAllFeatures();
@@ -1413,10 +1415,33 @@ for (const trapKind of ['dart', 'fire', 'frost', 'teleport', 'arrow', 'summon', 
   flightEffects.applyEffect(source, flightEffects.createBurningEffect());
   let refreshes = 0;
   const burnEvents = [];
-  ctx.onGrassBurn = cells => { assert.equal(refreshes, 0); burnEvents.push(cells); };
+  ctx.onGrassBurn = cells => {
+    assert.equal(refreshes, burnEvents.length, 'visual event fires before its terrain refresh');
+    burnEvents.push(cells);
+  };
   flightDungeon.onTerrainChanged = () => refreshes++;
   assert.equal(fov.blocksSight(flightDungeon.currentLevel, 3, 2), true);
   flightDungeon.igniteGrass(ctx, source, 2, 2);
+  assert.equal(ctx.simulationTime, 0.5);
+  assert.equal(tiles.getFeature(2, 2), undefined, 'the ignited tile burns at once');
+  for (const [x, y] of [[3, 2], [3, 3], [2, 3], [4, 3], [5, 3]]) {
+    assert.equal(tiles.getFeature(x, y), 'grass', 'the rest of the patch has not caught fire yet');
+  }
+  assert.equal(flightEffects.hasEffect(grounded, 'burning'), false, 'fire has not reached the far actor yet');
+  assert.equal(refreshes, 1, 'refresh terrain/FOV once for the ignition');
+  assert.equal(fov.blocksSight(flightDungeon.currentLevel, 3, 2), true, 'unburned grass still blocks sight');
+  // Each following turn burns the next ring of the patch.
+  const rings = [
+    { at: 1.5, burns: [[3, 2], [2, 3]] },
+    { at: 2.5, burns: [[3, 3]] },
+    { at: 3.5, burns: [[4, 3]] },
+    { at: 4.5, burns: [[5, 3]] },
+  ];
+  for (const { at, burns } of rings) {
+    ctx.simulationTime = at;
+    assert.equal(flightDungeon.tickGrassFire(ctx), true, `fire spreads on turn ${at}`);
+    for (const [x, y] of burns) assert.equal(tiles.getFeature(x, y), undefined, `tile ${x},${y} burns on its turn`);
+  }
   for (const [x, y] of patch) assert.equal(tiles.getFeature(x, y), undefined);
   for (const [x, y] of [[6, 4], [7, 3], [5, 5], [1, 5], [5, 4]]) {
     assert.equal(tiles.getFeature(x, y), 'grass', 'diagonal, separated and wall grass survives');
@@ -1426,25 +1451,25 @@ for (const trapKind of ['dart', 'fire', 'frost', 'teleport', 'arrow', 'summon', 
   assert.equal(flightEffects.hasEffect(airborne, 'burning'), false);
   assert.equal(flightEffects.hasEffect(item, 'burning'), false);
   assert.equal(flightEffects.hasEffect(corpse, 'burning'), false);
-  assert.equal(refreshes, 1, 'refresh terrain/FOV once per spread');
+  assert.equal(refreshes, 1 + rings.length, 'refresh terrain/FOV once per ring');
+  assert.equal(flightDungeon.tickGrassFire(ctx), false, 'no scheduled grass remains');
   assert.equal(fov.blocksSight(flightDungeon.currentLevel, 3, 2), false);
-  assert.equal(ctx.simulationTime, 0.5);
   const hp = grounded.healthPoints;
-  ctx.simulationTime = 1.49; flightEffects.tickEffects(grounded, ctx);
+  ctx.simulationTime = 5.49; flightEffects.tickEffects(grounded, ctx);
   assert.equal(grounded.healthPoints, hp, 'ignition does not invent an extra damage tick');
-  ctx.simulationTime = 1.5; flightEffects.tickEffects(grounded, ctx);
+  ctx.simulationTime = 5.5; flightEffects.tickEffects(grounded, ctx);
   assert.ok(grounded.healthPoints < hp, 'burn damage uses the existing world-time clock');
   flightDungeon.igniteGrass(ctx, source, 2, 2);
-  assert.equal(refreshes, 1, 'spent patch cannot ignite again');
-  assert.equal(burnEvents.length, 1);
-  assert.deepEqual(burnEvents[0].map(({ x, y }) => `${x},${y}`).sort(), patch.map(([x, y]) => `${x},${y}`).sort(),
-    'visual event contains exactly the burned patch, once, before terrain refresh');
+  assert.equal(refreshes, 1 + rings.length, 'spent patch cannot ignite again');
+  assert.deepEqual(burnEvents.flat().map(({ x, y }) => `${x},${y}`).sort(),
+    patch.map(([x, y]) => `${x},${y}`).sort(),
+    'visual events contain exactly the burned patch, once each, before terrain refresh');
   const saved = [];
   tiles.forEachFeature((x, y, state) => saved.push({ ...state, x, y }));
   tiles.clearAllFeatures(); saved.forEach(f => tiles.setFeature(f.x, f.y, f.feature, f));
   assert.equal(tiles.getFeature(3, 2), undefined, 'burned grass stays gone on restoration');
 }
-// Large, cyclic patches terminate iteratively with a single terrain refresh.
+// Large, cyclic patches spread ring by ring over many turns and terminate.
 {
   const { ctx, flyer } = flightSetup();
   tiles.clearAllFeatures();
@@ -1453,7 +1478,17 @@ for (const trapKind of ['dart', 'fire', 'frost', 'teleport', 'arrow', 'summon', 
   let refreshes = 0; flightDungeon.onTerrainChanged = () => refreshes++;
   flightDungeon.igniteGrass(ctx, flyer, 0, 0);
   let remaining = 0; tiles.forEachFeature(() => remaining++);
-  assert.equal(remaining, 0); assert.equal(refreshes, 1);
+  assert.equal(remaining, 2499, 'only the ignited tile burns at once');
+  let turns = 0;
+  while (remaining > 0 && turns < 200) {
+    turns++;
+    ctx.simulationTime = (ctx.simulationTime ?? 0) + 1;
+    flightDungeon.tickGrassFire(ctx);
+    remaining = 0; tiles.forEachFeature(() => remaining++);
+  }
+  assert.equal(remaining, 0);
+  assert.equal(turns, 98, 'fire walks one tile per turn to the far corner');
+  assert.equal(refreshes, 99, 'one terrain refresh per ring');
 }
 // Frost/ice use existing effect phases; terrain persists until melted by
 // fire (below) or by age after 20 solid turns plus 4 melt turns (at the end).

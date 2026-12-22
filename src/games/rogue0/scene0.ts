@@ -720,11 +720,13 @@ export class Scene0 extends Phaser.Scene {
     this.context.onCreatePoisonGas = (x, y, source) => createPoisonGas(this.context, dungeon.getCurrentLevel(), x, y, source);
     this.context.onGasContact = actor => exposeToGas(this.context, actor);
     this.context.nextTerrainEvent = () => Math.min(
-      nextGasEvent(this.context), this.nextFactoryEvent(), nextIceMeltEvent(this.context));
+      nextGasEvent(this.context), this.nextFactoryEvent(), nextIceMeltEvent(this.context),
+      dungeon.nextGrassFireEvent?.(this.context) ?? Infinity);
     this.context.onTerrainEvent = () => {
       tickGas(this.context);
       this.tickFactory();
       if (tickIceMelt(this.context)) this.syncFeatures();
+      dungeon.tickGrassFire?.(this.context);
     };
     // Re-center the camera on the player after a free pan.
     this.context.onResumeFollow = () => this.resumeFollow();
@@ -1105,6 +1107,7 @@ export class Scene0 extends Phaser.Scene {
     // Ice clocks pause while their floor is inactive, like gas and effects.
     if (restored) {
       shiftIceMeltTimers(this.context, (this.context.simulationTime ?? 0) - restored.savedAt);
+      dungeon.shiftGrassFireTimers?.(this.context, (this.context.simulationTime ?? 0) - restored.savedAt);
     }
     this.resizeCamera();
     this.stairsHinted = false;

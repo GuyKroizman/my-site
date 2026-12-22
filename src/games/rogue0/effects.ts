@@ -536,7 +536,7 @@ export function createStunnedEffect(duration = 3): StatusEffect {
 }
 
 const EFFECT_DESCRIPTIONS: Record<string, string> = {
-  burning: "Takes 1 fire damage per turn. Grass underfoot or next to the burning actor catches fire on the following turn.",
+  burning: "Takes 1 fire damage per turn. Grass underfoot or next to the burning actor catches fire on the following turn, and flames then spread through grass one tile per turn.",
   poisoned: "Takes 1 poison damage per turn.",
   bleeding: "Takes 1 physical damage per turn.",
   wounded: "Takes damage per turn from a fall.",

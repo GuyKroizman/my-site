@@ -970,16 +970,20 @@ export default class BasicHero extends Entity implements HeroControlHost {
           actorFootprint(actor), actor.x!, actor.y!, cell.x, cell.y))));
       for (const actor of victims) this.applyThrownPotion(item, actor, false, false);
       let changed = false;
+      const burnedGrass: Array<{ x: number; y: number }> = [];
       for (const cell of cells) {
         const feature = terrain.getFeature(cell.x, cell.y);
         if (fire && feature === 'grass') {
           terrain.clearFeature(cell.x, cell.y);
+          burnedGrass.push({ x: cell.x, y: cell.y });
           changed = true;
         } else if (frost && feature === 'water') {
           terrain.setFeature(cell.x, cell.y, 'ice', { iceFrozenAt: context.simulationTime ?? 0, iceMeltStage: 0 });
           changed = true;
         }
       }
+      // Grass scorched by the splash seeds the usual tile-by-tile spread.
+      if (burnedGrass.length) dungeon.scheduleGrassFireSpread?.(context, burnedGrass);
       if (changed) dungeon.onTerrainChanged?.();
       context.onPotionSplash?.({ cells, kind: fire ? 'fire' : 'frost' });
       if (fire) {

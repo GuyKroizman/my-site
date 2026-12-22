@@ -39,6 +39,9 @@ export type TileState = {
   // iceMelt.ts). Absent on legacy saves; the first melt tick stamps it.
   iceFrozenAt?: number;
   iceMeltStage?: number;
+  // Grass only: simulation time at which this tile catches fire as flames
+  // spread from a neighbouring burned tile (one tile per turn).
+  grassIgnitesAt?: number;
   // Distiller tray only: when its tray last stood empty, and when the next
   // flask becomes ready (empty + refill interval).
   bottleEmptySince?: number;
@@ -62,6 +65,7 @@ export type FeaturePlacement = {
   nextDecayAt?: number;
   iceFrozenAt?: number;
   iceMeltStage?: number;
+  grassIgnitesAt?: number;
   bottleEmptySince?: number;
   bottleReadyAt?: number;
 };
@@ -161,7 +165,7 @@ export function describeTile(
       case "ice":
         return "Ice. Grounded entry slows movement for 2 time units. Burning actors melt it back to water. Does not conduct shock. Holds solid for 20 turns, then melts over 4 turns — it still slows you while melting — before becoming water.";
       case "grass":
-        return "Tall grass. Blocks sight in both directions; only adjacent observers see a hiding occupant, though chests and mimics show above it. Walking onto it tramples it into bare floor, and fire burns it.";
+        return "Tall grass. Blocks sight in both directions; only adjacent observers see a hiding occupant, though chests and mimics show above it. Walking onto it tramples it into bare floor, and fire burns it, spreading one tile per turn.";
       case "chasm":
         return "A chasm. Only levitation allows safe passage.";
       case "gate": {

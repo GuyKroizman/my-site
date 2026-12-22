@@ -557,9 +557,9 @@ const dungeon = {
 
   // A landed object presses a fire plate just as it presses an arrow plate:
   // the trap erupts under whoever stands on it and ignites the grass around
-  // it, which spreads through the connected patch (igniteGrass). There is no
-  // burning actor to carry the fire to the grass on a later tick, so the
-  // ignition happens now.
+  // it; from there the fire spreads through the patch one tile per turn
+  // (igniteGrass / tickGrassFire). There is no burning actor to carry the
+  // fire onward, so the initial ignition happens now.
   triggerFireTrap: function (context: GameContext, x: number, y: number): boolean {
     const tiles = terrainFor(context);
     const state = tiles.getTileState(x, y);
@@ -1515,6 +1515,70 @@ const dungeon = {
     if (queued.size) effect.pendingGrassIgnition = [...queued.values()];
   },
 
+  // Schedule the grass cardinally adjacent to freshly burned tiles to catch
+  // fire one turn later. Fire therefore crosses a field tile by tile, one
+  // ring per turn, instead of consuming the whole patch at once. The
+  // earliest scheduled turn wins when several fronts reach the same tile.
+  scheduleGrassFireSpread: function (
+    context: GameContext,
+    burned: Array<{ x: number; y: number }>
+  ): void {
+    const tiles = terrainFor(context);
+    if (typeof tiles?.getFeature !== "function" || typeof tiles?.setFeature !== "function") return;
+    const at = (context.simulationTime ?? 0) + 1;
+    for (const cell of burned) {
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = cell.x + dx;
+        const ny = cell.y + dy;
+        if (this.currentLevel?.[ny]?.[nx] !== 0 || tiles.getFeature(nx, ny) !== "grass") continue;
+        const existing = typeof tiles.getTileState === "function"
+          ? tiles.getTileState(nx, ny)?.grassIgnitesAt : undefined;
+        if (existing !== undefined && Number.isFinite(existing) && existing <= at) continue;
+        tiles.setFeature(nx, ny, "grass", { grassIgnitesAt: at });
+      }
+    }
+  },
+
+  // Burn the given grass tiles now: clear them, ignite grounded occupants,
+  // show the flames, and schedule neighbouring grass for the next turn.
+  burnGrassTiles: function (
+    context: GameContext,
+    cells: Array<{ x: number; y: number }>,
+    entity: Entity | undefined
+  ): Array<{ x: number; y: number }> {
+    const tiles = terrainFor(context);
+    const burned: Array<{ x: number; y: number }> = [];
+    const seen = new Set<string>();
+    for (const { x, y } of cells) {
+      const key = `${x},${y}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (this.currentLevel?.[y]?.[x] !== 0 || tiles.getFeature(x, y) !== "grass") continue;
+      tiles.clearFeature(x, y);
+      burned.push({ x, y });
+    }
+    if (!burned.length) return burned;
+
+    const burnedKeys = new Set(burned.map(cell => `${cell.x},${cell.y}`));
+    // Terrain contact is logical, independent of sprites or current visibility.
+    for (const other of context.entities ?? []) {
+      if (other !== entity && (other.type === "player" || other.type === "enemy") &&
+          other.healthPoints > 0 && other.x !== undefined && other.y !== undefined &&
+          burnedKeys.has(`${other.x},${other.y}`) && !other.isFlying &&
+          !hasEffect(other, "burning")) {
+        applyEffect(other, createBurningEffect());
+      }
+    }
+    this.scheduleGrassFireSpread(context, burned);
+    context.onGrassBurn?.(burned);
+    this.onTerrainChanged?.();
+    return burned;
+  },
+
+  // Ignite grass at (x, y) right now — or, when (x, y) itself is not grass
+  // (a fire trap plate), the grass cardinally adjacent to it. The flames
+  // then spread from each burned tile to its grass neighbours one turn at
+  // a time (scheduleGrassFireSpread / tickGrassFire).
   igniteGrass: function (
     context: GameContext,
     entity: Entity | undefined,
@@ -1522,39 +1586,62 @@ const dungeon = {
     y: number
   ): void {
     const tiles = terrainFor(context);
-    const level = this.currentLevel;
-    if (!level) return;
+    if (!this.currentLevel) return;
 
     const dirs: Array<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-    // Preserve contact ignition (underfoot or cardinally adjacent), then spread
-    // through connected grass only. Iteration avoids recursion limits on big patches.
-    const pending: Array<[number, number]> = [[x, y], ...dirs.map(([dx, dy]) =>
-      [x + dx, y + dy] as [number, number])];
-    const burned = new Set<string>();
-    for (let index = 0; index < pending.length; index++) {
-      const [nx, ny] = pending[index];
-      if (level[ny]?.[nx] !== 0 || tiles.getFeature(nx, ny) !== "grass") continue;
-      // Clearing immediately also marks this cell visited, even around loops.
-      tiles.clearFeature(nx, ny);
-      burned.add(`${nx},${ny}`);
-      for (const [dx, dy] of dirs) pending.push([nx + dx, ny + dy]);
-    }
-    if (!burned.size) return;
+    const seeds = tiles.getFeature(x, y) === "grass"
+      ? [{ x, y }]
+      : dirs.map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
+    const burned = this.burnGrassTiles(context, seeds, entity);
+    if (!burned.length) return;
+    this.log(context, `Fire burns through ${burned.length} grass tile${burned.length === 1 ? "" : "s"}!`);
+  },
 
-    // Terrain contact is logical, independent of sprites or current visibility.
-    for (const other of context.entities) {
-      if (other !== entity && (other.type === "player" || other.type === "enemy") &&
-          other.healthPoints > 0 && other.x !== undefined && other.y !== undefined &&
-          burned.has(`${other.x},${other.y}`) && !other.isFlying) {
-        applyEffect(other, createBurningEffect());
+  nextGrassFireEvent: function (context: GameContext): number {
+    const tiles = terrainFor(context);
+    if (typeof tiles?.forEachFeature !== "function") return Infinity;
+    let next = Infinity;
+    tiles.forEachFeature((_x, _y, tile) => {
+      if (tile.feature === "grass" && Number.isFinite(tile.grassIgnitesAt)) {
+        next = Math.min(next, tile.grassIgnitesAt as number);
       }
+    });
+    return next;
+  },
+
+  // Burn every grass tile scheduled for now, scheduling each fresh burn's
+  // neighbours for the next turn. Returns whether anything burned.
+  tickGrassFire: function (context: GameContext): boolean {
+    const tiles = terrainFor(context);
+    if (typeof tiles?.forEachFeature !== "function") return false;
+    const now = context.simulationTime ?? 0;
+    const due: Array<{ x: number; y: number }> = [];
+    tiles.forEachFeature((x, y, tile) => {
+      if (tile.feature === "grass" && Number.isFinite(tile.grassIgnitesAt) &&
+          (tile.grassIgnitesAt as number) <= now + 1e-9) {
+        due.push({ x, y });
+      }
+    });
+    if (!due.length) return false;
+    this.burnGrassTiles(context, due, undefined);
+    return true;
+  },
+
+  // Pause grass-fire clocks while their floor is inactive (the same
+  // treatment ice melt gets): shift scheduled burns by the time away.
+  shiftGrassFireTimers: function (context: GameContext, pausedTime: number): void {
+    if (!Number.isFinite(pausedTime)) return;
+    const tiles = terrainFor(context);
+    if (typeof tiles?.forEachFeature !== "function" || typeof tiles?.setFeature !== "function") return;
+    const scheduled: Array<{ x: number; y: number; at: number }> = [];
+    tiles.forEachFeature((x, y, tile) => {
+      if (tile.feature === "grass" && Number.isFinite(tile.grassIgnitesAt)) {
+        scheduled.push({ x, y, at: tile.grassIgnitesAt as number });
+      }
+    });
+    for (const tile of scheduled) {
+      tiles.setFeature(tile.x, tile.y, "grass", { grassIgnitesAt: tile.at + pausedTime });
     }
-    context.onGrassBurn?.([...burned].map(key => {
-      const [x, y] = key.split(',').map(Number);
-      return { x, y };
-    }));
-    this.onTerrainChanged?.();
-    this.log(context, `Fire burns through ${burned.size} grass tile${burned.size === 1 ? "" : "s"}!`);
   },
 
   // Trace in travel order, not entity-list order. Items and dead actors

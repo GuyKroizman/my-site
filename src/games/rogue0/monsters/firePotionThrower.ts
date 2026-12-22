@@ -141,8 +141,8 @@ export default class FirePotionThrower extends Monster {
     const cells = FIRE_POTION_TELEGRAPH_OFFSETS
       .map(([dx, dy]) => ({ x: this.targetX + dx, y: this.targetY + dy }))
       .filter((cell) => level[cell.y]?.[cell.x] !== undefined);
-    // The burst bakes the marked cells: grass there catches fire. The burn is
-    // bounded to the 3x3 (dungeon.igniteGrass spreads through whole grass patches).
+    // The burst bakes the marked cells: grass there catches fire now, and
+    // the flames then spread from those tiles one tile per turn.
     const terrain = terrainFor(context);
     const burned = cells.filter((cell) => {
       if (terrain.getFeature?.(cell.x, cell.y) !== 'grass') return false;
@@ -150,6 +150,7 @@ export default class FirePotionThrower extends Monster {
       return true;
     });
     if (burned.length) {
+      dungeon.scheduleGrassFireSpread?.(context, burned);
       context.onGrassBurn?.(burned);
       dungeon.onTerrainChanged?.();
     }

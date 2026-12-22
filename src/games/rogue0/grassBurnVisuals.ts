@@ -17,7 +17,7 @@ export function showGrassBurn(scene: Phaser.Scene, context: GameContext, cells: 
   }
   visible.forEach(({ x, y }, index) => {
     if (state!.cells.some(cell => cell.x === x && cell.y === y)) return;
-    // Logical spread is immediate; stagger the visual wave along traversal order.
+    // Logical spread advances one tile per turn; stagger flames within this turn's ring.
     const grass = scene.add.sprite(x * 16, y * 16, `tall-grass-${(x * 7 + y * 11) % 3}`);
     grass.setOrigin(0, actorOriginY(grass.height)).setDepth(worldDepth(y * 16, 'terrain'));
     state!.cells.push({ x, y, age: 0, delay: Math.min(index * 35, 350), grass });

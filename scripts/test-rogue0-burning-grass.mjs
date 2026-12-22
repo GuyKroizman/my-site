@@ -66,7 +66,8 @@ function setup({ actors = [], grass = [], water = [], simulationTime = 0.5 } = {
 
 // A stationary burning actor's adjacent (and underfoot) grass catches fire on
 // the turn after it catches fire — at its first burning tick, not before —
-// and the fire spreads through the connected patch, igniting who stands on it.
+// and the fire then spreads through the connected patch one tile per turn,
+// igniting whoever stands on each tile as it catches.
 {
   const burner = makeActor('enemy', 2, 2, 'Burner');
   const bystander = makeActor('enemy', 3, 2, 'Bystander');
@@ -82,11 +83,13 @@ function setup({ actors = [], grass = [], water = [], simulationTime = 0.5 } = {
   assert.equal(tiles.getFeature(3, 2), undefined, 'adjacent grass catches fire on the turn after');
   assert.equal(tiles.getFeature(2, 2), undefined, 'underfoot grass catches fire on the turn after');
   assert.equal(tiles.getFeature(2, 3), undefined, 'every cardinal neighbour catches fire');
-  assert.equal(tiles.getFeature(4, 2), undefined, 'fire spreads through the connected patch');
+  assert.equal(tiles.getFeature(4, 2), 'grass', 'fire spreads one tile per turn, not through the whole patch at once');
   assert.equal(effects.hasEffect(bystander, 'burning'), true, 'an actor standing on the burning patch catches fire');
   assert.equal(burner.healthPoints, 19, 'the tick still deals its usual burn damage');
   assert.equal(bystander.healthPoints, 20, 'chain ignition invents no extra damage tick');
   ctx.simulationTime = 2.5;
+  assert.equal(dungeon.tickGrassFire(ctx), true, 'the next ring catches fire on the following turn');
+  assert.equal(tiles.getFeature(4, 2), undefined, 'the next tile along the patch burns a turn later');
   effects.tickEffects(bystander, ctx);
   assert.equal(bystander.healthPoints, 19, 'the chained actor burns on its own next tick');
 }
@@ -183,4 +186,4 @@ function setup({ actors = [], grass = [], water = [], simulationTime = 0.5 } = {
   assert.ok(manager.time >= 1, 'the burn waited for a turn to pass');
   assert.ok(monster.healthPoints < 20, 'the monster took its burn damage on schedule');
 }
-console.log('Rogue0 burning grass: next-turn ignition for stationary, moving, grounded and chained actors; flight and water exclusions; scheduler integration passed');
+console.log('Rogue0 burning grass: next-turn ignition for stationary, moving, grounded and chained actors, tile-by-tile spread; flight and water exclusions; scheduler integration passed');

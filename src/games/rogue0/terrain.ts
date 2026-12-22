@@ -18,10 +18,11 @@ export function createTerrain() {
   };
 
   function setFeature(x: number, y: number, feature: TerrainFeature,
-    opts: { door?: DoorState; portal?: 'closed' | 'open'; trap?: TrapState; trapKind?: TrapKind; trapReusable?: boolean; blocksSight?: boolean; gateHeight?: number; glyphKind?: TileState['glyphKind']; statueState?: number; nextDecayAt?: number; iceFrozenAt?: number; iceMeltStage?: number; bottleEmptySince?: number; bottleReadyAt?: number } = {}): void {
+    opts: { door?: DoorState; portal?: 'closed' | 'open'; trap?: TrapState; trapKind?: TrapKind; trapReusable?: boolean; blocksSight?: boolean; gateHeight?: number; glyphKind?: TileState['glyphKind']; statueState?: number; nextDecayAt?: number; iceFrozenAt?: number; iceMeltStage?: number; grassIgnitesAt?: number; bottleEmptySince?: number; bottleReadyAt?: number } = {}): void {
     const k = key(x, y);
     const existing = features.get(k);
     const wasIce = existing?.feature === 'ice';
+    const wasGrass = existing?.feature === 'grass';
     const stored: StoredTile = existing ?? { feature, x, y };
     stored.feature = feature;
     if (feature === 'portal') stored.portal = opts.portal ?? stored.portal ?? 'closed';
@@ -56,6 +57,15 @@ export function createTerrain() {
     } else {
       delete stored.iceFrozenAt;
       delete stored.iceMeltStage;
+    }
+    if (feature === 'grass') {
+      // A scheduled spread keeps its turn unless the caller supplies a new
+      // one; re-setting grass (snapshot restore) preserves the clock.
+      stored.grassIgnitesAt = Number.isFinite(opts.grassIgnitesAt) ? opts.grassIgnitesAt
+        : wasGrass ? stored.grassIgnitesAt : undefined;
+      if (stored.grassIgnitesAt === undefined) delete stored.grassIgnitesAt;
+    } else {
+      delete stored.grassIgnitesAt;
     }
     if (feature === 'distillerTray') {
       if (opts.bottleEmptySince !== undefined && Number.isFinite(opts.bottleEmptySince)) stored.bottleEmptySince = opts.bottleEmptySince;
