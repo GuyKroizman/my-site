@@ -6,7 +6,7 @@ import type { GameContext } from "./context";
 import type { ActionKind } from "./timing";
 import { hasEffect, fleeStep } from "./effects";
 import { actorFootprint, bodyAtTile, bodyDistance, bodyOverlapsAt } from "./actorBodies.ts";
-import { footprintTiles } from "./footprint.ts";
+import { TILE_FOOTPRINT, footprintContains, footprintGap, footprintTiles } from "./footprint.ts";
 
 // Enemies avoid stepping on traps they can perceive (revealed/armed plates).
 // Hidden traps stay invisible, and confusion overrides avoidance entirely.
@@ -454,6 +454,33 @@ export function nextStepToward(
 
   if (path.length > 1) {
     return { x: path[1][0], y: path[1][1] };
+  }
+  if (path.length === 1) return null;
+
+  // A multi-tile body plans to the target's anchor tile only when its whole
+  // footprint would fit around that tile, so a victim backed against a wall,
+  // pillar or doorway (or with another body beside it) is unreachable even
+  // though the pursuer could attack from the open side. Fall back to the
+  // nearest anchor the body can stand on within melee reach of the target. One-tile
+  // actors keep the direct result: their trap avoidance must not be routed
+  // around by aiming at a neighbouring plate instead.
+  const fp = actorFootprint(entity);
+  if (fp.width === 1 && fp.height === 1) return null;
+  const candidates: Array<{ x: number; y: number; d2: number }> = [];
+  for (let ay = ty - fp.height - 1; ay <= ty + fp.height + 1; ay++) {
+    for (let ax = tx - fp.width - 1; ax <= tx + fp.width + 1; ax++) {
+      if (footprintContains(fp, ax, ay, tx, ty)) continue;
+      if (footprintGap(fp, ax, ay, TILE_FOOTPRINT, tx, ty) > 1) continue;
+      const dx = ax - entity.x;
+      const dy = ay - entity.y;
+      candidates.push({ x: ax, y: ay, d2: dx * dx + dy * dy });
+    }
+  }
+  candidates.sort((a, b) => a.d2 - b.d2);
+  for (const candidate of candidates) {
+    if (candidate.x === entity.x && candidate.y === entity.y) return null;
+    const route = dungeon.findPath(entity.x, entity.y, candidate.x, candidate.y, true, true, entity);
+    if (route.length > 1) return { x: route[1][0], y: route[1][1] };
   }
   return null;
 }
