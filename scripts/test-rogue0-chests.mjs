@@ -5,7 +5,7 @@ import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 const { Entity } = load('src/games/rogue0/entity.ts');
 Entity.prototype.init = function(context, x, y) { Object.assign(this, { context, x, y }); };
 const rewards = {};
-for (const name of ['Gold', 'Ration', 'PotionOfHealing', 'TieredWeapon', 'TieredArmor']) {
+for (const name of ['Gold', 'Ration', 'PotionOfHealing', 'TieredArmor']) {
   rewards[name] = class extends Entity {
     constructor(context, x, y, value) { super(); this.name = name; this.value = value; this.init(context, x, y); }
   };
@@ -44,12 +44,13 @@ const originalRandom = Math.random;
 try {
   // Sweep all reward slots, but test container interactions only once per
   // reward category rather than repeating them for every weighted duplicate.
-  // Retired gem slots now give gold; healing keeps its odds. Armor takes
-  // only the last gear slot, weapons the other three.
+  // Retired gem slots and the former weapon slots now give gold — chests
+  // never contain a weapon. Healing keeps its odds. Armor takes only the
+  // last slot.
   const chestRewards = [
     ...Array(5).fill('Gold'), ...Array(4).fill('Ration'),
     ...Array(4).fill('Gold'), 'PotionOfHealing',
-    'TieredWeapon', 'TieredWeapon', 'TieredWeapon', 'TieredArmor'
+    'Gold', 'Gold', 'Gold', 'TieredArmor'
   ];
   for (let roll = 0; roll < 18; roll++) {
     Math.random = () => (roll + 0.1) / 18;
@@ -58,11 +59,11 @@ try {
     const content = chest.contents[0];
     assert.ok(content instanceof rewards[chestRewards[roll]], `reward slot ${roll}`);
     assert.equal(content.x, undefined, 'contents are not floor loot before opening');
-    if (roll >= 14) assert.equal(content.value, 3, 'equipment matches floor tier');
+    if (roll === 17) assert.equal(content.value, 3, 'equipment matches floor tier');
     if (roll < 5) assert.equal(content.value, 25);
   }
-  // First-band cloth armor is thinned out in chests too, while weapons and a
-  // kept cloth roll stay tier 1.
+  // First-band cloth armor is thinned out in chests too, while a kept cloth
+  // roll stays tier 1. The former weapon slots pay gold instead.
   {
     const context = { floor: 1, messages: [], entities: [], visibleTiles: new Set() };
     Math.random = () => 17.5 / 18; // armor slot, late keep roll
@@ -72,9 +73,10 @@ try {
     Math.random = () => scripted.shift() ?? 0;
     const cloth = new Chest(context, 1, 1);
     assert.equal(cloth.contents[0].value, 1, 'a kept cloth chest armor stays tier 1');
-    Math.random = () => 14.5 / 18; // weapon slot
-    const dagger = new Chest(context, 1, 1);
-    assert.equal(dagger.contents[0].value, 1, 'tier-1 weapons are unchanged');
+    Math.random = () => 14.5 / 18; // former weapon slot
+    const purseSlot = new Chest(context, 1, 1);
+    assert.ok(purseSlot.contents[0] instanceof rewards.Gold, 'former weapon slots pay gold, never a weapon');
+    assert.equal(purseSlot.contents[0].value, 15, 'tier-1 chest gold matches the other gold slots');
   }
   // The chasm island's authored chest bypasses the random table and keeps the
   // exact loot it was given (a Stone of Infusion and a generous purse).

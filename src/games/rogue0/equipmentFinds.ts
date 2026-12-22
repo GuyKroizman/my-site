@@ -14,9 +14,16 @@ export const FLOOR_EQUIPMENT_CHANCE = 0.10;
 // Only one armor slot exists, so finds skew to weapons: three finds in four
 // are weapons rather than the old even split.
 export const ARMOR_FIND_CHANCE = 0.25;
+// One bone pile on half of non-boss floors, rather than every floor. Piles
+// that do appear still always hold gear.
+export const REMAINS_SPAWN_CHANCE = 0.5;
 
 export function rollFloorEquipment(floor: number, random: () => number = Math.random): boolean {
   return !isBossFloor(floor) && random() < FLOOR_EQUIPMENT_CHANCE;
+}
+
+export function rollRemainsSpawn(floor: number, random: () => number = Math.random): boolean {
+  return !isBossFloor(floor) && random() < REMAINS_SPAWN_CHANCE;
 }
 
 export function createEquipmentFind(context: GameContext, x?: number, y?: number) {

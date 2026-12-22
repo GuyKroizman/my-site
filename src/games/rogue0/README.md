@@ -194,8 +194,8 @@ over and open it. Opening takes one use-action turn without moving the hero;
 its reward appears on the floor for normal pickup, even if the backpack is full.
 Chests cannot be carried. Each chest contains gold, a ration, a healing potion,
 or floor-tier equipment, rolled once when the chest is generated. Equipment is
-uncommon: gold takes nine of eighteen rolls, rations four, the rare Potion of
-Healing a single roll, and a weapon and armor two each.
+uncommon: gold takes twelve of eighteen rolls, rations four, the rare Potion of
+Healing a single roll, and armor the final roll. Chests never contain a weapon.
 Contents and opened state persist through travel and browser saves. Previously
 visited floors are not repopulated with new chests.
 
@@ -357,7 +357,7 @@ Unidentified artifacts show their real names and normal flavor descriptions, but
 hide their upgrade level (`?`) and curse status until learned. Rings keep even
 their type hidden while worn.
 
-Each non-boss floor also contains one **Skeletal Remains** bone pile. Walk or
+Half of non-boss floors also contain one **Skeletal Remains** bone pile. Walk or
 tap-to-walk into it to search, spending one use-action turn without moving.
 Every pile holds one weapon or armor. From floor 16 onward, if that find is
 cursed, an awake Wraith rises from the pile as well; earlier floors and

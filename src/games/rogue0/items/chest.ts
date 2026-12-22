@@ -8,7 +8,7 @@ import Gold from './gold';
 import Ration from './ration';
 import PotionOfHealing from './PotionOfHealing';
 import { thinTier1Armor } from '../progression';
-import { TieredWeapon, TieredArmor } from './tieredEquipment';
+import { TieredArmor } from './tieredEquipment';
 import { CHEST_TEXTURE } from '../chestTextures';
 
 /** A real, non-hostile container. Contents are rolled once and saved with it. */
@@ -32,24 +32,21 @@ export default class Chest extends Entity {
       this.contents = forcedContents;
     } else {
       const tier = Math.max(1, Math.min(5, Math.ceil((context.floor ?? 1) / 5)));
-      // Keep all 18 slots: retired Gem outcomes now pay gold. Healing keeps
-      // its odds and no Upgrade Scrolls are added. Weapons take three gear
-      // slots and armor only one, so chests do not pile up duplicate suits;
-      // cloth armor is thinned out the same way as other armor finds.
+      // Keep all 18 slots: retired Gem outcomes and the former weapon slots
+      // now pay gold, so a treasure chest never contains a weapon. Healing
+      // keeps its odds and no Upgrade Scrolls are added. Armor takes the
+      // final slot only; cloth armor is thinned out the same way as other
+      // armor finds.
       const roll = Math.floor(Math.random() * 18);
-      const weapon = new TieredWeapon(context, undefined, undefined, tier);
       const armor = new TieredArmor(context, undefined, undefined, thinTier1Armor(tier));
-      rollFoundUpgrade(weapon);
       rollFoundUpgrade(armor);
-      maybeCurse(weapon);
       maybeCurse(armor);
-      rollEquipmentGlyph(weapon);
       rollEquipmentGlyph(armor);
       this.contents = [roll < 5 ? new Gold(context, undefined, undefined, 10 + tier * 5)
         : roll < 9 ? new Ration(context)
         : roll < 13 ? new Gold(context, undefined, undefined, 10 + tier * 5)
         : roll === 13 ? new PotionOfHealing(context)
-        : roll < 17 ? weapon
+        : roll < 17 ? new Gold(context, undefined, undefined, 10 + tier * 5)
         : armor];
     }
     this.init(context, x, y);

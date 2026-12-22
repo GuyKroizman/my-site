@@ -61,12 +61,15 @@ function setup({ armor = false, cursed = false, floor = 16 } = {}) {
 try {
   assert.equal(finds.FLOOR_EQUIPMENT_CHANCE, 0.1);
   assert.equal(finds.ARMOR_FIND_CHANCE, 0.25, 'gear finds skew to weapons over armor');
+  assert.equal(finds.REMAINS_SPAWN_CHANCE, 0.5, 'bone piles appear on half of non-boss floors');
   assert.equal(finds.NON_REMAINS_EQUIPMENT_SCALE, 1 / 3);
   assert.equal(finds.REMAINS_EQUIPMENT_CHANCE, undefined, 'bone piles no longer roll for emptiness');
   assert.equal(finds.CURSED_REMAINS_WRAITH_CHANCE, undefined, 'cursed loot always summons');
   for (let floor = 1; floor <= 25; floor++) {
     assert.equal(finds.rollFloorEquipment(floor, () => 0.099999), !progression.isBossFloor(floor));
     assert.equal(finds.rollFloorEquipment(floor, () => 0.1), false);
+    assert.equal(finds.rollRemainsSpawn(floor, () => 0.499999), !progression.isBossFloor(floor));
+    assert.equal(finds.rollRemainsSpawn(floor, () => 0.5), false);
   }
   for (const armor of [false, true]) {
     for (const cursed of [false, true]) {
@@ -156,4 +159,4 @@ try {
   assert.match(fs.readFileSync('src/games/rogue0/items/chest.ts', 'utf8'), /Math\.random\(\) \* 18/,
     'chest gear rolls use eighteen reward slots');
 } finally { Math.random = originalRandom; }
-console.log('Rogue0 equipment finds: lowered non-remains gear odds, always-full bone piles, guaranteed cursed Wraith, turn costs, controls and persistence passed');
+console.log('Rogue0 equipment finds: lowered non-remains gear odds, half-rate always-full bone piles, guaranteed cursed Wraith, turn costs, controls and persistence passed');

@@ -181,7 +181,9 @@ const equipmentFinds = load('src/games/rogue0/equipmentFinds.ts', {
 });
 Object.assign(bindings, equipmentFinds);
 let equipmentRoll = 0;
+let remainsRoll = 0;
 bindings.rollFloorEquipment = floor => equipmentFinds.rollFloorEquipment(floor, () => equipmentRoll);
+bindings.rollRemainsSpawn = floor => equipmentFinds.rollRemainsSpawn(floor, () => remainsRoll);
 bindings.createEquipmentFind = (...args) => Object.assign(equipmentFinds.createEquipmentFind(...args), { bonusFind: true });
 const { Scene0 } = load('src/games/rogue0/scene0.ts', bindings);
 // Exercise the real scene's reinforcement constructor route at both ends of
@@ -202,6 +204,9 @@ const { Scene0 } = load('src/games/rogue0/scene0.ts', bindings);
 }
 for (let run = 0; run < 5; run++) {
   equipmentRoll = run % 2 ? equipmentFinds.FLOOR_EQUIPMENT_CHANCE : 0;
+  // Half-spawn runs alternate with pile runs, so both bone-pile outcomes are
+  // exercised across the five runs.
+  remainsRoll = run % 2 ? equipmentFinds.REMAINS_SPAWN_CHANCE : 0;
   // One run settles its chasm room on a single early floor.
   const chasmRoomFloor = mapgen.pickChasmRoomFloor();
   const totals = { strength: 0, upgrades: 0, bosses: 0 };
@@ -301,8 +306,9 @@ for (let run = 0; run < 5; run++) {
       assert.ok(levitations.length <= 3,
         `floor ${floor} may roll levitation as ordinary loot, never more than its loot slots`);
     }
-    assert.equal(count('SkeletalRemains'), progression.isBossFloor(floor) ? 0 : 1,
-      'one searchable bone pile per non-boss floor');
+    assert.equal(count('SkeletalRemains'),
+      !progression.isBossFloor(floor) && remainsRoll < equipmentFinds.REMAINS_SPAWN_CHANCE ? 1 : 0,
+      'one searchable bone pile on half of non-boss floors, never on boss floors');
     const bonusFinds = items.filter(item => item.bonusFind);
     assert.equal(bonusFinds.length,
       !progression.isBossFloor(floor) && equipmentRoll < equipmentFinds.FLOOR_EQUIPMENT_CHANCE ? 1 : 0,

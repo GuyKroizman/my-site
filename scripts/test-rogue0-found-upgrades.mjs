@@ -69,25 +69,22 @@ assert.ok((sceneSource.match(/rollFoundUpgrade\(/g) ?? []).length >= 2,
 // Execute chest generation instead of checking its import spelling/call count.
 // Save round-trips are covered by the chest suite.
 const Phaser = { Math: { Between: (min) => min } };
-const { TieredWeapon, TieredArmor } = load('src/games/rogue0/items/tieredEquipment.ts', { Entity, Phaser });
+const { TieredArmor } = load('src/games/rogue0/items/tieredEquipment.ts', { Entity, Phaser });
 const rewards = { Gold: class extends Entity {}, Ration: class extends Entity {}, PotionOfHealing: class extends Entity {} };
 const { thinTier1Armor } = load('src/games/rogue0/progression.ts');
 const Chest = load('src/games/rogue0/items/chest.ts', {
   Entity, dungeon: { log() {} }, maybeCurse: () => false, rollFoundUpgrade, thinTier1Armor,
-  TieredWeapon, TieredArmor, CHEST_TEXTURE: 'chest-closed', ...rewards,
+  TieredArmor, CHEST_TEXTURE: 'chest-closed', ...rewards,
 }).default;
 const originalRandom = Math.random;
 try {
-  // Zero-based reward slots 14–16 are weapons; 17 is armor.
+  // Chests never contain weapons now (slots 14–16 pay gold); slot 17 is armor.
   for (const [contentRoll, upgradeRoll, expected, Type] of [
-    [14.5 / 18, 0.999, 3, TieredWeapon], [14.5 / 18, 0, 0, TieredWeapon],
     [17.5 / 18, 0.999, 3, TieredArmor], [17.5 / 18, 0, 0, TieredArmor]
   ]) {
     // Armor also rolls a keep chance for its tier-1 thinning; keep it cloth so
     // these cases stay focused on found-upgrade levels.
-    const scripted = Type === TieredArmor
-      ? [contentRoll, 0, upgradeRoll, upgradeRoll]
-      : [contentRoll, upgradeRoll, upgradeRoll];
+    const scripted = [contentRoll, 0, upgradeRoll, upgradeRoll];
     Math.random = () => scripted.shift() ?? 0;
     const chest = new Chest({ floor: 1, messages: [] }, 1, 1);
     const content = chest.contents[0];

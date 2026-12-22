@@ -99,7 +99,7 @@ import { TurnManager } from "./turnManager";
 import Skeleton from "./monsters/skelaton";
 import { TieredWeapon, TieredArmor } from "./items/tieredEquipment";
 import { armorLootTier, bossSealsFloor, floorProgression, isBossFloor, lootTier, woundDamageForFloor } from "./progression";
-import { createEquipmentFind, rollFloorEquipment, NON_REMAINS_EQUIPMENT_SCALE } from './equipmentFinds';
+import { createEquipmentFind, rollFloorEquipment, rollRemainsSpawn, NON_REMAINS_EQUIPMENT_SCALE } from './equipmentFinds';
 import { generateRemainsTexture } from './remainsTexture';
 import { generateChestTextures } from './chestTextures';
 import Gold from './items/gold';
@@ -2934,7 +2934,7 @@ export class Scene0 extends Phaser.Scene {
     const swarmCount = roster.swarm;
     const mimicCount = roster.mimic;
     const chestCount = 2;
-    const remainsCount = bossFloor ? 0 : 1;
+    const remainsCount = Number(rollRemainsSpawn(floor));
     const equipmentCount = Number(rollFloorEquipment(floor));
     const cultistCount = roster.cultist;
     const elementalCount = roster.elemental;
