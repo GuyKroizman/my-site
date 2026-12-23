@@ -1,9 +1,16 @@
 import type BasicHero from './classes/basicHero';
 import type { StatIconId } from './statIconTextures';
 
+type HungerBonusHero = { hungryDamageBonus?: () => number };
+
 type HeroStats = Pick<BasicHero, 'level' | 'xp' | 'strength' | 'healthPoints' |
   'maxHealthPoints' | 'hunger' | 'maxHunger' | 'hungerState' | 'gold' |
-  'xpForNextLevel'>;
+  'xpForNextLevel'> & HungerBonusHero;
+
+function hungerDamageSuffix(hero: HungerBonusHero): string {
+  const bonus = hero.hungryDamageBonus?.() ?? 0;
+  return bonus > 0 ? ` · +${bonus} dmg` : '';
+}
 
 // Property names are replaced with icons; values read in a two-column grid.
 // The hero modal draws pixel icons (see statIconTextures); this Unicode map is
@@ -43,7 +50,7 @@ export function heroStatRows(hero: HeroStats): HeroStatCell[][] {
       cell('xp', `${hero.xp}/${hero.xpForNextLevel()}`),
     ],
     [
-      cell('food', `${Math.ceil(hero.hunger)}/${hero.maxHunger} (${hero.hungerState})`),
+      cell('food', `${Math.ceil(hero.hunger)}/${hero.maxHunger} (${hero.hungerState})${hungerDamageSuffix(hero)}`),
       cell('gold', `${hero.gold}`),
     ],
   ];
@@ -59,11 +66,11 @@ export function heroStatsText(hero: HeroStats): string {
     .join('\n');
 }
 
-export function heroHudView(hero: Pick<HeroStats, 'healthPoints' | 'maxHealthPoints' | 'level' | 'hunger' | 'hungerState'>, floor: number) {
+export function heroHudView(hero: Pick<HeroStats, 'healthPoints' | 'maxHealthPoints' | 'level' | 'hunger' | 'hungerState'> & HungerBonusHero, floor: number) {
   return {
     healthFraction: Math.max(0, Math.min(1, hero.healthPoints / Math.max(1, hero.maxHealthPoints))),
     healthText: `${hero.healthPoints}/${hero.maxHealthPoints}`,
-    heroStatus: `Lv ${hero.level} · Food ${Math.ceil(hero.hunger)} · ${hero.hungerState}`,
+    heroStatus: `Lv ${hero.level} · Food ${Math.ceil(hero.hunger)} · ${hero.hungerState}${hungerDamageSuffix(hero)}`,
     floorStatus: `Floor ${floor}`,
   };
 }

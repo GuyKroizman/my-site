@@ -411,6 +411,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
     if (type === "fire" || type === "shock" || type === "magic") {
       total += this.talentBonusValue("typedDamage");
     }
+    total += typeof this.hungryDamageBonus === "function" ? this.hungryDamageBonus() : 0;
     return total;
   }
 
@@ -424,6 +425,21 @@ export default class BasicHero extends Entity implements HeroControlHost {
     }
     return total;
   }
+
+  // Second Wind: +1 damage per rank per 5 hero levels while Hungry, double
+  // while Starving. This replaces healing; starvation damage still applies.
+  hungryDamageBonus(): number {
+    if (typeof this.talentBonusValue !== "function") return 0;
+    const ranks = this.talentBonusValue("hungryDamage");
+    if (ranks <= 0) return 0;
+    const level = Number.isFinite(this.level) && this.level > 0 ? this.level : 1;
+    const perRank = Math.max(1, Math.floor(level / 5));
+    const multiplier = this.hungerState === "Starving" ? 2 : this.hungerState === "Hungry" ? 1 : 0;
+    return ranks * perRank * multiplier;
+  }
+
+  // Class passive healing paid in the same upkeep settlement as talent regen.
+  protected passiveRegenPerTick(): number { return 0; }
 
   get hungerState(): "Fed" | "Hungry" | "Starving" {
     if (this.hunger <= 0) return "Starving";
@@ -443,32 +459,41 @@ export default class BasicHero extends Entity implements HeroControlHost {
       dungeon.log(this.context, "You are hungry. Natural healing has stopped.");
     }
 
-    // Starving: 1 damage per time unit until food is eaten.
-    if (this.hunger === 0) {
-      // Stop once on entering starvation, not when knowingly resuming travel.
-      this.takeDamage(1, !wasStarving);
-      spawnEntityFloatingText(this, "-1");
-      if (this.healthPoints <= 0 && !tryReviveHero(this.context)) {
-        removeEntity(this.context, this);
-      }
-    }
+    // Settle this tick's starvation damage and passive healing together,
+    // before any death check.
+    const starving = this.hunger === 0;
+    const starvationDamage = starving ? 1 : 0;
 
     // Fed: regain 1 HP every 3 world-time units; hunger stops natural healing.
+    let naturalHeal = 0;
     if (this.hungerState === "Fed" && this.healthPoints < this.maxHealthPoints) {
       this.regenerationTicks = (this.regenerationTicks ?? 0) + 1;
       if (this.regenerationTicks >= 3) {
-        this.healthPoints = Math.min(this.maxHealthPoints, this.healthPoints + 1);
-        spawnEntityFloatingText(this, "+1", "#6aff6a");
+        naturalHeal = 1;
         this.regenerationTicks = 0;
       }
     } else {
       this.regenerationTicks = 0;
     }
 
-    // Talent regeneration is independent of natural (fed-only) healing.
-    const talentRegen = this.talentBonusValue("regen");
-    if (talentRegen > 0 && this.healthPoints < this.maxHealthPoints) {
-      this.healthPoints = Math.min(this.maxHealthPoints, this.healthPoints + talentRegen);
+    // Passive healing does not function at zero food: talent regen is
+    // suppressed while starving, and class passives (see Cleric) gate
+    // themselves the same way. Finite magical healing is unaffected.
+    const healing = naturalHeal
+      + (starving ? 0 : this.talentBonusValue("regen"))
+      + this.passiveRegenPerTick();
+
+    if (starvationDamage > 0) {
+      // Stop once on entering starvation, not when knowingly resuming travel.
+      this.takeDamage(1, !wasStarving);
+      spawnEntityFloatingText(this, "-1");
+    }
+    if (healing > 0) {
+      this.healthPoints = Math.min(this.maxHealthPoints, this.healthPoints + healing);
+      if (naturalHeal > 0) spawnEntityFloatingText(this, "+1", "#6aff6a");
+    }
+    if (starvationDamage > 0 && this.healthPoints <= 0 && !tryReviveHero(this.context)) {
+      removeEntity(this.context, this);
     }
   }
 

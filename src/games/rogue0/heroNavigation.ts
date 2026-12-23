@@ -131,6 +131,8 @@ export function createHeroNavigation(services: HeroControlServices) {
         dungeon.entityAtTile(hero.context, step.x, step.y);
       // Recheck before every action, including pickups/doors: speed and health
       // can change during travel. Automatic starvation deaths are avoidable.
+      // The forecast matches the starving rules: 1 damage per upkeep tick,
+      // with no passive healing at zero food to offset it.
       if (hero.hunger <= 0) {
         const action = entity && isHostile(entity) ? 'attack' : 'move';
         const duration = actionCost(hero, action, hero.currentWeapon()?.attackDelay ?? hero.attackDelay);

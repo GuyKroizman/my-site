@@ -447,6 +447,9 @@ assert.equal(equipSoundKind(gear('weapon', { name: 'Greatsword' })), 'weapon',
   assert.deepEqual(heroHudView(hero, 6), { healthFraction: 0.8, healthText: '24/30',
     heroStatus: 'Lv 3 · Food 30 · Hungry', floorStatus: 'Floor 6' });
   assert.doesNotMatch(heroStatsText(hero), /\[f\]|recharg|Power Strike/);
+  const desperate = { ...hero, hungryDamageBonus: () => 4 };
+  assert.ok(heroStatsText(desperate).includes('(Hungry) · +4 dmg'), 'hero panel shows the active hunger damage bonus');
+  assert.equal(heroHudView(desperate, 6).heroStatus, 'Lv 3 · Food 30 · Hungry · +4 dmg', 'HUD shows the active hunger damage bonus');
   assert.equal(heroHudView({ ...hero, healthPoints: -1 }, 1).healthFraction, 0);
   assert.equal(heroHudView({ ...hero, healthPoints: 50 }, 1).healthFraction, 1);
   assert.equal(heroHudView({ ...hero, healthPoints: 0, maxHealthPoints: 0 }, 1).healthFraction, 0);

@@ -694,8 +694,14 @@ Food drops by 0.25 per world-time unit. Fed (30–100 Food) heroes naturally
 recover 1 HP every 3 units, capped at maximum HP. Hungry (0 < Food < 30) heroes
 neither naturally heal nor take hunger damage. Starving (0 Food) heroes lose
 1 HP per unit. Eating stops starvation immediately; natural healing resumes
-once Food is at least 30 (evaluated after that unit's food drain). Potions and
-magical healing are unaffected. These are SPD-inspired states with Rogue0
+once Food is at least 30 (evaluated after that unit's food drain). Passive
+healing — talent regeneration and class passives such as Divine Mending —
+does not function while starving, so it cannot cancel starvation damage;
+starvation and passive healing in the same tick settle together before any
+death check. Potions and finite magical healing are unaffected. The Warrior
+talent Second Wind no longer heals: it grants +1 damage per rank per 5 hero
+levels (minimum 1 per rank) while Hungry, double while Starving, on top of
+the unchanged starvation drain. These are SPD-inspired states with Rogue0
 balance values, not an exact reproduction of SPD. Entering a floor does not heal.
 
 ## Ranged monsters and melee fallback

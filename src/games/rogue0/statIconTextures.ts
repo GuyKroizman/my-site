@@ -48,7 +48,8 @@ export const STAT_EXPLANATIONS: Record<StatIconId, string> = {
     'naturally regenerate health over time.',
   food:
     'Food. Hunger out of maximum. Fed (30–100) regenerates HP, Hungry (above ' +
-    '0, below 30) stops natural healing, Starving (0) drains HP. Eat rations.',
+    '0, below 30) stops natural healing, Starving (0) drains HP and stops ' +
+    'passive healing. Eat rations.',
   gold:
     'Gold. Currency earned from loot and used to buy from shops.',
 };

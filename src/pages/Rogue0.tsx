@@ -69,7 +69,7 @@ const HELP_PAGES = [
   },
   {
     title: 'Food & Hunger',
-    body: `• Your Food meter drops by 0.25 per world-time unit (1 point every 4 normal moves).\n• Fed (30–100 Food): regain 1 HP per world-time unit, up to maximum health.\n• Hungry (above 0, below 30): natural healing stops, but hunger does not damage you yet.\n• Starving (0 Food): lose 1 HP per world-time unit until you eat.\n• Eat Rations to restore Food. Reach 30 Food to resume natural healing. Healing happens over time, not on entering a floor; potions and magical healing still work while hungry.`,
+    body: `• Your Food meter drops by 0.25 per world-time unit (1 point every 4 normal moves).\n• Fed (30–100 Food): regain 1 HP every 3 world-time units, up to maximum health.\n• Hungry (above 0, below 30): natural healing stops, but hunger does not damage you yet. Passive talent/class healing still works while any food remains.\n• Starving (0 Food): lose 1 HP per world-time unit until you eat. Passive healing does not work while starving; potions and magical healing still do.\n• Warrior Second Wind: no healing. +1 damage per rank per 5 hero levels while Hungry, double while Starving.\n• Eat Rations to restore Food. Reach 30 Food to resume natural healing. Healing happens over time, not on entering a floor.`,
   },
   {
     title: 'Items & Equipment',
