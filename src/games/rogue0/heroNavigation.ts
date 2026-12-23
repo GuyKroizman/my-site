@@ -3,6 +3,18 @@ import type { HeroControlHost, HeroControlServices, TilePosition } from './heroC
 import { hostileBodyAtTile, isHostile, pickupMessage } from './heroControlRules.ts';
 import { actorHasVisibleTile, actorIsConcealed } from './actorVisibility.ts';
 
+// Any deliberate click/tap interrupts auto-walk. Map-tap handlers call this
+// first and plan a replacement route only when no route was running; UI taps
+// simply leave the hero standing instead of resuming the old route when
+// their modal closes.
+export function cancelAutoWalk(
+  hero: Pick<HeroControlHost, 'walkPath' | 'walkTargetEntity'> | undefined | null,
+): void {
+  if (!hero) return;
+  hero.walkPath = [];
+  hero.walkTargetEntity = undefined;
+}
+
 // Path planning and movement policy. The scheduler/terrain still own movement
 // execution; these operations never advance time except through spendTurn().
 export function createHeroNavigation(services: HeroControlServices) {

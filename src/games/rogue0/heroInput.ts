@@ -2,6 +2,7 @@ import type { GameContext } from './context';
 import type { HeroControlHost, HeroControlServices, PointerPosition } from './heroControlTypes';
 import { isHostile, hostileAtTile, entityAtPointer } from './heroControlRules.ts';
 import { isMapGesture } from './tapGuard.ts';
+import { cancelAutoWalk } from './heroNavigation.ts';
 import { actorFootprint, bodyDistance } from './actorBodies.ts';
 import { actorIsConcealed } from './actorVisibility.ts';
 import { footprintTiles } from './footprint.ts';
@@ -76,7 +77,16 @@ export function createHeroInput(services: HeroControlServices) {
     },
 
     processTouchInput(hero: HeroControlHost, context: GameContext, event: PointerPosition): void {
-      if (isModalOpen(context) || isMapGesture(context)) return;
+      // A tap is a deliberate command: stop any auto-walk in progress before
+      // deciding what this tap means, so attacks, inspect/throw taps and
+      // modal-open taps cancel the route instead of resuming it afterwards.
+      // A tap that interrupts a running route plans no replacement
+      // destination below; the next tap, with no route running, walks again.
+      // Pan/pinch releases are gestures, not taps, and leave the route alone.
+      if (isMapGesture(context)) return;
+      const wasNavigating = hero.walkPath?.length > 0;
+      cancelAutoWalk(hero);
+      if (isModalOpen(context)) return;
       if (context.map === undefined) throw new Error('context.map is undefined');
       const x = context.map.worldToTileX(event.worldX);
       const y = context.map.worldToTileY(event.worldY);
@@ -125,7 +135,7 @@ export function createHeroInput(services: HeroControlServices) {
         const adjacent = hero.x !== undefined && hero.y !== undefined &&
           Math.max(Math.abs(hero.x - x), Math.abs(hero.y - y)) === 1;
         if (adjacent) hero.stepManually(portal.x - hero.x!, portal.y - hero.y!);
-        else hero.setWalkTarget(portal.approachX, portal.approachY);
+        else if (!wasNavigating) hero.setWalkTarget(portal.approachX, portal.approachY);
         return;
       }
       if (entity && isHostile(entity)) {
@@ -145,11 +155,13 @@ export function createHeroInput(services: HeroControlServices) {
         if (weapon && ranged && los && distance <= weapon.range() && hero.canAct()) {
           dungeon.attackEntity(context, hero, entity, ranged, weapon.tint, weapon.damageType);
           hero.spendTurn('attack');
-        } else hero.setWalkTarget(entity.x!, entity.y!, entity);
+        } else if (!wasNavigating) hero.setWalkTarget(entity.x!, entity.y!, entity);
         return;
       }
-      if (entity && entity.type === 'item') hero.setWalkTarget(entity.x!, entity.y!);
-      else hero.setWalkTarget(x!, y!);
+      if (!wasNavigating) {
+        if (entity && entity.type === 'item') hero.setWalkTarget(entity.x!, entity.y!);
+        else hero.setWalkTarget(x!, y!);
+      }
     },
   };
 }

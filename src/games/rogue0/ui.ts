@@ -7,6 +7,7 @@ import { ConfirmationWindow } from "./confirmationWindow";
 import { QuickslotPane } from "./quickslotPane";
 import { attachTooltip } from "./tooltip";
 import { onTap } from "./tapGuard";
+import { cancelAutoWalk } from "./heroNavigation";
 import { describeEffect } from "./effects";
 import { heroHudView, heroPortrait, heroStatRows, statusDurationLabel } from './heroViewModel';
 import {
@@ -228,6 +229,15 @@ export class UI extends Phaser.Scene {
         this.context.inspectedTerrain = undefined;
         this.context.inspectedTerrainIllustration = undefined;
       }
+    });
+
+    // A tap on any HUD/modal control stops auto-walk. This scene is processed
+    // first and captures those taps, so they never reach the dungeon scene's
+    // tap handler; the scene-level event fires after the tapped object's own
+    // handler. Map taps hit no UI object and fall through to scene0, which
+    // stops the current route instead of planning a replacement.
+    this.input.on("pointerup", (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (Array.isArray(over) && over.length > 0) cancelAutoWalk(this.context.player);
     });
 
     this.scene.get("scene0").events.on("entities-created", () => {

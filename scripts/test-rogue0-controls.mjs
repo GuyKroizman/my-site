@@ -436,9 +436,19 @@ for (const stale of ['floor', 'position', 'death', 'readiness', 'modal', 'none']
   assert.deepEqual(f.state.paths.at(-1), [5, 1], 'the art selects the boss tile, not the overlapped floor');
   const loot = { type: 'item', x: 4, y: 1, displayName: 'Gem', sprite: {} };
   f.context.entities.push(loot);
+  // Navigating to the boss: this tap only stops that route, planning nothing.
+  f.hero.processTouchInput(f.context, { worldX: 4, worldY: 1 });
+  assert.deepEqual(f.hero.walkPath, [], 'a tap while navigating stops without replanning');
+  assert.equal(f.hero.walkTargetEntity, undefined);
+  assert.deepEqual(f.state.paths.at(-1), [5, 1], 'no replacement route was planned');
+  // Stopped now, the same tap resolves normally: exact-tile loot wins over art.
   f.hero.processTouchInput(f.context, { worldX: 4, worldY: 1 });
   assert.deepEqual(f.state.paths.at(-1), [4, 1], 'an entity on the exact tile still wins over art behind it');
   f.context.entities = [f.hero];
+  // Navigating to the loot tile now: a floor tap only stops again...
+  f.hero.processTouchInput(f.context, { worldX: 4, worldY: 1 });
+  assert.deepEqual(f.hero.walkPath, []);
+  // ...and the next one walks.
   f.hero.processTouchInput(f.context, { worldX: 4, worldY: 1 });
   assert.deepEqual(f.state.paths.at(-1), [4, 1], 'empty floor taps still walk to the tile');
 }
@@ -562,6 +572,43 @@ for (const stale of ['floor', 'position', 'death', 'readiness', 'modal', 'none']
   f.context.upstairsX = 1; f.context.upstairsY = 1; f.context.onAscend = () => up++;
   f.hero.processTouchInput(f.context, { worldX: 1, worldY: 1 }); assert.equal(up, 1);
   assert.deepEqual(f.hero.actions, []);
+}
+// Any tap interrupts an in-progress auto-walk. A ranged-attack tap and a
+// modal-open tap leave the hero standing (no route resumes afterwards),
+// a pan/pinch release is not a tap and keeps the route, and a floor tap
+// while navigating stops without planning a replacement destination; the
+// following tap, once stopped, walks to the tapped tile.
+{
+  const f = fixture();
+  f.hero.setWalkTarget(5, 1);
+  assert.ok(f.hero.walkPath.length > 0, 'hero is navigating');
+  f.hero.weapon.range = () => 5; f.hero.weapon.attackTile = 1;
+  const target = enemy(f, 3, 1);
+  f.hero.processTouchInput(f.context, { worldX: 3, worldY: 1 });
+  assert.deepEqual(f.state.attacks, [[f.hero, target]], 'in-reach tap fires the ranged attack');
+  assert.deepEqual(f.hero.walkPath, [], 'the attack tap stops auto-walk');
+  assert.equal(f.hero.walkTargetEntity, undefined);
+
+  ready(f); f.context.entities = [f.hero];
+  f.hero.setWalkTarget(5, 1);
+  assert.ok(f.hero.walkPath.length > 0);
+  f.context.inventoryOpen = true;
+  f.hero.processTouchInput(f.context, { worldX: 5, worldY: 1 });
+  assert.deepEqual(f.hero.walkPath, [], 'a tap while a modal is open still stops auto-walk');
+  f.context.inventoryOpen = false;
+
+  f.hero.setWalkTarget(5, 1);
+  f.context.mapGesture = true;
+  f.hero.processTouchInput(f.context, { worldX: 5, worldY: 1 });
+  assert.ok(f.hero.walkPath.length > 0, 'a pan/pinch release does not cancel auto-walk');
+  f.context.mapGesture = false;
+
+  const pathsBefore = f.state.paths.length;
+  f.hero.processTouchInput(f.context, { worldX: 4, worldY: 1 });
+  assert.deepEqual(f.hero.walkPath, [], 'a floor tap while navigating stops the route');
+  assert.equal(f.state.paths.length, pathsBefore, 'and plans no replacement destination');
+  f.hero.processTouchInput(f.context, { worldX: 4, worldY: 1 });
+  assert.deepEqual(f.hero.walkPath.at(-1), { x: 4, y: 1 }, 'once stopped, the next floor tap walks');
 }
 // Tapping Dwij's statue (floor 10) walks beside it and engages, like a
 // manual bump; the statue tile itself is never entered.

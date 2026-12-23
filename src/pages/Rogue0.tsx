@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Game } from 'phaser'
 import * as Phaser from 'phaser'
 import { createRogue0Config } from '../games/rogue0/config'
 import { UI } from '../games/rogue0/ui'
+import { cancelAutoWalk } from '../games/rogue0/heroNavigation'
+import { isMapGesture } from '../games/rogue0/tapGuard'
 import {
   createGameContext,
   type EndResult,
@@ -164,6 +166,17 @@ export default function Rogue0() {
   const [talentTreeOpen, setTalentTreeOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+
+  // Capture phase, so it runs before Phaser's canvas handlers. Canvas taps
+  // are left to Phaser (map taps and HUD objects decide stop vs. walk
+  // there); a tap on the DOM game menu, which never reaches the canvas,
+  // simply stops the hero. Pan/pinch releases are camera gestures, not
+  // clicks, and are left alone.
+  const cancelAutoWalkOnPointerUp = (event: ReactPointerEvent) => {
+    if (event.target instanceof HTMLElement && event.target.tagName === 'CANVAS') return
+    const context = contextRef.current
+    if (context && !isMapGesture(context)) cancelAutoWalk(context.player)
+  }
 
   // A music load failure is fatal to the run: show the message on the start
   // screen instead of quietly playing nothing.
@@ -345,6 +358,7 @@ export default function Rogue0() {
   }
 
   const openHelp = () => {
+    cancelAutoWalk(contextRef.current?.player)
     if (contextRef.current) contextRef.current.helpOpen = true
     setHelpPage(0)
     setHelpOpen(true)
@@ -479,7 +493,7 @@ export default function Rogue0() {
 
   return (
     <div className="rogue0-game">
-      <div className="rogue0-game-stage">
+      <div className="rogue0-game-stage" onPointerUpCapture={cancelAutoWalkOnPointerUp}>
         <div id="phaser"></div>
         {/could not be saved|storage.*blocked/i.test(saveStatus) && (
           <p className="rogue0-save-warning" role="alert">{saveStatus}</p>
