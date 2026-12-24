@@ -14,9 +14,10 @@ export const GAS_EXPAND_INTERVAL = 1;
 // retreat before the first ring reaches them. Subsequent rings are slower too.
 export const FROG_GAS_EXPAND_INTERVAL = 1.5;
 export const FROG_GAS_DAMAGE = 3;
-// Base lifetime of the impact tile. Each farther ring expires this much sooner,
+// Base lifetime of the impact tile: gas lingers for 24 world-time units before
+// the impact tile dissipates. Each farther ring expires this much sooner,
 // so the cloud visibly shrinks instead of vanishing all at once.
-export const GAS_CELL_LIFETIME = 8;
+export const GAS_CELL_LIFETIME = 24;
 export const GAS_FADE_STEP = 2;
 
 export function exposeToGas(context: GameContext, actor: Entity): void {

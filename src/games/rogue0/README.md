@@ -672,14 +672,15 @@ timing.
 
 Poison clouds add independent fractional terrain events to this same scheduler:
 a Toxic Gas cloud expands one cardinal ring per unit up to a radius-3 diamond,
-then expires from its outer edge inward, fading as it goes. Exposure sustains
+then expires from its outer edge inward, fading as it goes; the impact tile
+lingers for **24 world-time units** before it dissipates. Exposure sustains
 Poisoned for at least 2 units without postponing its damage phase; expiry wins
 ties with a cloud pulse. Clouds are separate from ground features, affect
 levitating actors too, and pause with inactive floors. Rendering only displays
 visible clouds; it never advances their lifetime.
 The **Deadly Frog** (floors 1–4 only) uses this system as its signature
-ability: every damaging hit it survives vents a cloud on its tile, and its
-death releases one final cloud. Frog gas spreads one cardinal ring every **1.5
+ability: half the damaging hits it survives vent a cloud on its tile, and its
+death always releases one final cloud. Frog gas spreads one cardinal ring every **1.5
 world-time units** (ordinary gas: 1) and inflicts **3 poison damage per unit**
 (ordinary poison: 1). After a normal-speed melee attack, immediately walking
 away outruns the cloud without being poisoned; staying nearby or entering the

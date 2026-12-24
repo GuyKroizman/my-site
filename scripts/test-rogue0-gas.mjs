@@ -82,17 +82,17 @@ function cloudAt(ctx, x, y) {
   ctx.onCreatePoisonGas(2, 2);
   assert.equal(ctx.poisonClouds.length, 3, 'overlap merges the impact cell rather than duplicating');
   assert.equal(center.nextTick, cloudPhase, 're-splash never postpones the pulse phase');
-  assert.equal(center.expiresAt, 10, 're-splash extends the center lifetime');
+  assert.equal(center.expiresAt, 26, 're-splash extends the center lifetime');
 
   const snapshot = ctx.poisonClouds.map(c => ({ ...c }));
   const restored = gas.restoreGas(snapshot, 20);
   const rc = restored.find(c => c.x === 2 && c.y === 2);
-  assert.equal(rc.expiresAt, 30);
+  assert.equal(rc.expiresAt, 46);
   assert.equal(rc.nextTick, cloudPhase + 20);
   assert.equal(rc.nextExpand, Infinity);
   assert.equal(rc.bornAt, 20.5, 'restoration shifts the birth clock');
   snapshot[0].expiresAt++;
-  assert.equal(center.expiresAt, 10, 'restoration never mutates saved data');
+  assert.equal(center.expiresAt, 26, 'restoration never mutates saved data');
 
   const legacy = gas.restoreGas([{ x: 1, y: 1, nextTick: 1.5, expiresAt: 4.5 }], 20);
   assert.deepEqual(Object.keys(legacy[0]).sort(), ['expiresAt', 'nextTick', 'x', 'y'],
@@ -106,8 +106,8 @@ function cloudAt(ctx, x, y) {
   ctx.onCreatePoisonGas(2, 2);
   // On this 7x7 map the radius-3 diamond clips at the top and left edges.
   const steps = [
-    [0.5, 1], [1.5, 5], [2.5, 13], [3.5, 23], [4.5, 23],
-    [5.5, 13], [6.5, 5], [7.5, 1], [8.5, 0]
+    [0.5, 1], [1.5, 5], [2.5, 13], [3.5, 23], [4.5, 23], [20.5, 23],
+    [21.5, 13], [22.5, 5], [23.5, 1], [24.5, 0]
   ];
   for (const [time, count] of steps) {
     ctx.simulationTime = time;
@@ -120,11 +120,11 @@ function cloudAt(ctx, x, y) {
   const ctx2 = setup();
   ctx2.onCreatePoisonGas(2, 2);
   for (const time of [1.5, 2.5, 3.5]) { ctx2.simulationTime = time; gas.tickGas(ctx2); }
-  ctx2.simulationTime = 5.5; gas.tickGas(ctx2);
+  ctx2.simulationTime = 21.5; gas.tickGas(ctx2);
   assert.equal(ctx2.poisonClouds.length, 13);
   assert.ok(!cloudAt(ctx2, 5, 2), 'outer ring dissipates first');
   assert.ok(cloudAt(ctx2, 0, 2), 'middle ring is still present');
-  ctx2.simulationTime = 7.5; gas.tickGas(ctx2);
+  ctx2.simulationTime = 23.5; gas.tickGas(ctx2);
   assert.equal(ctx2.poisonClouds.length, 1);
   assert.ok(cloudAt(ctx2, 2, 2), 'impact tile lingers last');
 }
@@ -132,22 +132,24 @@ function cloudAt(ctx, x, y) {
 {
   const ctx = setup();
   const player = actor(ctx, 0, 0, 'player');
-  const victim = actor(ctx, 2, 2);
+  // 50 HP so the victim survives standing in the seed cell for the cloud's
+  // full 24-unit life (one poison tick per unit on top of the initial phase).
+  const victim = actor(ctx, 2, 2, 'enemy', 50);
   ctx.onCreatePoisonGas(2, 2);
   manager.time = 0.5; manager.nextTick = 1; manager.reset(ctx.entities, true);
   for (let frame = 0; frame < 100; frame++) manager.update(ctx.entities);
-  assert.equal(ctx.simulationTime, 0.5); assert.equal(victim.healthPoints, 20);
+  assert.equal(ctx.simulationTime, 0.5); assert.equal(victim.healthPoints, 50);
   for (let n = 0; n < 4; n++) { player.spendTime('wait'); manager.update(ctx.entities); }
   assert.equal(ctx.simulationTime, 4.5);
   assert.equal(ctx.poisonClouds.length, 23, 'cloud is fully expanded after four waits');
-  assert.equal(victim.healthPoints, 16, 'standing in the seed cell pulses once per unit');
-  for (let n = 0; n < 4; n++) { player.spendTime('wait'); manager.update(ctx.entities); }
-  assert.equal(ctx.simulationTime, 8.5);
+  assert.equal(victim.healthPoints, 46, 'standing in the seed cell pulses once per unit');
+  for (let n = 0; n < 20; n++) { player.spendTime('wait'); manager.update(ctx.entities); }
+  assert.equal(ctx.simulationTime, 24.5);
   assert.equal(ctx.poisonClouds.length, 0, 'center dissipates exactly when its lifetime ends');
-  assert.equal(victim.healthPoints, 12);
+  assert.equal(victim.healthPoints, 26);
   assert.equal(effects.hasEffect(victim, 'poisoned'), true, 'poison briefly lingers after the cloud leaves');
   player.spendTime('wait'); manager.update(ctx.entities);
-  assert.equal(victim.healthPoints, 11, 'lingering poison resolves once and then wears off');
+  assert.equal(victim.healthPoints, 25, 'lingering poison resolves once and then wears off');
   assert.equal(effects.hasEffect(victim, 'poisoned'), false);
 }
 // Poison deaths are resolved by the normal effect lifecycle, not the cloud callback.
@@ -191,8 +193,8 @@ for (const type of ['enemy', 'player']) {
     player.spendTime('move'); manager.update(ctx.entities);
     assert.equal(effects.hasEffect(player, 'poisoned'), false, 'walking away outruns each ring');
   }
-  for (let n = 0; n < 5; n++) { player.spendTime('wait'); manager.update(ctx.entities); }
-  assert.equal(ctx.simulationTime, 9.5, 'completed movement animations let the scheduler advance');
+  for (let n = 0; n < 20; n++) { player.spendTime('wait'); manager.update(ctx.entities); }
+  assert.equal(ctx.simulationTime, 24.5, 'completed movement animations let the scheduler advance');
   assert.equal(player.healthPoints, 20, 'retreat avoids all gas damage, including lingering poison');
   assert.equal(ctx.poisonClouds.length, 0);
 }
@@ -214,7 +216,7 @@ for (const type of ['enemy', 'player']) {
   const ctx = setup();
   ctx.onCreatePoisonGas(2, 2, 'frog');
   for (const [time, count] of [[0.5, 1], [1.5, 1], [2, 5], [3, 5], [3.5, 13],
-    [5, 23], [6.5, 23], [7, 13], [7.5, 5], [8, 1], [8.5, 0]]) {
+    [5, 23], [22, 23], [23, 13], [23.5, 5], [24, 1], [24.5, 0]]) {
     ctx.simulationTime = time; gas.tickGas(ctx);
     assert.equal(ctx.poisonClouds.length, count, `frog cloud size at t=${time}`);
     assert.ok(ctx.poisonClouds.every(c => c.source === 'frog'), 'all rings inherit frog potency and speed');

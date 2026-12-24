@@ -63,7 +63,13 @@ function makeContext() {
   return { context, gas };
 }
 
-// --- Signature: every surviving wound vents gas, death vents once -----------
+const realRandom = Math.random;
+function withRoll(value, fn) {
+  Math.random = () => value;
+  try { return fn(); } finally { Math.random = realRandom; }
+}
+
+// --- Signature: half of surviving wounds vent gas, death always vents once --
 {
   const { context, gas } = makeContext();
   const frog = new DeadlyFrog(context, 2, 2);
@@ -77,14 +83,20 @@ function makeContext() {
   assert.equal(frog.poisonImmune, true, 'poison immunity is configured through MonsterConfig');
   assert.equal(gas.length, 0, 'merely spawning does not vent gas');
 
-  frog.takeDamage(3);
+  withRoll(0.25, () => frog.takeDamage(3));
   assert.equal(frog.healthPoints, 19);
-  assert.deepEqual(gas, ['2,2'], 'surviving a hit releases gas on its tile');
-  frog.takeDamage(0);
-  assert.deepEqual(gas, ['2,2'], 'zero-damage hits never vent');
-  frog.takeDamage(4);
+  assert.deepEqual(gas, ['2,2'], 'a surviving hit that wins its vent roll releases gas on its tile');
+  withRoll(0.25, () => frog.takeDamage(0));
+  assert.deepEqual(gas, ['2,2'], 'zero-damage hits never vent, even on a winning roll');
+  withRoll(0.75, () => frog.takeDamage(4));
   assert.equal(frog.healthPoints, 15);
-  assert.deepEqual(gas, ['2,2', '2,2'], 'each damaging hit vents again');
+  assert.deepEqual(gas, ['2,2'], 'a damaging hit that loses its vent roll releases no gas');
+  withRoll(0.5, () => frog.takeDamage(1));
+  assert.equal(frog.healthPoints, 14);
+  assert.deepEqual(gas, ['2,2'], 'a roll of exactly 0.5 does not vent: only the lower half of rolls do');
+  withRoll(0.49, () => frog.takeDamage(2));
+  assert.equal(frog.healthPoints, 12);
+  assert.deepEqual(gas, ['2,2', '2,2'], 'each damaging hit that wins its vent roll vents again');
 }
 
 // Lethal damage is vented by the death burst, never twice for one blow.
@@ -93,12 +105,12 @@ function makeContext() {
   context.entities = [];
   const frog = new DeadlyFrog(context, 3, 3);
   context.entities.push(frog);
-  frog.takeDamage(999);
+  withRoll(0.99, () => frog.takeDamage(999));
   context.visibleTiles.add('3,3');
   assert.equal(frog.healthPoints < 0, true);
   assert.equal(gas.length, 0, 'the killing blow defers its cloud to death');
   removeEntity(context, frog);
-  assert.deepEqual(gas, ['3,3'], 'death releases exactly one cloud');
+  assert.deepEqual(gas, ['3,3'], 'death always releases exactly one cloud, even when the killing blow lost its vent roll');
   assert.equal(context.kills, 1);
   assert.match(context.messages.join('\n'), /bursts in a cloud of poison gas/);
   assert.match(context.messages.join('\n'), /Deadly Frog was killed/);
@@ -135,17 +147,17 @@ function makeContext() {
   context.entities = [frog];
   const attacker = { type: 'player', effects: [] };
   const hooks = { applyEffect() {}, removeEffect() {}, removeEntity };
-  applyAttackResult(context, attacker, frog, {
+  withRoll(0.25, () => applyAttackResult(context, attacker, frog, {
     hit: true, damage: 3, crit: false, damageType: 'physical', appliedEffects: []
-  }, hooks);
+  }, hooks));
   assert.equal(frog.healthPoints, 19);
-  assert.deepEqual(gas, ['2,2'], 'a non-lethal pipeline hit vents gas');
+  assert.deepEqual(gas, ['2,2'], 'a non-lethal pipeline hit that wins its vent roll vents gas');
 
-  applyAttackResult(context, attacker, frog, {
+  withRoll(0.99, () => applyAttackResult(context, attacker, frog, {
     hit: true, damage: 99, crit: false, damageType: 'physical', appliedEffects: []
-  }, hooks);
+  }, hooks));
   assert.equal(context.entities.includes(frog), false);
-  assert.deepEqual(gas, ['2,2', '2,2'], 'a lethal pipeline hit vents exactly one death cloud');
+  assert.deepEqual(gas, ['2,2', '2,2'], 'a lethal pipeline hit vents exactly one death cloud, even on a losing vent roll');
 }
 
 // --- Its own gas never poisons it; other creatures are still exposed --------
@@ -233,4 +245,4 @@ function makeContext() {
     'saved frogs have a permanent wire ID');
 }
 
-console.log('Rogue0 Deadly Frog: damage/death gas, poison immunity, texture art, depth-gated spawns, reinforcement and save wiring passed');
+console.log('Rogue0 Deadly Frog: half-chance wound gas, unconditional death gas, poison immunity, texture art, depth-gated spawns, reinforcement and save wiring passed');
