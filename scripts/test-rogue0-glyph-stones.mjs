@@ -207,7 +207,8 @@ assert.deepEqual(floorItemView(undefined), { scale: 1, centred: false },
 }
 
 // --- Trample drop odds: independent chance then a rune choice ---
-const { GLYPH_STONE_TRAMPLE_CHANCE, INFUSE_STONE_SHARE, SWAP_STONE_SHARE, rollGlyphStoneKind, createGlyphStone,
+const { GLYPH_STONE_TRAMPLE_CHANCE, INFUSE_STONE_SHARE, SWAP_STONE_SHARE, BLINK_STONE_SHARE,
+  DETECT_CURSE_STONE_SHARE, rollGlyphStoneKind, createGlyphStone,
   dropTrampledGlyphStone } =
   load('src/games/rogue0/glyphStoneDrop.ts', { StoneOfBlink, StoneOfDetectCurse, StoneOfInfusion, StoneOfSwap });
 const seq = values => {
@@ -220,9 +221,16 @@ assert.equal(rollGlyphStoneKind(seq([0.12])), undefined, 'at or above the chance
 assert.equal(rollGlyphStoneKind(seq([0.99])), undefined);
 assert.equal(rollGlyphStoneKind(seq([0, 0])), 'infuse');
 assert.equal(rollGlyphStoneKind(seq([0, 0.0199])), 'infuse');
+assert.equal(BLINK_STONE_SHARE, 0.1, 'blink is cut from 49% of finds to 10%');
+assert.equal(DETECT_CURSE_STONE_SHARE, 0.39, 'detect-curse keeps its former share');
 assert.equal(rollGlyphStoneKind(seq([0, 0.02])), 'blink');
-assert.equal(rollGlyphStoneKind(seq([0, 0.499])), 'blink');
-assert.equal(rollGlyphStoneKind(seq([0, 0.51])), 'detect-curse');
+assert.equal(rollGlyphStoneKind(seq([0, 0.119])), 'blink');
+assert.equal(rollGlyphStoneKind(seq([0, 0.13])), undefined,
+  'blink\'s freed share finds nothing instead of becoming another stone');
+assert.equal(rollGlyphStoneKind(seq([0, 0.499])), undefined,
+  'the old blink range past its shrunken slice finds nothing');
+assert.equal(rollGlyphStoneKind(seq([0, 0.51])), 'detect-curse',
+  'detect-curse keeps its former slice of the roll');
 assert.equal(SWAP_STONE_SHARE, 0.1, 'swap takes the rarer tail share of finds');
 assert.equal(rollGlyphStoneKind(seq([0, 0.8999])), 'detect-curse');
 assert.equal(rollGlyphStoneKind(seq([0, 0.9])), 'swap');

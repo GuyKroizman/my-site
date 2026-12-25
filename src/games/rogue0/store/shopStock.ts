@@ -16,9 +16,10 @@ const SCROLLS = ['identify', 'upgrade', 'remove-curse', 'teleport', 'rage', 'ter
   'recharging', 'beckoning', 'mapping'].map(kind => `scroll-${kind}`);
 const WANDS = ['firebolt', 'frost', 'lightning', 'blast'].map(kind => `wand-${kind}`);
 const RINGS = ['accuracy', 'evasion', 'elements', 'haste', 'might'].map(kind => `ring-${kind}`);
-// Blink/Detect Curse are common utility stones. Infusion and Swap are rarer
-// tricks worth having on the shelf: each shares their row at one third of
-// their weight.
+// Detect Curse is the common utility stone. Blink is now stocked at one
+// third of its former weight — the same weight as Infusion and Swap, the
+// rarer tricks — so shops offer it far less often. The other stones keep
+// their weights.
 const ARTIFACTS = ['chalice-of-nutrition', 'fang-of-the-beast'];
 
 type WeightedKind = { kind: string; weight: number };
@@ -31,7 +32,8 @@ const SHOP_POTIONS: readonly WeightedKind[] = [...weighted(POTIONS), ...weighted
 export const SHOP_POOLS: readonly (readonly WeightedKind[])[] = [
   [...SHOP_POTIONS, ...weighted(SCROLLS), ...weighted(['ration'], 4)],
   [...weighted(WANDS, 3), ...weighted(RINGS, 2),
-    ...weighted(['stone-blink', 'stone-detect-curse'], 3),
+    ...weighted(['stone-blink'], 1),
+    ...weighted(['stone-detect-curse'], 3),
     ...weighted(['stone-infuse', 'stone-swap'], 1),
     ...SHOP_POTIONS, ...weighted(SCROLLS)],
   [...weighted(['weapon', 'armor'], 10), ...weighted(RINGS, 3), ...weighted(ARTIFACTS)],

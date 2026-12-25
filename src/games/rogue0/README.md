@@ -303,7 +303,9 @@ npm run test:rogue0 -- monster-balance progression reinforcements swarm deadly-f
 ## Glyph stones
 
 Each tall-grass tile the hero tramples has a **12%** independent chance to hide a
-glyph stone. The find is **not** taken automatically: it stays on the flattened
+glyph stone. Blink now takes only 10% of finds (was 49%); the freed share finds
+nothing rather than becoming another stone, so Detect Curse, Swap and Infuse
+keep their former per-tile chances while Blink is ~80% rarer. The find is **not** taken automatically: it stays on the flattened
 tile with a log message, and the hero picks it up by stepping off that tile and
 back onto it, like any other item lying on the floor. A full backpack therefore
 does not need special handling. Monsters flatten grass too, but only the hero

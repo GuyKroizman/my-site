@@ -44,12 +44,13 @@ for (let roll = 0; roll < 1000; roll++) {
   });
 }
 SHOP_POOLS.forEach((pool, row) => assert.deepEqual([...seen[row]].sort(), pool.map(entry => entry.kind).sort()));
-// Infusion and Swap are stocked, but one third as often as each ordinary glyph stone.
+// Blink, Infusion and Swap are stocked at one third of Detect Curse's weight;
+// the other stones keep their former weights.
 const rowTools = SHOP_POOLS[1];
 const weightOf = kind => rowTools.find(entry => entry.kind === kind)?.weight;
 assert.equal(weightOf('stone-infuse'), 1);
 assert.equal(weightOf('stone-swap'), 1);
-assert.equal(weightOf('stone-blink'), 3);
+assert.equal(weightOf('stone-blink'), 1, 'blink is cut from weight 3 to 1');
 assert.equal(weightOf('stone-detect-curse'), 3);
 assert.equal(rowTools.filter(entry => entry.kind === 'stone-infuse').length, 1,
   'the charm occupies exactly one weighted pool entry');

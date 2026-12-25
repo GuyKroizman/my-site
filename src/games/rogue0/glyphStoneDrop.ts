@@ -16,8 +16,18 @@ export const INFUSE_STONE_SHARE = 0.02;
 
 // Swap is a strong escape-and-reposition trick, so it is rarer than the two
 // everyday utility stones: the tail share of finds (1.2% per grass tile),
-// while Blink takes 49% and Detect Curse 39% of what is found.
+// while Detect Curse takes 39% of what is found.
 export const SWAP_STONE_SHARE = 0.1;
+
+// Blink was the commonest find (49% of finds, 5.88% per grass tile). It is now
+// cut to the same 10% share as Swap (1.2% per tile), an ~80% reduction. The
+// freed share finds nothing rather than being handed to the other stones:
+// Detect Curse keeps its former 39% share in its former slice of the kind
+// roll, so its per-tile chance (4.68%) — like Infuse's and Swap's — is
+// unchanged. Rolls between Blink's shrunken slice and Detect Curse's find
+// nothing, so a passed trample roll now yields a stone only 61% of the time.
+export const BLINK_STONE_SHARE = 0.1;
+export const DETECT_CURSE_STONE_SHARE = 0.39;
 
 export type GlyphStoneKind = "blink" | "detect-curse" | "infuse" | "swap";
 
@@ -29,9 +39,13 @@ export function rollGlyphStoneKind(
   if (random() >= GLYPH_STONE_TRAMPLE_CHANCE) return undefined;
   const kindRoll = random();
   if (kindRoll < INFUSE_STONE_SHARE) return "infuse";
+  if (kindRoll < INFUSE_STONE_SHARE + BLINK_STONE_SHARE) return "blink";
   if (kindRoll >= 1 - SWAP_STONE_SHARE) return "swap";
-  // The middle splits evenly between Blink and Detect Curse.
-  return kindRoll < 0.5 + INFUSE_STONE_SHARE / 2 ? "blink" : "detect-curse";
+  // Detect Curse keeps its former slice below Swap; rolls between Blink's
+  // shrunken slice and that slice find nothing.
+  return kindRoll >= 1 - SWAP_STONE_SHARE - DETECT_CURSE_STONE_SHARE
+    ? "detect-curse"
+    : undefined;
 }
 
 export function createGlyphStone(
