@@ -215,6 +215,12 @@ export class UI extends Phaser.Scene {
           return;
         }
       }
+      // The backpack owns every key while open (grid/menu navigation, b/Esc);
+      // handling it here keeps movement and the talent-tree hotkey out.
+      if (this.context.inventoryOpen) {
+        this.inventoryWindow?.handleKey(event);
+        return;
+      }
       if (key === "t" || key === "T") {
         this.closeHeroModal();
         this.context.onOpenTalentTree?.();

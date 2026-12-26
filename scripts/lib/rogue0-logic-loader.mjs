@@ -8,7 +8,7 @@ import { heroStatsText, heroHudView, heroStatRows, statusDurationLabel } from '.
 import { createHeroNavigation } from '../../src/games/rogue0/heroNavigation.ts';
 import { createHeroTargeting } from '../../src/games/rogue0/heroTargeting.ts';
 import { createHeroInput } from '../../src/games/rogue0/heroInput.ts';
-import { hostileAtTile, isHostile } from '../../src/games/rogue0/heroControlRules.ts';
+import { cursorDirection, hostileAtTile, isHostile } from '../../src/games/rogue0/heroControlRules.ts';
 import { createTerrain } from '../../src/games/rogue0/terrain.ts';
 import * as actorBodies from '../../src/games/rogue0/actorBodies.ts';
 import * as footprint from '../../src/games/rogue0/footprint.ts';
@@ -87,7 +87,7 @@ export function loadLogic(path, bindings = {}) {
   // Legacy fixtures may inject the real fusion module; otherwise a harmless
   // no-op keeps their isolated source evaluator loadable.
   const tryFuseWands = (...args) => bindings.tryFuseWands?.(...args);
-  const dependencies = { log: logStatusEffect, removeStatusEffect, tickStatusEffects, ...monsterBalance, xpForHeroLevel, retireGemsFromSave, ...talentTree, ...projectileTextures, ...statIconTextures, ...statusIconTextures, onTap, ...sight, applyAttackResult, heroInventory, heroControlsFor: () => heroControls, isHostile, hostileAtTile,
+  const dependencies = { log: logStatusEffect, removeStatusEffect, tickStatusEffects, ...monsterBalance, xpForHeroLevel, retireGemsFromSave, ...talentTree, ...projectileTextures, ...statIconTextures, ...statusIconTextures, onTap, ...sight, applyAttackResult, heroInventory, heroControlsFor: () => heroControls, isHostile, hostileAtTile, cursorDirection,
     terrainFor: () => bindings.tiles ?? bindings, ...tilePresentation, ...actorBodies, ...footprint, ...placement, ...combatFeedback,
     forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, statusDurationLabel, bossArenaLayout, dialogBubbleWrapWidth, layoutDialogBubble, playMonsterDeath, ...equipmentGlyphs, ...fireGlyphVisuals, tryReviveHero: () => false,
     // Headless fixtures have no Phaser scene; real floating text is a visual no-op.

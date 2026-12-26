@@ -95,6 +95,24 @@ assert.equal(scene.sellSelected, 15, 'keyboard can reach the fourth row');
 scene.key({ key: 'Enter', preventDefault() {} });
 assert.equal(scene.detail, items[15]);
 scene.back();
+
+// Keyboard polish: letter bindings ignore case (the buttons advertise
+// [S]/[A]), diagonals follow the dungeon movement keys, and the detail
+// panel confirms with Space as well as Enter and scrolls by keyboard.
+scene.scale = { width: 800, height: 600 };
+scene.mode = 'shelves'; scene.selected = 0; scene.renderStore();
+scene.key({ key: 'L', preventDefault() {} });
+assert.equal(scene.selected, 1, 'uppercase L moves shelf selection right');
+scene.key({ key: 'i', preventDefault() {} });
+assert.equal(scene.selected, 2, 'i is the up-right diagonal on the shelves');
+scene.key({ key: 'S', preventDefault() {} });
+assert.equal(scene.mode, 'sell', 'uppercase S opens the sell grid');
+assert.match(source, /const lower = key\.length === 1 \? key\.toLowerCase\(\) : key;/,
+  'letter keys are normalized so Shift/Caps cannot dead-end [S]/[A]');
+assert.match(detailBlock, /key === 'Enter' \|\| key === ' '\) this\.trade\(1\)/,
+  'Space confirms in the buy/sell detail panel like Enter');
+assert.match(source, /this\.detailScroller\?\.\(/,
+  'arrow keys scroll the detail description through the shared scroller');
 context.player.backpack = [];
 scene.renderStore();
 assert.equal(scene.sellSelected, 0);

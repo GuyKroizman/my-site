@@ -25,12 +25,17 @@ export class StoreScene extends Phaser.Scene {
   private panX = 0;
   private gesture: PanGesture = NO_PAN_GESTURE;
   private artLayer?: Phaser.GameObjects.Container;
+  // Detail-panel scroll offset survives re-renders (keyboard/wheel/drag share
+  // it); the scroller closure is rebuilt against the current text each render.
+  private detailScrollY = 0;
+  private detailScroller?: (delta: number) => void;
 
   constructor(context: GameContext) { super({ key: 'store-scene', active: false }); this.context = context; }
 
   create(): void {
     this.selected = 0; this.sellSelected = 0; this.mode = 'shelves'; this.detail = undefined;
     this.panLayout = undefined; this.panX = 0; this.gesture = NO_PAN_GESTURE; this.artLayer = undefined;
+    this.detailScrollY = 0; this.detailScroller = undefined;
     this.cameras.main.setBackgroundColor('#171117');
     this.input.keyboard?.on('keydown', this.key, this);
     this.scale.on('resize', this.renderStore, this);
@@ -118,10 +123,27 @@ export class StoreScene extends Phaser.Scene {
   private select(index: number): void {
     this.selected = index;
     this.slotBorders.forEach((border, i) => border.setStrokeStyle(i === index ? 2 : 0, 0xf0c477));
+    // Panorama (touch portrait): a keyboard selection must pan the art so
+    // the chosen shelf is actually on screen.
+    if (this.panLayout) {
+      const rect = artToScreen(shelfSlots()[index], this.panLayout);
+      const pad = 8;
+      let panX = this.panX;
+      if (rect.x + panX < pad) panX = pad - rect.x;
+      else if (rect.x + rect.width + panX > this.scale.width - pad) {
+        panX = this.scale.width - pad - (rect.x + rect.width);
+      }
+      panX = clampPan(this.panLayout, panX);
+      if (panX !== this.panX) {
+        this.panX = panX;
+        if (this.artLayer) this.artLayer.x = panX;
+      }
+    }
   }
 
   private renderStore(): void {
     this.children.removeAll(true);
+    this.detailScroller = undefined;
     this.slotBorders = [];
     const { width: w, height: h } = this.scale;
     // This scene fills the screen, including after rotation or reopening it.
@@ -229,6 +251,7 @@ export class StoreScene extends Phaser.Scene {
     if (this.mode !== 'shelves') return;
     this.detail = this.context.shop!.stock[this.selected].item;
     if (!this.detail) return;
+    this.detailScrollY = 0;
     this.mode = 'buy'; this.renderStore();
   }
   private openSell(): void {
@@ -257,7 +280,8 @@ export class StoreScene extends Phaser.Scene {
         this.add.rectangle(cx, cy, cell - 4, cell - 4, 0x382d3d).setOrigin(0)
           .setStrokeStyle(i === this.sellSelected ? 2 : 1, i === this.sellSelected ? 0xf0c477 : 0x66566d)
           .setInteractive({ useHandCursor: true }).on('pointerup', () => {
-            this.sellSelected = i; this.detail = item; this.mode = 'sell-detail'; this.renderStore();
+            this.sellSelected = i; this.detail = item; this.detailScrollY = 0;
+            this.mode = 'sell-detail'; this.renderStore();
           });
         this.iconWithFire(item, cx + (cell - 4) / 2, cy + (cell - 4) / 2, Math.min(32, cell - 12));
         this.text(cx + 4, cy + cell - 20, `${sellPrice(item)}g`, 14).setColor(GOLD);
@@ -296,19 +320,21 @@ export class StoreScene extends Phaser.Scene {
     // is a crop over the text texture instead: cropY is how far it has scrolled.
     const maxDescHeight = Math.max(30, mh - (descY - y) - 174);
     const descWidth = mw - 28;
-    let cropY = 0;
+    const maxScrollY = Math.max(0, desc.height - maxDescHeight);
+    this.detailScrollY = Math.max(0, Math.min(maxScrollY, this.detailScrollY));
     const applyCrop = () => {
-      desc.setCrop(0, cropY, descWidth, Math.min(maxDescHeight, desc.height - cropY));
+      desc.setCrop(0, this.detailScrollY, descWidth,
+        Math.min(maxDescHeight, desc.height - this.detailScrollY));
     };
     applyCrop();
     let dragY: number | undefined;
     const scroll = (delta: number) => {
-      const maxScroll = Math.max(0, desc.height - maxDescHeight);
-      const next = Phaser.Math.Clamp(cropY + delta, 0, maxScroll);
-      if (next === cropY) return;
-      cropY = next;
+      const next = Phaser.Math.Clamp(this.detailScrollY + delta, 0, maxScrollY);
+      if (next === this.detailScrollY) return;
+      this.detailScrollY = next;
       applyCrop();
     };
+    this.detailScroller = scroll;
     this.add.rectangle(x + 14, descY, descWidth, maxDescHeight, 0x000000, 0).setOrigin(0).setInteractive()
       .on('wheel', (_p: unknown, _over: unknown, _dx: number, dy: number) => scroll(dy))
       .on('pointerdown', (p: Phaser.Input.Pointer) => { dragY = p.y; })
@@ -332,13 +358,14 @@ export class StoreScene extends Phaser.Scene {
     else return;
     if (result.ok) {
       this.context.messages.unshift(result.message); this.context.messages = this.context.messages.slice(0, 20);
-      this.mode = this.mode === 'buy' ? 'shelves' : 'sell'; this.detail = undefined;
+      this.mode = this.mode === 'buy' ? 'shelves' : 'sell'; this.detail = undefined; this.detailScrollY = 0;
       this.context.saveNow?.();
     }
     this.renderStore();
   }
   private back(): void {
-    this.mode = this.mode === 'sell-detail' ? 'sell' : 'shelves'; this.detail = undefined; this.renderStore();
+    this.mode = this.mode === 'sell-detail' ? 'sell' : 'shelves'; this.detail = undefined; this.detailScrollY = 0;
+    this.renderStore();
   }
   private leave(): void {
     if (this.mode !== 'shelves' || !this.context.storeOpen) return;
@@ -351,29 +378,41 @@ export class StoreScene extends Phaser.Scene {
     if (!this.context.storeOpen || event.repeat) return;
     const key = event.key;
     event.preventDefault();
+    // Letter bindings are case-insensitive: the buttons advertise [S]/[A],
+    // so Shift or Caps Lock must not silently dead-end them.
+    const lower = key.length === 1 ? key.toLowerCase() : key;
     if (key === 'Escape') { if (this.mode === 'shelves') this.leave(); else this.back(); return; }
     if (this.mode === 'buy' || this.mode === 'sell-detail') {
-      if (key === 'Enter' || (key === '1' && this.mode === 'sell-detail')) this.trade(1);
-      if (key === 'a' && this.mode === 'sell-detail') this.trade(this.detail!.count);
+      if (key === 'ArrowDown' || lower === 'j' || key === 'PageDown') {
+        this.detailScroller?.(key === 'PageDown' ? 220 : 44); return;
+      }
+      if (key === 'ArrowUp' || lower === 'k' || key === 'PageUp') {
+        this.detailScroller?.(key === 'PageUp' ? -220 : -44); return;
+      }
+      if (key === 'Enter' || key === ' ') this.trade(1);
+      if (lower === 'a' && this.mode === 'sell-detail') this.trade(this.detail!.count);
       return;
     }
+    // Same movement keys as the dungeon, diagonals included.
     const directions: Record<string, [number, number]> = { h: [-1, 0], ArrowLeft: [-1, 0],
-      l: [1, 0], ArrowRight: [1, 0], k: [0, -1], ArrowUp: [0, -1], j: [0, 1], ArrowDown: [0, 1] };
+      l: [1, 0], ArrowRight: [1, 0], k: [0, -1], ArrowUp: [0, -1], j: [0, 1], ArrowDown: [0, 1],
+      u: [-1, -1], Home: [-1, -1], i: [1, -1], PageUp: [1, -1],
+      n: [-1, 1], End: [-1, 1], m: [1, 1], PageDown: [1, 1] };
+    const dir = directions[key] ?? directions[lower];
     if (this.mode === 'sell') {
       const items = sellableItems(this.context.player!);
-      const dir = directions[key];
       if (dir) {
         const col = Math.max(0, Math.min(4, this.sellSelected % 5 + dir[0]));
         const row = Math.max(0, Math.min(Math.max(0, Math.ceil(items.length / 5) - 1), Math.floor(this.sellSelected / 5) + dir[1]));
         this.sellSelected = Math.max(0, Math.min(items.length - 1, row * 5 + col)); this.renderStore();
       } else if ((key === 'Enter' || key === ' ') && items[this.sellSelected]) {
-        this.detail = items[this.sellSelected]; this.mode = 'sell-detail'; this.renderStore();
+        this.detail = items[this.sellSelected]; this.detailScrollY = 0; this.mode = 'sell-detail'; this.renderStore();
       }
       return;
     }
-    if (directions[key]) this.select(moveSelection(this.selected, ...directions[key]));
+    if (dir) this.select(moveSelection(this.selected, dir[0], dir[1]));
     else if (key === 'Enter' || key === ' ') this.openBuy();
-    else if (key === 's') this.openSell();
-    else if (key === 'q') this.leave();
+    else if (lower === 's') this.openSell();
+    else if (lower === 'q') this.leave();
   }
 }

@@ -12,6 +12,7 @@ import type { Entity } from "./entity";
 import type BasicHero from "./classes/basicHero";
 
 import Wand from "./items/wand";
+import { cursorDirection } from "./heroControlRules";
 import { attachTooltip } from "./tooltip";
 import { addFireGlyphFlames, isFireGlyph, isBladeFire } from "./fireGlyphVisuals";
 
@@ -59,6 +60,49 @@ const WINDOW_W = PAD * 2 + EQUIP_COLS * CELL + (EQUIP_COLS - 1) * GAP;
 
 const EQUIP_LABELS = ["Weapon", "Armor", "Ring 1", "Ring 2", "Artifact"];
 
+// Grid-focus coordinates: row -1 is the equipped row (EQUIP_COLS wide), rows
+// 0..packRows-1 are the backpack (BACKPACK_COLS wide). Pure so the stepping
+// rules (zone transitions, skipping ineligible cells) are testable headlessly.
+export type InventoryFocusCoord = { row: number; col: number };
+
+export function inventoryFocusStep(
+  coord: InventoryFocusCoord,
+  dx: number,
+  dy: number,
+  packRows: number
+): InventoryFocusCoord {
+  const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
+  let row = coord.row + dy;
+  let col = coord.col + dx;
+  if (row < 0 || packRows <= 0) {
+    row = -1;
+    col = clamp(col, EQUIP_COLS - 1);
+  } else {
+    row = clamp(row, packRows - 1);
+    col = clamp(col, BACKPACK_COLS - 1);
+  }
+  return { row, col };
+}
+
+export function moveInventoryFocus(
+  coord: InventoryFocusCoord,
+  dx: number,
+  dy: number,
+  packRows: number,
+  eligible: (coord: InventoryFocusCoord) => boolean
+): InventoryFocusCoord {
+  let candidate = coord;
+  // Bounded by the grid size; a step that clamps back onto itself ends the
+  // search, so an all-empty direction keeps the current focus.
+  for (let step = 0; step < 64; step++) {
+    const next = inventoryFocusStep(candidate, dx, dy, packRows);
+    if (next.row === candidate.row && next.col === candidate.col) break;
+    candidate = next;
+    if (eligible(candidate)) return candidate;
+  }
+  return coord;
+}
+
 export class InventoryWindow {
   private scene: Phaser.Scene;
   private context: GameContext;
@@ -67,6 +111,12 @@ export class InventoryWindow {
   private menuItem: Entity | undefined;
   private targetedItem: Entity | undefined;
   private quickslot: number | undefined;
+  // Keyboard focus over the cell grid: the item reference survives re-renders
+  // (sort/equip), the index is the fallback when that item leaves the grid.
+  private focusItem: Entity | undefined;
+  private focusIndex = -1;
+  private focusRect: Phaser.GameObjects.Rectangle | undefined;
+  private menuActionIndex = 0;
 
   chooseQuickslot(index: number): void {
     this.openWindow();
@@ -114,6 +164,9 @@ export class InventoryWindow {
     this.targetedItem = undefined;
     this.context.inventoryOpen = true;
     this.menuItem = undefined;
+    this.focusItem = undefined;
+    this.focusIndex = -1;
+    this.menuActionIndex = 0;
     this.dirty = false;
 
     // Pause world (scene0) input while the modal is open.
@@ -128,6 +181,7 @@ export class InventoryWindow {
   dismiss(): void {
     if (this.menuItem) {
       this.menuItem = undefined;
+      this.menuActionIndex = 0;
       this.markDirty();
       this.refresh();
     } else {
@@ -142,6 +196,9 @@ export class InventoryWindow {
     this.targetedItem = undefined;
     this.context.inventoryOpen = false;
     this.menuItem = undefined;
+    this.focusItem = undefined;
+    this.focusIndex = -1;
+    this.menuActionIndex = 0;
 
     if (this.context.scene) {
       this.context.scene.input.enabled = true;
@@ -161,6 +218,184 @@ export class InventoryWindow {
     this.dirty = true;
   }
 
+  // Keyboard control while the modal is open; ui.ts delegates every key here
+  // and swallows the rest, so movement keys can never reach the dungeon.
+  // Returns false only when the window is not open.
+  handleKey(event: { key: string; repeat?: boolean; preventDefault: () => void }): boolean {
+    if (!this.open) return false;
+    const key = event.key;
+    const confirm = key === "Enter" || key === " ";
+    // b closes the whole window from any layer (as the ui.ts toggle did);
+    // Esc dismisses only the topmost layer.
+    if (key === "b" || key === "B") {
+      event.preventDefault();
+      if (!event.repeat) this.close();
+      return true;
+    }
+    if (key === "Escape") {
+      event.preventDefault();
+      if (!event.repeat) this.dismiss();
+      return true;
+    }
+    if (this.menuItem) {
+      if (key === "ArrowDown" || key === "j") {
+        event.preventDefault();
+        this.moveMenuFocus(1);
+        return true;
+      }
+      if (key === "ArrowUp" || key === "k") {
+        event.preventDefault();
+        this.moveMenuFocus(-1);
+        return true;
+      }
+      if (confirm) {
+        event.preventDefault();
+        if (!event.repeat) {
+          const focused = this.focusedMenuAction();
+          if (focused) this.doAction(focused.action, focused.item);
+        }
+        return true;
+      }
+      return true;
+    }
+    const dir = cursorDirection(key);
+    if (dir) {
+      event.preventDefault();
+      this.moveFocus(dir.dx, dir.dy);
+      return true;
+    }
+    if (confirm) {
+      event.preventDefault();
+      if (!event.repeat) {
+        const cells = this.inventoryCells();
+        const index = this.resolveFocusIndex(cells);
+        const item = index >= 0 ? cells[index] : undefined;
+        if (item) this.openMenu(item);
+      }
+      return true;
+    }
+    if (key === "s" || key === "S") {
+      event.preventDefault();
+      if (!event.repeat) this.sortBackpack();
+      return true;
+    }
+    return true;
+  }
+
+  // A cell can take keyboard focus only when the pointer could click it:
+  // occupied, and eligible in the quickslot/target picker modes.
+  private cellEligible(item: Entity): boolean {
+    if (this.targetedItem && !this.targetedItem.canTargetItem(item)) return false;
+    if (this.quickslot !== undefined && !this.context.player!.canQuickslot(item)) return false;
+    return true;
+  }
+
+  private inventoryCells(): (Entity | undefined)[] {
+    const player = this.context.player;
+    if (!player) return [];
+    return [
+      player.weapon,
+      player.armor,
+      player.ring1,
+      player.ring2,
+      player.artifact,
+      ...Array.from({ length: player.capacity }, (_, i) => player.backpack[i])
+    ];
+  }
+
+  private coordOfIndex(index: number): InventoryFocusCoord {
+    if (index < EQUIP_COLS) return { row: -1, col: index };
+    const pack = index - EQUIP_COLS;
+    return { row: Math.floor(pack / BACKPACK_COLS), col: pack % BACKPACK_COLS };
+  }
+
+  private indexOfCoord(coord: InventoryFocusCoord): number {
+    return coord.row < 0 ? coord.col : EQUIP_COLS + coord.row * BACKPACK_COLS + coord.col;
+  }
+
+  // Keep focus on the same item across re-renders; when it leaves the grid
+  // (used up, dropped) fall back to the nearest eligible cell, preferring
+  // the backpack on first open.
+  private resolveFocusIndex(cells: (Entity | undefined)[]): number {
+    const eligible: number[] = [];
+    cells.forEach((item, index) => {
+      if (item && this.cellEligible(item)) eligible.push(index);
+    });
+    if (!eligible.length) {
+      this.focusItem = undefined;
+      this.focusIndex = -1;
+      return -1;
+    }
+    if (this.focusItem) {
+      const index = cells.indexOf(this.focusItem);
+      if (index >= 0 && eligible.includes(index)) {
+        this.focusIndex = index;
+        return index;
+      }
+    }
+    let chosen: number;
+    if (this.focusIndex >= 0) {
+      chosen = eligible[0];
+      let best = Math.abs(chosen - this.focusIndex);
+      for (const index of eligible) {
+        const distance = Math.abs(index - this.focusIndex);
+        if (distance < best || (distance === best && index > chosen)) {
+          chosen = index;
+          best = distance;
+        }
+      }
+    } else {
+      chosen = eligible.find(index => index >= EQUIP_COLS) ?? eligible[0];
+    }
+    this.focusIndex = chosen;
+    this.focusItem = cells[chosen];
+    return chosen;
+  }
+
+  private moveFocus(dx: number, dy: number): void {
+    const cells = this.inventoryCells();
+    const current = this.resolveFocusIndex(cells);
+    if (current < 0) return;
+    const packRows = Math.ceil((this.context.player?.capacity ?? 0) / BACKPACK_COLS);
+    const next = moveInventoryFocus(
+      this.coordOfIndex(current), dx, dy, packRows,
+      coord => {
+        const item = cells[this.indexOfCoord(coord)];
+        return !!item && this.cellEligible(item);
+      }
+    );
+    const nextIndex = this.indexOfCoord(next);
+    if (nextIndex === current) return;
+    this.focusIndex = nextIndex;
+    this.focusItem = cells[nextIndex];
+    this.markDirty();
+    this.refresh();
+  }
+
+  private enabledMenuActions(): { action: Action; label: string; enabled: boolean }[] {
+    const player = this.context.player;
+    if (!player || !this.menuItem) return [];
+    return this.buildActions(player, this.menuItem).filter(action => action.enabled);
+  }
+
+  private moveMenuFocus(dy: number): void {
+    const actions = this.enabledMenuActions();
+    if (!actions.length) return;
+    const next = Math.max(0, Math.min(actions.length - 1, this.menuActionIndex + dy));
+    if (next === this.menuActionIndex) return;
+    this.menuActionIndex = next;
+    this.markDirty();
+    this.refresh();
+  }
+
+  private focusedMenuAction(): { action: Action; item: Entity } | undefined {
+    if (!this.menuItem) return undefined;
+    const actions = this.enabledMenuActions();
+    this.menuActionIndex = Math.max(0, Math.min(actions.length - 1, this.menuActionIndex));
+    const focused = actions[this.menuActionIndex];
+    return focused ? { action: focused.action, item: this.menuItem } : undefined;
+  }
+
   private clearObjects(): void {
     for (const obj of this.objects) {
       obj.destroy();
@@ -168,6 +403,7 @@ export class InventoryWindow {
     this.objects = [];
     this.winRoot = undefined;
     this.menuRoot = undefined;
+    this.focusRect = undefined;
   }
 
   // Track a top-level object (overlay or container) for cleanup.
@@ -276,7 +512,7 @@ export class InventoryWindow {
           })
           .setOrigin(0.5, 0)
       );
-      this.renderCell(cx, equipCellY, equipped[i], selected);
+      this.renderCell(cx, equipCellY, equipped[i], selected, i);
     }
 
     // Backpack grid (centered within the window).
@@ -296,7 +532,23 @@ export class InventoryWindow {
       const cy = gridY + row * (CELL + GAP);
       const item = player.backpack[i];
       const selected = this.menuItem !== undefined && this.menuItem === item;
-      this.renderCell(cx, cy, item, selected);
+      this.renderCell(cx, cy, item, selected, EQUIP_COLS + i);
+    }
+
+    // Keyboard focus ring (hidden while the item menu owns the keys). Hover
+    // repositions this same rectangle without a re-render.
+    if (!this.menuItem) {
+      const focusedIndex = this.resolveFocusIndex(this.inventoryCells());
+      if (focusedIndex >= 0) {
+        const coord = this.coordOfIndex(focusedIndex);
+        const fx = coord.row < 0 ? PAD + coord.col * (CELL + GAP) : gridX + coord.col * (CELL + GAP);
+        const fy = coord.row < 0 ? equipCellY : gridY + coord.row * (CELL + GAP);
+        this.focusRect = this.scene.add
+          .rectangle(fx - 2, fy - 2, CELL + 4, CELL + 4, 0x000000, 0)
+          .setOrigin(0)
+          .setStrokeStyle(2, 0xffffff, 1);
+        this.winRoot.add(this.focusRect);
+      }
     }
 
     // Fit the window within the viewport (with a small margin) and center it.
@@ -359,7 +611,8 @@ export class InventoryWindow {
     x: number,
     y: number,
     item: Entity | undefined,
-    selected: boolean
+    selected: boolean,
+    cellIndex = -1
   ): void {
     // Equipping reveals curse status. The named curse, upgrade level and the
     // type of rings still wait for identification or a glyph stone.
@@ -394,8 +647,7 @@ export class InventoryWindow {
     }
 
     if (item) {
-      const disabled = (!!this.targetedItem && !this.targetedItem.canTargetItem(item)) ||
-        (this.quickslot !== undefined && !this.context.player!.canQuickslot(item));
+      const disabled = !this.cellEligible(item);
       // A fire glyph is visible before identification, like its [Fire] name
       // suffix, so its flames show on unknown gear too.
       const fireGlyph = isFireGlyph(item);
@@ -440,6 +692,12 @@ export class InventoryWindow {
       }
       box.on("pointerover", () => {
         box.setStrokeStyle(selected ? 2 : 1, C.gold, 1);
+        // Mouse and keyboard share one focus: hovering a cell moves the ring.
+        if (!this.menuItem) {
+          this.focusItem = item;
+          if (cellIndex >= 0) this.focusIndex = cellIndex;
+          this.focusRect?.setPosition(x - 2, y - 2);
+        }
       });
       box.on("pointerout", () => {
         box.setStrokeStyle(selected ? 2 : 1, selected ? C.gold : C.border, 1);
@@ -458,6 +716,7 @@ export class InventoryWindow {
       return;
     }
     this.menuItem = this.menuItem === item ? undefined : item;
+    this.menuActionIndex = 0;
     this.markDirty();
     this.refresh();
   }
@@ -549,6 +808,16 @@ export class InventoryWindow {
     ay += desc.height + 12;
 
     const actions = this.buildActions(player, item);
+    const enabledCount = actions.filter(action => action.enabled).length;
+    this.menuActionIndex = Math.max(0, Math.min(enabledCount - 1, this.menuActionIndex));
+    const rowRefs: { row: Phaser.GameObjects.Rectangle; enabledIndex: number }[] = [];
+    const paintRows = () => {
+      for (const ref of rowRefs) {
+        const focused = ref.enabledIndex === this.menuActionIndex;
+        ref.row.setStrokeStyle(focused ? 2 : 1, focused ? C.gold : C.border, 1);
+      }
+    };
+    let enabledIndex = -1;
     for (const { action, label, enabled } of actions) {
       const rowH = 26;
       const row = this.scene.add
@@ -559,18 +828,21 @@ export class InventoryWindow {
         fontFamily: `${FONT_MONO}, monospace`, fontSize: 16,
         color: enabled ? COL.text : COL.dim
       });
+      const thisEnabledIndex = enabled ? ++enabledIndex : -1;
+      rowRefs.push({ row, enabledIndex: thisEnabledIndex });
 
       if (enabled) {
         row.setInteractive({ useHandCursor: true });
         row.on("pointerover", () => {
+          this.menuActionIndex = thisEnabledIndex;
+          paintRows();
           row.setFillStyle(C.cellHover, 1);
-          row.setStrokeStyle(1, C.gold, 1);
           labelText.setColor("#ffffff");
         });
         row.on("pointerout", () => {
           row.setFillStyle(C.cell, 1);
-          row.setStrokeStyle(1, C.border, 1);
           labelText.setColor(COL.text);
+          paintRows();
         });
         row.on("pointerup", () => this.doAction(action, item));
       }
@@ -579,6 +851,7 @@ export class InventoryWindow {
       this.menuRoot.add(labelText);
       ay += rowH + 6;
     }
+    paintRows();
 
     const mh = ay - 6 + pad;
     panel.setSize(mw, mh);
@@ -656,6 +929,7 @@ export class InventoryWindow {
       return;
     }
     this.menuItem = undefined;
+    this.menuActionIndex = 0;
     this.markDirty();
     this.refresh();
   }
