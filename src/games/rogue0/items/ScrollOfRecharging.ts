@@ -14,7 +14,7 @@ export default class ScrollOfRecharging extends Entity {
   constructor(context: GameContext, x?: number, y?: number) {
     super();
     this.name = "Scroll of Recharging";
-    this.description = "Refills the charges of every wand you carry.";
+    this.description = "Refills the charges of every wand you carry, and keeps them recharging fast (1 charge every 10 turns) for 100 turns.";
     this.consumable = true;
 
     this.init(context, x, y);
@@ -26,10 +26,11 @@ export default class ScrollOfRecharging extends Entity {
 
     // Wands live in the backpack (or a quickslot), never in the weapon slot,
     // and passive recharge already ticks every carried wand independently.
-    // Do the same here: refill all of them, including cursed and fused wands.
+    // Do the same here: refill all of them, including cursed and fused wands,
+    // and keep them recharging at the boosted rate for a while afterwards.
     const wands = player.getAllItems().filter((item): item is Wand => item instanceof Wand);
     if (wands.length > 0) {
-      for (const wand of wands) wand.refill();
+      for (const wand of wands) wand.refillFromScroll();
       dungeon.log(this.context, wands.length === 1
         ? "Your wand is fully recharged."
         : "Your wands are fully recharged.");

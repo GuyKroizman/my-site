@@ -110,7 +110,8 @@ has been playtested. Checked boxes mean the described implementation exists.
   death/victory flush or clear the run. Saves retain hero,
   gear, effects, the scheduler clock and every visited floor.
 - Wand identity is shared across a run; zaps have no distance cap and carried
-  wands recharge one charge per 20 world-time units. Upgrade scrolls, gems and
+  wands recharge one charge per 40 world-time units (the Recharging scroll also
+  grants 100 ticks of faster recharge). Upgrade scrolls, gems and
   the Scroll of Remove Curse let the player choose a target.
 - Equipped ring bonuses scale with upgrade level; treasure chests generate two
   per floor and mimics scale across the five region bands.
@@ -451,7 +452,7 @@ Keep three separate progression tracks, rather than treating all growth as ATK:
 
 - [x] Wands with charges + Recharging scroll; wand identity is shared per run,
       zaps have no distance cap, and carried wands passively recharge one charge
-      per 20 world-time units.
+      per 40 world-time units.
 - [x] Rings (Accuracy, Evasion, Elements, Haste, Might) and two artifacts; ring
       bonuses now scale with upgrade level and update immediately when equipped.
 - [ ] Audit identification leaks and curse handling across every inventory action.

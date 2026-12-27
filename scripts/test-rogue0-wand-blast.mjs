@@ -245,7 +245,7 @@ for (const Creature of pushMonsters) {
   assert.ok(wand instanceof Blast);
   assert.equal(wand, restored.quickslots[0]);
   assert.equal(wand.charges, 2);
-  for (let i = 0; i < 20; i++) wand.refresh();
+  for (let i = 0; i < 40; i++) wand.refresh();
   assert.equal(wand.charges, 3);
   wand.applySpecialImpact(f.hero, f.enemy);
   assert.equal(f.enemy.x, 11, 'saved +1 wand pushes six tiles');

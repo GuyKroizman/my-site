@@ -8,6 +8,14 @@ import { Entity } from "../entity";
 import type { DamageType, StatusEffect } from "../effects";
 import dungeon from "../dungeon";
 
+// Passive recharge ticks once per world-time unit while carried (see
+// TurnManager). One charge takes 40 such ticks; a Scroll of Recharging
+// keeps a wand recharging faster (one charge per 10 ticks) for 100 ticks
+// after its instant refill.
+export const WAND_RECHARGE_INTERVAL = 40;
+export const WAND_BOOSTED_RECHARGE_INTERVAL = 10;
+export const WAND_SCROLL_RECHARGE_TICKS = 100;
+
 export type WandConfig = {
   name: string;
   description: string;
@@ -35,7 +43,10 @@ export default abstract class Wand extends Entity {
   fusionCount: number = 1;
   // Stored with the item so partial recharge survives saves and floor travel.
   private rechargeProgress = 0;
-  readonly rechargeInterval = 20;
+  // Remaining world-time ticks of accelerated recharge after a Scroll of
+  // Recharging. Only ticks down while carried (refresh is not called for
+  // floor wands), exactly like partial progress.
+  private boostedRechargeTicks = 0;
 
   // Category is intrinsic, not derived from the equipment slot: wands are
   // backpack tools, but remain recognizable before their magic is identified.
@@ -134,10 +145,18 @@ export default abstract class Wand extends Entity {
     this.charges = Math.min(this.maxCharges, this.charges + 1);
   }
 
-  // Restore this wand to full charges (used by Scroll of Recharging).
+  // Restore this wand to full charges (used for fresh shop stock).
   refill(): void {
     this.charges = this.maxCharges;
     this.rechargeProgress = 0;
+    this.boostedRechargeTicks = 0;
+  }
+
+  // Scroll of Recharging: refill at once, then keep recharging at the
+  // boosted rate for WAND_SCROLL_RECHARGE_TICKS world-time ticks.
+  refillFromScroll(): void {
+    this.refill();
+    this.boostedRechargeTicks = WAND_SCROLL_RECHARGE_TICKS;
   }
 
   // A cursed wand betrays its curse the moment it is used, but never its magic:
@@ -189,13 +208,18 @@ export default abstract class Wand extends Entity {
   }
 
   refresh() {
+    // The scroll boost window runs whether or not the wand is full, so it
+    // expires 100 ticks after use instead of waiting for charges to be spent.
+    const boosted = (this.boostedRechargeTicks ?? 0) > 0;
+    if (boosted) this.boostedRechargeTicks--;
     if (this.charges >= this.maxCharges) {
       this.rechargeProgress = 0;
       return;
     }
-    // Older browser saves have no progress field: start charging from zero.
+    // Older browser saves have no progress/boost fields: start from zero.
     this.rechargeProgress = (this.rechargeProgress ?? 0) + 1;
-    if (this.rechargeProgress >= (this.rechargeInterval ?? 20)) {
+    const interval = boosted ? WAND_BOOSTED_RECHARGE_INTERVAL : WAND_RECHARGE_INTERVAL;
+    if (this.rechargeProgress >= interval) {
       this.charges = Math.min(this.maxCharges, this.charges + 1);
       this.rechargeProgress = 0;
     }

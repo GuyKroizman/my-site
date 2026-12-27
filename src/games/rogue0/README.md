@@ -528,14 +528,16 @@ single wand remains the default when loading older saves.
 
 ## Passive wand recharge
 
-Every carried wand recovers one charge per 20 elapsed world-time units, up to
+Every carried wand recovers one charge per 40 elapsed world-time units, up to
 its maximum. Upgrading a wand adds +1 to both its current and maximum charges.
 Wands recharge independently in the backpack; quickslot assignment
 is not required. Waiting advances recharge, but idle frames, open menus and time
 away from the game do not. Floor items do not recharge. Partial progress survives
 floor travel, dropping/picking up and browser saves; time spent on the ground is
-not counted. Full wands cannot bank progress. Scroll of Recharging still refills
-immediately and clears partial recharge progress.
+not counted. Full wands cannot bank progress. Scroll of Recharging refills
+immediately, clears partial recharge progress, and keeps carried wands recharging
+at one charge per 10 world-time units for the next 100 world-time units (the boost
+also ticks down while a wand is full, and pauses while it is on the floor).
 
 ## Action-time scheduling
 
