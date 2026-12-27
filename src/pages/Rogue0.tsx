@@ -20,7 +20,7 @@ import {
   toggleMuted,
   unlockAudio,
 } from '../games/rogue0/audio'
-import { readRunSave, clearRunSave, type RunSave } from '../games/rogue0/saveStorage'
+import { readRunSave, clearRunSave, PREVIOUS_SAVE_KEY, type RunSave } from '../games/rogue0/saveStorage'
 import { DEFAULT_HERO_CLASS } from '../games/rogue0/classes'
 import { isLocalViteDev } from '../utils/runtime'
 import { isTouchFirstDevice } from '../games/rogue0/uiLabels'
@@ -158,6 +158,9 @@ export default function Rogue0() {
   const [musicMuted, setMusicMutedState] = useState(() => readMusicPrefs().muted)
   const [musicVolume, setMusicVolumeState] = useState(() => readMusicPrefs().volume)
   const [musicError, setMusicError] = useState<string | null>(null)
+  const [fatalError, setFatalError] = useState<string | null>(null)
+  const [reportCopied, setReportCopied] = useState(false)
+  const fatalReported = useRef(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [helpPage, setHelpPage] = useState(0)
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -301,6 +304,50 @@ export default function Rogue0() {
     }
   }, [heroClass, handleMusicError])
 
+  // Fail loud instead of freezing silently. Any uncaught error or rejected
+  // promise while the game is running is surfaced in a visible overlay, the
+  // game loop is stopped, and the raw save is copied to a separate recovery
+  // key first so the evidence survives the next autosave.
+  useEffect(() => {
+    if (!heroClass) return
+    fatalReported.current = false
+    setFatalError(null)
+    setReportCopied(false)
+    const report = (message: string, stack?: string) => {
+      if (fatalReported.current) return
+      fatalReported.current = true
+      try {
+        const raw = localStorage.getItem('rogue0.run.v2')
+        const previous = localStorage.getItem(PREVIOUS_SAVE_KEY)
+        if (raw || previous) {
+          const payload: Record<string, string> = {
+            at: new Date().toISOString(), message, stack: stack ?? '',
+          }
+          if (raw) payload.save = raw
+          if (previous) payload.previous = previous
+          localStorage.setItem('rogue0.crash-save.v1', JSON.stringify(payload))
+        }
+      } catch {
+        // Storage may be blocked; the overlay still surfaces the error.
+      }
+      console.error('Rogue0 error', message, stack ?? '')
+      phaserRef.current?.loop.stop()
+      setFatalError(message)
+    }
+    const onError = (event: ErrorEvent) => report(event.message, event.error?.stack)
+    const onRejection = (event: PromiseRejectionEvent) => {
+      const reason = event.reason
+      report(reason instanceof Error ? reason.message : String(reason),
+        reason instanceof Error ? reason.stack : undefined)
+    }
+    window.addEventListener('error', onError)
+    window.addEventListener('unhandledrejection', onRejection)
+    return () => {
+      window.removeEventListener('error', onError)
+      window.removeEventListener('unhandledrejection', onRejection)
+    }
+  }, [heroClass])
+
   const startGame = () => {
     unlockAudio()
     beginMusic()
@@ -345,6 +392,25 @@ export default function Rogue0() {
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
+
+  // Copy the crash evidence (or, failing that, the live save) so a player can
+  // hand it over without touching DevTools.
+  const copyCrashReport = () => {
+    let raw = ''
+    try {
+      raw = localStorage.getItem('rogue0.crash-save.v1') ?? localStorage.getItem('rogue0.run.v2') ?? ''
+    } catch {
+      raw = ''
+    }
+    if (!navigator.clipboard) {
+      setReportCopied(false)
+      return
+    }
+    navigator.clipboard.writeText(raw).then(
+      () => setReportCopied(true),
+      () => setReportCopied(false)
+    )
+  }
 
   // Leaving the dungeon (game menu → ← back) returns to Rogue0's own start
   // screen, not the site home. Flush the run first so the start screen already
@@ -497,6 +563,26 @@ export default function Rogue0() {
         <div id="phaser"></div>
         {/could not be saved|storage.*blocked/i.test(saveStatus) && (
           <p className="rogue0-save-warning" role="alert">{saveStatus}</p>
+        )}
+        {fatalError && (
+          <div className="rogue0-fatal-overlay" role="alert">
+            <div className="rogue0-fatal-card">
+              <h2>Something went wrong</h2>
+              <p>{fatalError}</p>
+              <p className="rogue0-fatal-note">Your run was copied to a recovery slot so it isn&apos;t lost.</p>
+              <div className="rogue0-fatal-actions">
+                <button className="rogue0-btn" onClick={copyCrashReport}>
+                  {reportCopied ? 'Report copied ✓' : 'Copy error report'}
+                </button>
+                <button
+                  className="rogue0-btn rogue0-btn-primary"
+                  onClick={() => window.location.reload()}
+                >
+                  Reload
+                </button>
+              </div>
+            </div>
+          </div>
         )}
         {!storeOpen && !talentTreeOpen && <div
           className="rogue0-game-menu"

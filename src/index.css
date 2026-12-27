@@ -617,6 +617,58 @@ body {
   pointer-events: none;
 }
 
+/* --- Fatal error overlay --- */
+.rogue0-fatal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1001;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.rogue0-fatal-card {
+  background: var(--r0-panel);
+  border: 2px solid var(--r0-red);
+  box-shadow: 0 0 0 2px #000, 0 22px 60px rgba(0, 0, 0, 0.7);
+  max-width: 560px;
+  width: 100%;
+  padding: 20px 22px;
+  box-sizing: border-box;
+  color: var(--r0-text);
+}
+
+.rogue0-fatal-card h2 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 12px;
+  color: var(--r0-red);
+}
+
+.rogue0-fatal-card p {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  line-height: 1.3;
+  margin: 0 0 12px;
+  word-break: break-word;
+}
+
+.rogue0-fatal-card .rogue0-fatal-note {
+  color: var(--r0-muted);
+  font-size: 16px;
+}
+
+.rogue0-fatal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
 .rogue0-game-stage #phaser {
   width: 100%;
   height: 100%;

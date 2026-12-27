@@ -448,7 +448,7 @@ const localStorage = {
   setItem(key, value) { if (blocked) throw Error('quota'); memory.set(key, value); },
   removeItem(key) { if (blocked) throw Error('blocked'); memory.delete(key); },
 };
-const { SAVE_KEY, readRunSave, writeRunSave, clearRunSave } = load('src/games/rogue0/saveStorage.ts', { localStorage });
+const { SAVE_KEY, PREVIOUS_SAVE_KEY, readRunSave, readPreviousRunSave, writeRunSave, clearRunSave } = load('src/games/rogue0/saveStorage.ts', { localStorage });
 assert.deepEqual(readRunSave(), {});
 const save = { version: 2, heroClass: 'Warrior', floor: 1, savedAt: new Date().toISOString(), graph: encoded };
 assert.equal(writeRunSave(save), true);
@@ -465,6 +465,31 @@ memory.set(SAVE_KEY, JSON.stringify({ ...save, version: 1 })); assert.ok(readRun
 memory.set(SAVE_KEY, JSON.stringify({ ...save, version: 999 })); assert.ok(readRunSave().error);
 assert.equal(clearRunSave(), true);
 assert.deepEqual(readRunSave(), {});
+
+// The previous checkpoint keeps the last known-good save one step back, so a
+// corrupt write can be compared against the state it replaced.
+{
+  memory.clear();
+  assert.equal(writeRunSave({ ...save, floor: 6 }), true);
+  assert.deepEqual(readPreviousRunSave(), {}, 'first write has no predecessor');
+  assert.equal(writeRunSave({ ...save, floor: 3 }), true);
+  assert.equal(readRunSave().save.floor, 3, 'main slot holds the new state');
+  assert.equal(readPreviousRunSave().save.floor, 6, 'previous slot holds the state just replaced');
+  // A corrupt main save is never promoted into the previous slot.
+  memory.set(SAVE_KEY, '{broken');
+  assert.equal(writeRunSave({ ...save, floor: 7 }), true);
+  assert.equal(readRunSave().save.floor, 7, 'a fresh write replaces a broken main save');
+  assert.equal(readPreviousRunSave().save.floor, 6, 'a corrupt save never overwrites the good predecessor');
+  // A v1 main save is also not promoted.
+  memory.set(SAVE_KEY, JSON.stringify({ ...save, version: 1 }));
+  assert.equal(writeRunSave({ ...save, floor: 8 }), true);
+  assert.equal(readPreviousRunSave().save.floor, 6, 'an invalid-version save is not promoted');
+  // clearRunSave removes both slots, so a new run cannot inherit an old predecessor.
+  assert.equal(clearRunSave(), true);
+  assert.deepEqual(readRunSave(), {});
+  assert.deepEqual(readPreviousRunSave(), {});
+  assert.equal(memory.has(PREVIOUS_SAVE_KEY), false, 'previous slot is cleared with the run');
+}
 
 // Boot revival persistence: once-per-run store floor, Blessed Boot, and DroppedBackpack contents.
 {
