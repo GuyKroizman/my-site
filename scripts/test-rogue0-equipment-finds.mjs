@@ -46,7 +46,7 @@ function setup({ armor = false, cursed = false, floor = 16 } = {}) {
   const context = { floor, messages: [], entities: [], visibleTiles: new Set() };
   let turns = 0, ready = true;
   const player = Object.assign(Object.create(Hero.prototype), {
-    context, x: 1, y: 1, nextActionTime: 42, hunger: 100, healthPoints: 30, backpack: [], capacity: 0,
+    context, x: 1, y: 1, nextActionTime: 42, suppression: 100, healthPoints: 30, backpack: [], capacity: 0,
     walkPath: [], inputBuffer: [], acknowledgedWalkEnemies: new Set(),
     canAct: () => ready,
     spendTurn(action) { assert.equal(action, 'use'); turns++; ready = false; },

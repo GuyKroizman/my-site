@@ -441,15 +441,15 @@ assert.equal(equipSoundKind(gear('weapon', { name: 'Greatsword' })), 'weapon',
 // HUD strings/health clipping are pure and independent of the simulation clock.
 {
   const hero = Object.freeze({ level: 3, xp: 5, strength: 12, healthPoints: 24, maxHealthPoints: 30,
-    hunger: 29.25, maxHunger: 100, hungerState: 'Hungry', gold: 77,
+    suppression: 29.25, maxSuppression: 100, suppressionState: 'Active', gold: 77,
     xpForNextLevel: () => 24 });
-  assert.equal(heroStatsText(hero), '⚔ Str 12                ♥ Hp 24/30\n★ Lv 3                  ✦ Xp 5/24\n☕ Food 30/100 (Hungry)  $ Gold 77');
+  assert.equal(heroStatsText(hero), '⚔ Str 12                        ♥ Hp 24/30\n★ Lv 3                          ✦ Xp 5/24\n🧪 Suppression 30/100 (Active)  $ Gold 77');
   assert.deepEqual(heroHudView(hero, 6), { healthFraction: 0.8, healthText: '24/30',
-    heroStatus: 'Lv 3 · Food 30 · Hungry', floorStatus: 'Floor 6' });
+    heroStatus: 'Lv 3 · Suppression 30 · Active', floorStatus: 'Floor 6' });
   assert.doesNotMatch(heroStatsText(hero), /\[f\]|recharg|Power Strike/);
-  const desperate = { ...hero, hungryDamageBonus: () => 4 };
-  assert.ok(heroStatsText(desperate).includes('(Hungry) · +4 dmg'), 'hero panel shows the active hunger damage bonus');
-  assert.equal(heroHudView(desperate, 6).heroStatus, 'Lv 3 · Food 30 · Hungry · +4 dmg', 'HUD shows the active hunger damage bonus');
+  const desperate = { ...hero, suppressionDamageBonus: () => 4 };
+  assert.ok(heroStatsText(desperate).includes('(Active) · +4 dmg'), 'hero panel shows the active suppression damage bonus');
+  assert.equal(heroHudView(desperate, 6).heroStatus, 'Lv 3 · Suppression 30 · Active · +4 dmg', 'HUD shows the active suppression damage bonus');
   assert.equal(heroHudView({ ...hero, healthPoints: -1 }, 1).healthFraction, 0);
   assert.equal(heroHudView({ ...hero, healthPoints: 50 }, 1).healthFraction, 1);
   assert.equal(heroHudView({ ...hero, healthPoints: 0, maxHealthPoints: 0 }, 1).healthFraction, 0);

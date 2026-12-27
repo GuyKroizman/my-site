@@ -8,18 +8,18 @@ import dungeon from "../dungeon";
 const KILLS_PER_LEVEL = 5;
 export const CHALICE_NUTRITION_MAX_LEVEL = 10;
 
-// Hunger lives on the hero, not on Entity: the nourishment pulse feeds the
-// carrier and the cursed pulse drains the same meter.
-type HungryEntity = Entity & {
-  hunger?: number;
-  maxHunger?: number;
-  restoreHunger?: (amount: number) => void;
+// Suppression lives on the hero, not on Entity: the suppression pulse slowly
+// restores it and the cursed pulse lets the affliction gnaw at it faster.
+type SuppressedEntity = Entity & {
+  suppression?: number;
+  maxSuppression?: number;
+  restoreSuppression?: (amount: number) => void;
 };
 
 export default class ChaliceOfNutrition extends Entity {
-  name: string = "Chalice of Nutrition";
+  name: string = "Chalice of Suppression";
   description: string =
-    "Slowly nourishes you while equipped, growing stronger as you defeat monsters.";
+    "Slowly restores your suppression while equipped, growing stronger as you defeat monsters.";
   type: EntityType = "item";
   textureKey = "chalice-of-nutrition";
   level = 1;
@@ -36,8 +36,8 @@ export default class ChaliceOfNutrition extends Entity {
     return this.spriteTextureKey;
   }
 
-  // Hunger drains 1 food every 4 turns, so even at level 10 (+1 food every
-  // 6 turns) food still runs out slowly — about three times slower than
+  // Suppression falls 1 point every 4 turns, so even at level 10 (+1 suppression
+  // every 6 turns) it still runs out slowly — about three times slower than
   // without the chalice, never forever.
   get feedingInterval(): number {
     return 16 - Math.max(1, Math.min(this.level, this.maxLevel));
@@ -61,8 +61,8 @@ export default class ChaliceOfNutrition extends Entity {
 
   get baseDescription(): string {
     return this.cursed
-      ? "Slowly drains food while equipped."
-      : "Slowly nourishes you while equipped.";
+      ? "Slowly lets the evil affliction gnaw at your suppression while equipped."
+      : "Slowly restores your suppression while equipped.";
   }
 
   constructor(context: GameContext, x?: number, y?: number) {
@@ -101,15 +101,15 @@ export default class ChaliceOfNutrition extends Entity {
   nourishEffect(): StatusEffect {
     return {
       id: "chalice-nourishment",
-      name: "Nourishment",
+      name: "Suppression",
       duration: Number.POSITIVE_INFINITY,
       manualExpiry: true,
       tick: (entity) => {
-        const hero = entity as HungryEntity;
-        if (typeof hero.hunger !== "number") return;
-        const maxHunger = typeof hero.maxHunger === "number" ? hero.maxHunger : 100;
-        // Do not bank food at full hunger or accelerate it by re-equipping.
-        if (hero.hunger >= maxHunger) {
+        const hero = entity as SuppressedEntity;
+        if (typeof hero.suppression !== "number") return;
+        const maxSuppression = typeof hero.maxSuppression === "number" ? hero.maxSuppression : 100;
+        // Do not bank suppression at full or accelerate it by re-equipping.
+        if (hero.suppression >= maxSuppression) {
           this.feedingTurns = 0;
           return;
         }
@@ -117,30 +117,31 @@ export default class ChaliceOfNutrition extends Entity {
         if (this.feedingTurns < this.feedingInterval) return;
         this.feedingTurns = 0;
 
-        if (typeof hero.restoreHunger === "function") {
-          hero.restoreHunger(1);
+        if (typeof hero.restoreSuppression === "function") {
+          hero.restoreSuppression(1);
         } else {
-          hero.hunger = Math.min(maxHunger, hero.hunger + 1);
+          hero.suppression = Math.min(maxSuppression, hero.suppression + 1);
         }
-        // Routine feeding is reflected in the food display.
+        // Routine restoration is reflected in the suppression display.
       }
     };
   }
 
-  // Cursed chalices invert their pulse: instead of nourishing, they drain food.
+  // Cursed chalices invert their pulse: instead of restoring suppression,
+  // they let the affliction gnaw 1 point per interval.
   drainEffect(): StatusEffect {
     return {
       id: "chalice-drain",
-      name: "Hunger Drain",
+      name: "Suppression Drain",
       duration: Number.POSITIVE_INFINITY,
       manualExpiry: true,
       tick: (entity) => {
-        const hero = entity as HungryEntity;
-        if (typeof hero.hunger !== "number") return;
+        const hero = entity as SuppressedEntity;
+        if (typeof hero.suppression !== "number") return;
         this.drainingTurns = (this.drainingTurns ?? 0) + 1;
         if (this.drainingTurns < this.feedingInterval) return;
         this.drainingTurns = 0;
-        hero.hunger = Math.max(0, hero.hunger - 1);
+        hero.suppression = Math.max(0, hero.suppression - 1);
       }
     };
   }

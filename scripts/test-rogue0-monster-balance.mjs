@@ -125,7 +125,7 @@ const Monster = load('src/games/rogue0/monsters/monster.ts', {
   Entity, dungeon, Phaser: { Math: { Between: () => 8 } },
 }).default;
 class Loot {}
-const bindings = { Monster, BerserkPotion: Loot, PotionOfHealing: Loot, Ration: Loot, Shoe: Loot,
+const bindings = { Monster, BerserkPotion: Loot, PotionOfHealing: Loot, Antidote: Loot, Shoe: Loot,
   StoneOfInfusion: Loot, WandOfFirebolt: Loot, WandOfFrost: Loot, WandOfLightning: Loot, WandOfBlast: Loot,
   RingOfAccuracy: Loot, RingOfEvasion: Loot, RingOfElements: Loot, RingOfHaste: Loot, RingOfMight: Loot,
   BOSS_TEXTURE: 'boss', WRAITH_TEXTURE: 'wraith', FLY_SWARM_TEXTURE: 'swarm',

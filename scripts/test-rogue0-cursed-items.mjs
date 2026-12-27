@@ -83,7 +83,7 @@ const before = image.nextActionTime;
 for (let i = 0; i < 9 && imgCtx.entities.includes(image); i++) image.refresh();
 assert.ok(!imgCtx.entities.includes(image), 'mirror images fade on their own');
 
-// --- Passive curses: Wayward (accuracy), Bulk (movement), Metabolism (hunger).
+// --- Passive curses: Wayward (accuracy), Bulk (movement), Metabolism (suppression).
 const Hero = load('src/games/rogue0/classes/basicHero.ts', {
   Entity, dungeon: { log() {} }, isModalOpen: () => false, hasEffect: () => false,
   removeEffect() {}, isGrassConcealed: () => false, getTrapState: () => undefined,
@@ -95,8 +95,8 @@ const Hero = load('src/games/rogue0/classes/basicHero.ts', {
 function makeHero(over = {}) {
   return Object.assign(Object.create(Hero.prototype), {
     accuracy: 100, strength: 10, weapon: undefined, armor: undefined,
-    hunger: 10, healthPoints: 30, maxHealthPoints: 30, effects: [],
-    hungerWarned: true, regenerationTicks: 0, ...over,
+    suppression: 10, healthPoints: 30, maxHealthPoints: 30, effects: [],
+    suppressionWarned: true, regenerationTicks: 0, ...over,
   });
 }
 assert.equal(makeHero({ weapon: { cursed: true, curseId: 'wayward', requiredStrength: 0 } }).effectiveAccuracy, 50, 'Wayward halves accuracy');
@@ -104,10 +104,10 @@ assert.equal(makeHero({ armor: { cursed: true, curseId: 'bulk', requiredStrength
 assert.equal(makeHero({ armor: { cursed: true, curseId: 'metabolism', requiredStrength: 0 } }).effectiveAccuracy, 100, 'other armor curses leave accuracy intact');
 const metab = makeHero({ armor: { cursed: true, curseId: 'metabolism', requiredStrength: 0 } });
 metab.refresh();
-assert.equal(metab.hunger, 9.5, 'Metabolism doubles hunger drain');
+assert.equal(metab.suppression, 9.5, 'Metabolism doubles suppression drain');
 const normal = makeHero({});
 normal.refresh();
-assert.equal(normal.hunger, 9.75, 'normal hunger drain unchanged');
+assert.equal(normal.suppression, 9.75, 'normal suppression drain unchanged');
 
 // --- Polarized weapon damage scales ×0.5–×1.5 on actual hits.
 const PhaserMax = { Math: { Between: (_min, max) => max } };
@@ -181,7 +181,7 @@ const ringCtx = () => ({ messages: [], player: {
 
 // --- Cursed artifacts: Chalice drains food instead of nourishing; Fang inverts.
 const artifactPlayer = () => Object.assign(new Entity(), {
-  effects: [], healthPoints: 10, maxHealthPoints: 20, hunger: 50, maxHunger: 100, artifact: undefined,
+  effects: [], healthPoints: 10, maxHealthPoints: 20, suppression: 50, maxSuppression: 100, artifact: undefined,
 });
 const artifactApply = (e, eff) => { (e.effects ??= []).push(eff); };
 const artifactRemove = (e, id) => { e.effects = (e.effects ?? []).filter(x => x.id !== id); };
@@ -213,7 +213,7 @@ const FangOfTheBeast = load('src/games/rogue0/items/FangOfTheBeast.ts', {
   player.artifact = chalice;
   const drain = chalice.drainEffect();
   for (let i = 0; i < chalice.feedingInterval; i++) drain.tick(player);
-  assert.equal(player.hunger, 49, 'cursed chalice drains 1 food per interval');
+  assert.equal(player.suppression, 49, 'cursed chalice drains 1 food per interval');
   assert.equal(player.healthPoints, 10, 'cursed chalice does not damage health directly');
 }
 {

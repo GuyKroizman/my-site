@@ -3,7 +3,7 @@ recordTestRun('controls');
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { applyInspectChoice, createGameContext, forgetInspectedEntity, isModalOpen } from '../src/games/rogue0/context.ts';
-import { actionCost, starvationDamageDuring } from '../src/games/rogue0/timing.ts';
+import { actionCost, suppressionDamageDuring } from '../src/games/rogue0/timing.ts';
 import { createHeroNavigation } from '../src/games/rogue0/heroNavigation.ts';
 import { createHeroTargeting } from '../src/games/rogue0/heroTargeting.ts';
 import { createHeroInput } from '../src/games/rogue0/heroInput.ts';
@@ -23,7 +23,7 @@ function fixture() {
   context.map = { worldToTileX: x => x, worldToTileY: y => y };
   context.visibleTiles = new Set(level.flatMap((row, y) => row.map((_, x) => `${x},${y}`)));
   const hero = {
-    context, type: 'player', x: 1, y: 1, healthPoints: 30, hunger: 100,
+    context, type: 'player', x: 1, y: 1, healthPoints: 30, suppression: 100,
     movementSpeed: 1, attackDelay: 1, nextActionTime: 0, actionReady: true, effects: [],
     inputBuffer: [], walkPath: [], acknowledgedWalkEnemies: new Set(), zapping: false,
     actions: [], items: [], acceptPickup: true,
@@ -84,7 +84,7 @@ function fixture() {
     stepIntoChasm() { state.falls++; return true; },
     inspectTile: () => 'Stone floor',
   };
-  const services = { dungeon, hasEffect, isModalOpen, actionCost, starvationDamageDuring,
+  const services = { dungeon, hasEffect, isModalOpen, actionCost, suppressionDamageDuring,
     getTrapState: () => state.trap,
     terrainFeatureAt: (x, y) => state.statueTiles.has(`${x},${y}`) ? 'statue' : undefined,
     isGrassConcealed: (x, y) => state.hidden.has(`${x},${y}`),
@@ -307,17 +307,17 @@ for (const method of ['manual', 'auto']) {
   f.hero.stepAutoWalk(); assert.deepEqual(f.hero.walkPath, []);
 }
 
-// Starvation checks use actual fractional action cost, before any door/pickup.
+// Suppression checks use actual fractional action cost, before any door/pickup.
 {
-  const f = fixture(); f.hero.hunger = 0; f.hero.healthPoints = 1; f.state.door = true;
+  const f = fixture(); f.hero.suppression = 0; f.hero.healthPoints = 1; f.state.door = true;
   f.hero.setWalkTarget(5, 1); f.hero.stepAutoWalk();
   assert.deepEqual(f.hero.actions, []); assert.equal(f.state.door, true);
-  assert.match(f.context.messages[0], /starvation would kill you/);
+  assert.match(f.context.messages[0], /affliction would kill you/);
   f.state.door = false; f.hero.effects = [{ id: 'haste' }];
   f.hero.setWalkTarget(5, 1); f.hero.stepAutoWalk();
   assert.equal(f.hero.nextActionTime, 0.5);
   ready(f); f.hero.stepAutoWalk();
-  assert.equal(f.hero.nextActionTime, 0.5, 'stop before the next integer hunger tick');
+  assert.equal(f.hero.nextActionTime, 0.5, 'stop before the next integer suppression tick');
 }
 
 // Chasm confirmation is free and asynchronous; stale callbacks cannot commit.
@@ -638,4 +638,4 @@ for (const stale of ['floor', 'position', 'death', 'readiness', 'modal', 'none']
   assert.equal(Math.max(Math.abs(f.hero.x - 4), Math.abs(f.hero.y - 1)), 1);
 }
 
-console.log('Rogue0 controls: real-module input lifecycle, buffering, routing, costs, pickups, roots/confusion, pursuit, starvation, chasm confirmations, visibility, wand aiming and touch gestures passed');
+console.log('Rogue0 controls: real-module input lifecycle, buffering, routing, costs, pickups, roots/confusion, pursuit, suppression, chasm confirmations, visibility, wand aiming and touch gestures passed');

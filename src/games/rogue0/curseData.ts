@@ -49,7 +49,7 @@ export const CURSE_FLAVOR: Record<CurseId, string> = {
   corrosion: "When you are attacked, this armor may splash you with caustic ooze.",
   stench: "When you are attacked, this armor may release a cloud of toxic gas.",
   overgrowth: "When you are attacked, this armor may make grass sprout around you.",
-  metabolism: "This armor speeds your metabolism; you hunger much faster.",
+  metabolism: "This armor lets the evil affliction gnaw at your suppression much faster.",
   bulk: "This armor is heavy and bulky; you move more slowly.",
   inverted: "This ring's power is inverted, granting the opposite of its normal effect.",
   backfiring: "This wand is volatile; its magic may turn back on you when you zap.",

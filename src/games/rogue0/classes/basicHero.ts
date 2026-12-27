@@ -70,10 +70,10 @@ export default class BasicHero extends Entity implements HeroControlHost {
   actionReady: boolean = true;
   healthPoints: number = 30;
   maxHealthPoints: number = 30;
-  hunger: number = 100;
-  maxHunger: number = 100;
+  suppression: number = 100;
+  maxSuppression: number = 100;
   gold: number = 0;
-  private hungerWarned: boolean = false;
+  private suppressionWarned: boolean = false;
   private regenerationTicks: number = 0;
   xp: number = 0;
   level: number = 1;
@@ -411,7 +411,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
     if (type === "fire" || type === "shock" || type === "magic") {
       total += this.talentBonusValue("typedDamage");
     }
-    total += typeof this.hungryDamageBonus === "function" ? this.hungryDamageBonus() : 0;
+    total += typeof this.suppressionDamageBonus === "function" ? this.suppressionDamageBonus() : 0;
     return total;
   }
 
@@ -426,47 +426,49 @@ export default class BasicHero extends Entity implements HeroControlHost {
     return total;
   }
 
-  // Second Wind: +1 damage per rank per 5 hero levels while Hungry, double
-  // while Starving. This replaces healing; starvation damage still applies.
-  hungryDamageBonus(): number {
+  // Second Wind: +1 damage per rank per 5 hero levels while the affliction
+  // is Active, double while Critical. This replaces healing; the affliction
+  // damage at Critical still applies.
+  suppressionDamageBonus(): number {
     if (typeof this.talentBonusValue !== "function") return 0;
-    const ranks = this.talentBonusValue("hungryDamage");
+    const ranks = this.talentBonusValue("suppressionDamage");
     if (ranks <= 0) return 0;
     const level = Number.isFinite(this.level) && this.level > 0 ? this.level : 1;
     const perRank = Math.max(1, Math.floor(level / 5));
-    const multiplier = this.hungerState === "Starving" ? 2 : this.hungerState === "Hungry" ? 1 : 0;
+    const multiplier = this.suppressionState === "Critical" ? 2 : this.suppressionState === "Active" ? 1 : 0;
     return ranks * perRank * multiplier;
   }
 
   // Class passive healing paid in the same upkeep settlement as talent regen.
   protected passiveRegenPerTick(): number { return 0; }
 
-  get hungerState(): "Fed" | "Hungry" | "Starving" {
-    if (this.hunger <= 0) return "Starving";
-    return this.hunger < 30 ? "Hungry" : "Fed";
+  get suppressionState(): "Normal" | "Active" | "Critical" {
+    if (this.suppression <= 0) return "Critical";
+    return this.suppression < 30 ? "Active" : "Normal";
   }
 
   refresh() {
-    // Drain a quarter point per world-time unit: food lasts 4x as long.
-    const wasStarving = this.hunger === 0;
-    // Metabolism curse doubles hunger drain while the cursed armor stays on.
+    // The evil affliction gnaws a quarter point of suppression per
+    // world-time unit: one dose lasts 4x as long as its points suggest.
+    const wasCritical = this.suppression === 0;
+    // Metabolism curse doubles suppression drain while the cursed armor stays on.
     const drain = this.armor?.cursed && this.armor?.curseId === "metabolism" ? 0.5 : 0.25;
-    this.hunger = Math.max(0, this.hunger - drain);
+    this.suppression = Math.max(0, this.suppression - drain);
 
-    // Warn once when hunger first drops below 30, not every time tick.
-    if (this.hunger > 0 && this.hunger < 30 && !this.hungerWarned) {
-      this.hungerWarned = true;
-      dungeon.log(this.context, "You are hungry. Natural healing has stopped.");
+    // Warn once when the affliction first becomes Active, not every tick.
+    if (this.suppression > 0 && this.suppression < 30 && !this.suppressionWarned) {
+      this.suppressionWarned = true;
+      dungeon.log(this.context, "The evil affliction is active. Natural healing has stopped.");
     }
 
-    // Settle this tick's starvation damage and passive healing together,
+    // Settle this tick's affliction damage and passive healing together,
     // before any death check.
-    const starving = this.hunger === 0;
-    const starvationDamage = starving ? 1 : 0;
+    const critical = this.suppression === 0;
+    const afflictionDamage = critical ? 1 : 0;
 
-    // Fed: regain 1 HP every 3 world-time units; hunger stops natural healing.
+    // Normal: regain 1 HP every 3 world-time units; Active stops natural healing.
     let naturalHeal = 0;
-    if (this.hungerState === "Fed" && this.healthPoints < this.maxHealthPoints) {
+    if (this.suppressionState === "Normal" && this.healthPoints < this.maxHealthPoints) {
       this.regenerationTicks = (this.regenerationTicks ?? 0) + 1;
       if (this.regenerationTicks >= 3) {
         naturalHeal = 1;
@@ -476,31 +478,31 @@ export default class BasicHero extends Entity implements HeroControlHost {
       this.regenerationTicks = 0;
     }
 
-    // Passive healing does not function at zero food: talent regen is
-    // suppressed while starving, and class passives (see Cleric) gate
-    // themselves the same way. Finite magical healing is unaffected.
+    // Passive healing does not function while Critical: talent regen is
+    // suppressed, and class passives (see Cleric) gate themselves the same
+    // way. Finite magical healing is unaffected.
     const healing = naturalHeal
-      + (starving ? 0 : this.talentBonusValue("regen"))
+      + (critical ? 0 : this.talentBonusValue("regen"))
       + this.passiveRegenPerTick();
 
-    if (starvationDamage > 0) {
-      // Stop once on entering starvation, not when knowingly resuming travel.
-      this.takeDamage(1, !wasStarving);
+    if (afflictionDamage > 0) {
+      // Stop once on entering Critical, not when knowingly resuming travel.
+      this.takeDamage(1, !wasCritical);
       spawnEntityFloatingText(this, "-1");
     }
     if (healing > 0) {
       this.healthPoints = Math.min(this.maxHealthPoints, this.healthPoints + healing);
       if (naturalHeal > 0) spawnEntityFloatingText(this, "+1", "#6aff6a");
     }
-    if (starvationDamage > 0 && this.healthPoints <= 0 && !tryReviveHero(this.context)) {
+    if (afflictionDamage > 0 && this.healthPoints <= 0 && !tryReviveHero(this.context)) {
       removeEntity(this.context, this);
     }
   }
 
-  restoreHunger(amount: number): void {
-    this.hunger = Math.min(this.maxHunger, this.hunger + amount);
-    if (this.hunger >= 30) {
-      this.hungerWarned = false;
+  restoreSuppression(amount: number): void {
+    this.suppression = Math.min(this.maxSuppression, this.suppression + amount);
+    if (this.suppression >= 30) {
+      this.suppressionWarned = false;
     }
   }
 

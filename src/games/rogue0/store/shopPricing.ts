@@ -6,7 +6,7 @@ export type PricedItem = Pick<Entity, 'name' | 'equipSlot' | 'textureKey' |
   'tier' | 'level' | 'charges' | 'cursed' | 'identified' | 'curseScanned'>;
 
 const NAMED_VALUES: Readonly<Record<string, number>> = {
-  'Ration of Food': 8,
+  'Antidote': 8,
   'Potion of Healing': 18,
   'Potion of Strength': 30,
   'Potion of Experience': 45,

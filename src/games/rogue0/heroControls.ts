@@ -3,7 +3,7 @@ import { isModalOpen, type GameContext } from './context';
 import { hasEffect } from './effects';
 import { terrainFor } from './terrain';
 import { hasLineOfSight } from './fov';
-import { actionCost, starvationDamageDuring } from './timing';
+import { actionCost, suppressionDamageDuring } from './timing';
 import { createHeroNavigation } from './heroNavigation';
 import { createHeroTargeting } from './heroTargeting';
 import { createHeroInput } from './heroInput';
@@ -15,7 +15,7 @@ function createControls(context: GameContext) {
     isGrassConcealed: terrain.isGrassConcealed,
     terrainFeatureAt: (x, y) => terrain.getFeature(x, y),
     hasLineOfSight: (map, x, y, tx, ty) => hasLineOfSight(map, x, y, tx, ty, terrain),
-    actionCost, starvationDamageDuring };
+    actionCost, suppressionDamageDuring };
   return { ...createHeroNavigation(services), ...createHeroTargeting(services),
     ...createHeroInput(services) };
 }

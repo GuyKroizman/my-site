@@ -79,7 +79,7 @@ player.spendTime('move');
 manager.update(entities);
 assert.equal(manager.time, 0.5);
 assert.equal(enemy.turns, 1);
-assert.equal(player.ticks, 0, 'half a time unit is not a hunger/effect tick');
+assert.equal(player.ticks, 0, 'half a time unit is not a suppression/effect tick');
 player.spendTime('move');
 manager.update(entities);
 assert.equal(manager.time, 1);
@@ -182,7 +182,7 @@ const Hero = load('src/games/rogue0/classes/basicHero.ts', {
     moveEntityTo() {}, openDoor() { doors++; }, log() { messages++; } });
   const walker = Object.assign(Object.create(Hero.prototype), {
     context: { entities: [], visibleTiles: new Set(), simulationTime: 0 },
-    acknowledgedWalkEnemies: new Set(), effects: [], hunger: 0, healthPoints: 1,
+    acknowledgedWalkEnemies: new Set(), effects: [], suppression: 0, healthPoints: 1,
     movementSpeed: 1, attackDelay: 1, actionReady: true, moving: false,
     currentWeapon: () => undefined, movementCostMultiplier: () => 1,
     nextStepToward: () => ({ x: 2, y: 1 }), spendTurn() { actions++; },
@@ -192,14 +192,14 @@ const Hero = load('src/games/rogue0/classes/basicHero.ts', {
   assert.equal(actions, 0); assert.equal(doors, 0); assert.equal(messages, 1);
   assert.deepEqual(walker.walkPath, []);
   attempt();
-  assert.equal(actions, 0, 'retapping cannot bypass starvation protection');
+  assert.equal(actions, 0, 'retapping cannot bypass suppression protection');
   walker.healthPoints = 2;
   attempt();
-  assert.equal(actions, 1, 'safe starving steps remain allowed');
-  walker.healthPoints = 1; walker.hunger = 20;
+  assert.equal(actions, 1, 'safe critical steps remain allowed');
+  walker.healthPoints = 1; walker.suppression = 20;
   attempt();
   assert.equal(actions, 2, 'fed low-health movement remains allowed');
-  walker.hunger = 0; walker.movementSpeed = 2;
+  walker.suppression = 0; walker.movementSpeed = 2;
   attempt();
   assert.equal(actions, 3, 'half-step before the next upkeep is safe');
   walker.context.simulationTime = 0.5;
@@ -207,7 +207,7 @@ const Hero = load('src/games/rogue0/classes/basicHero.ts', {
   assert.equal(actions, 3, 'half-step crossing the lethal upkeep is blocked');
   walker.context.simulationTime = 0; walker.movementSpeed = 0.5; walker.healthPoints = 2;
   attempt();
-  assert.equal(actions, 3, 'slow movement may incur multiple lethal starvation ticks');
+  assert.equal(actions, 3, 'slow movement may incur multiple lethal suppression ticks');
   Object.assign(dungeon, original);
 }
 // Combined magnifying glass: inspection is free; a second press searches.
@@ -299,45 +299,45 @@ assert.equal(picked, 1, 'rooted player cannot pick up an adjacent item');
 assert.equal(hero.canAct(), true, 'rooting still allows other actions');
 hero.waitTurn();
 assert.equal(hero.canAct(), false);
-// Hunger lasts four times as long without changing the world-time tick rate.
-Object.assign(hero, { hunger: 100, maxHunger: 100, healthPoints: 1000, maxHealthPoints: 1000 });
+// Suppression lasts four times as long without changing the world-time tick rate.
+Object.assign(hero, { suppression: 100, maxSuppression: 100, healthPoints: 1000, maxHealthPoints: 1000 });
 let starvationDamage = 0;
 hero.takeDamage = amount => { starvationDamage += amount; };
 for (let tick = 0; tick < 399; tick++) hero.refresh();
-assert.equal(hero.hunger, 0.25);
-assert.equal(starvationDamage, 0, 'no starvation before 400 normal moves');
+assert.equal(hero.suppression, 0.25);
+assert.equal(starvationDamage, 0, 'no suppression before 400 normal moves');
 hero.refresh();
-assert.equal(hero.hunger, 0);
+assert.equal(hero.suppression, 0);
 assert.equal(starvationDamage, 1);
 hero.refresh();
-assert.equal(hero.hunger, 0, 'hunger cannot become negative');
-hero.restoreHunger(25);
+assert.equal(hero.suppression, 0, 'suppression cannot become negative');
+hero.restoreSuppression(25);
 for (let tick = 0; tick < 99; tick++) hero.refresh();
-assert.equal(hero.hunger, 0.25, 'restored food also lasts four times as long');
-assert.equal(starvationDamage, 2, 'eating stops starvation damage');
+assert.equal(hero.suppression, 0.25, 'restored food also lasts four times as long');
+assert.equal(starvationDamage, 2, 'eating stops suppression damage');
 
-// Starvation interrupts only on entry; resumed navigation remains usable.
+// Suppression interrupts only on entry; resumed navigation remains usable.
 delete hero.takeDamage;
 hero.context.player = hero;
-hero.hunger = 0.25;
+hero.suppression = 0.25;
 hero.walkPath = [{ x: 1, y: 0 }];
 hero.refresh();
-assert.equal(hero.walkPath.length, 0, 'entering starvation stops navigation');
+assert.equal(hero.walkPath.length, 0, 'entering suppression stops navigation');
 hero.walkPath = [{ x: 1, y: 0 }];
 const starvingHealth = hero.healthPoints;
 hero.refresh();
-assert.equal(hero.walkPath.length, 1, 'resuming while starving keeps navigation');
-assert.equal(hero.healthPoints, starvingHealth - 1, 'ongoing starvation still damages');
+assert.equal(hero.walkPath.length, 1, 'resuming while critical keeps navigation');
+assert.equal(hero.healthPoints, starvingHealth - 1, 'ongoing suppression still damages');
 hero.takeDamage(1);
 assert.equal(hero.walkPath.length, 0, 'other damage still stops navigation');
-hero.restoreHunger(0.25);
+hero.restoreSuppression(0.25);
 hero.walkPath = [{ x: 1, y: 0 }];
 hero.refresh();
-assert.equal(hero.walkPath.length, 0, 'starving again after eating stops navigation');
+assert.equal(hero.walkPath.length, 0, 'critical again after eating stops navigation');
 
-// Fed healing, hungry suppression, and starving damage have distinct boundaries.
-Object.assign(hero, { hunger: 60, healthPoints: 50, maxHealthPoints: 100 });
-assert.equal(hero.hungerState, 'Fed');
+// Normal healing, Active suppression, and Critical damage have distinct boundaries.
+Object.assign(hero, { suppression: 60, healthPoints: 50, maxHealthPoints: 100 });
+assert.equal(hero.suppressionState, 'Normal');
 hero.refresh();
 hero.refresh();
 assert.equal(hero.healthPoints, 50, 'no regeneration before three world-time units');
@@ -345,31 +345,31 @@ hero.refresh();
 assert.equal(hero.healthPoints, 51, 'food below the old 80 threshold still heals');
 hero.refresh();
 hero.refresh();
-hero.hunger = 30.25;
+hero.suppression = 30.25;
 hero.refresh();
-assert.equal(hero.hungerState, 'Fed', 'exactly 30 food is fed');
+assert.equal(hero.suppressionState, 'Normal', 'exactly 30 food is fed');
 assert.equal(hero.healthPoints, 52);
 hero.refresh();
-assert.equal(hero.hungerState, 'Hungry');
-assert.equal(hero.healthPoints, 52, 'entering hunger stops healing immediately');
-assert.ok(hero.statsText().includes('(Hungry)'));
-hero.hunger = 0.5;
+assert.equal(hero.suppressionState, 'Active');
+assert.equal(hero.healthPoints, 52, 'entering suppression stops healing immediately');
+assert.ok(hero.statsText().includes('(Active)'));
+hero.suppression = 0.5;
 hero.refresh();
-assert.equal(hero.healthPoints, 52, 'hungry does not deal damage');
+assert.equal(hero.healthPoints, 52, 'active does not deal damage');
 hero.refresh();
-assert.equal(hero.hungerState, 'Starving');
+assert.equal(hero.suppressionState, 'Critical');
 assert.equal(hero.healthPoints, 51);
-assert.ok(hero.statsText().includes('(Starving)'));
-hero.restoreHunger(10);
+assert.ok(hero.statsText().includes('(Critical)'));
+hero.restoreSuppression(10);
 hero.refresh();
-assert.equal(hero.hungerState, 'Hungry');
+assert.equal(hero.suppressionState, 'Active');
 assert.equal(hero.healthPoints, 51, 'small meals stop damage without enabling healing');
-hero.restoreHunger(30);
+hero.restoreSuppression(30);
 hero.refresh();
 hero.refresh();
 hero.refresh();
 assert.equal(hero.healthPoints, 52, 'sufficient food resumes natural healing');
-assert.ok(hero.statsText().includes('(Fed)'));
+assert.ok(hero.statsText().includes('(Normal)'));
 hero.healthPoints = 99.5;
 hero.refresh();
 hero.refresh();
@@ -377,8 +377,8 @@ hero.refresh();
 assert.equal(hero.healthPoints, 100, 'natural healing cannot exceed max HP');
 hero.refresh();
 assert.equal(hero.healthPoints, 100);
-hero.restoreHunger(1000);
-assert.equal(hero.hunger, 100, 'food remains capped');
+hero.restoreSuppression(1000);
+assert.equal(hero.suppression, 100, 'food remains capped');
 
 const effects = load('src/games/rogue0/effects.ts', { spawnEntityFloatingText() {} });
 // Continuous frost hits must not steal every action, even with two fast enemies.
@@ -447,7 +447,7 @@ function elapsedRun(action, count, delay = 1, polls = 0) {
   Object.setPrototypeOf(p, Hero.prototype);
   Object.assign(p, {
     type: 'player', context: { simulationTime: 0, messages: [] },
-    healthPoints: 50, maxHealthPoints: 100, hunger: 100, maxHunger: 100,
+    healthPoints: 50, maxHealthPoints: 100, suppression: 100, maxSuppression: 100,
     movementSpeed: 4, turn() {},
     tickEffects() { effects.tickEffects(this, this.context); }
   });
@@ -456,14 +456,14 @@ function elapsedRun(action, count, delay = 1, polls = 0) {
   for (let i = 0; i < count; i++) {
     p.spendTime(action, delay);
     manager.update([p]);
-    const before = [manager.time, p.hunger, p.healthPoints];
+    const before = [manager.time, p.suppression, p.healthPoints];
     for (let frame = 0; frame < polls; frame++) manager.update([p]);
-    assert.deepEqual([manager.time, p.hunger, p.healthPoints], before,
+    assert.deepEqual([manager.time, p.suppression, p.healthPoints], before,
       'idle rendering cannot advance upkeep or effects');
   }
-  return { time: manager.time, hunger: p.hunger, hp: p.healthPoints, effects: p.effects.length };
+  return { time: manager.time, suppression: p.suppression, hp: p.healthPoints, effects: p.effects.length };
 }
-const elapsedExpected = { time: 6, hunger: 98.5, hp: 48, effects: 0 };
+const elapsedExpected = { time: 6, suppression: 98.5, hp: 48, effects: 0 };
 assert.deepEqual(elapsedRun('move', 24, 1, 10), elapsedExpected);
 assert.deepEqual(elapsedRun('attack', 4, 1.5), elapsedExpected);
 assert.deepEqual(elapsedRun('wait', 6), elapsedExpected);
@@ -911,7 +911,7 @@ for (const [key, dx, dy] of [['Home', -1, -1], ['PageUp', 1, -1], ['End', -1, 1]
     x: 0, y: 0, effects: [], movementSpeed: 1, attackDelay: 1,
     currentWeapon: () => undefined, actionReady: true,
     acknowledgedWalkEnemies: new Set(), walkPath: [], inputBuffer: [],
-    hunger: 100, healthPoints: 10, actions: [],
+    suppression: 100, healthPoints: 10, actions: [],
     spendTurn(action) { this.actions.push(action); this.actionReady = false; },
   });
   doorHero.processInput('ArrowRight');
@@ -953,7 +953,7 @@ assert.deepEqual([hero.x, hero.y], [2, 2], 'attack does not overlap the enemy');
   const chaseHero = Object.assign(Object.create(Hero.prototype), {
     context: { entities: [], visibleTiles: new Set(), simulationTime: 0 },
     x: 0, y: 0, actionReady: true, moving: false,
-    hunger: 100, healthPoints: 10, movementSpeed: 1, attackDelay: 1,
+    suppression: 100, healthPoints: 10, movementSpeed: 1, attackDelay: 1,
     currentWeapon: () => undefined, effects: [],
     acknowledgedWalkEnemies: new Set(),
     walkPath: [{ x: 5, y: 5 }], // stale tap tile

@@ -21,7 +21,7 @@ import PotionOfLiquidFlame from './items/PotionOfLiquidFlame';
 import PotionOfMonsterDetection from './items/PotionOfMonsterDetection';
 import PotionOfStrength from './items/PotionOfStrength';
 import PotionOfToxicGas from './items/PotionOfToxicGas';
-import Ration from './items/ration';
+import Antidote from './items/antidote';
 import Ring from './items/ring';
 import RingOfAccuracy from './items/RingOfAccuracy';
 import RingOfElements from './items/RingOfElements';
@@ -107,7 +107,11 @@ export const saveRegistry: Registry = {
   'item:potion-of-monster-detection': PotionOfMonsterDetection,
   './items/PotionOfStrength.ts:default': PotionOfStrength,
   './items/PotionOfToxicGas.ts:default': PotionOfToxicGas,
-  './items/ration.ts:default': Ration,
+  // Rations became Antidotes when food was replaced by the evil affliction.
+  // The historical path-key stays as a decode alias for existing v1 saves;
+  // the semantic ID after it is the canonical encoding for new saves.
+  './items/ration.ts:default': Antidote,
+  'item:antidote': Antidote,
   './items/ring.ts:default': Ring,
   './items/RingOfAccuracy.ts:default': RingOfAccuracy,
   './items/RingOfElements.ts:default': RingOfElements,

@@ -2,7 +2,7 @@
 //
 // The artwork is a real image file, `assets/icons/stat-icons.png`: a
 // 24px-wide vertical sheet with one 24x24 frame per stat, top to bottom
-// in STAT_ICON_IDS order (the food frame is the ration artwork and the
+// in STAT_ICON_IDS order (the suppression frame is the antidote artwork and the
 // gold frame is a pile of coins). It is loaded as a Phaser spritesheet in
 // scene0.preload() under STAT_ICON_TEXTURE. Edit the PNG itself (e.g. in
 // LibreSprite) while keeping the sheet size and frame order.
@@ -12,7 +12,7 @@
 export const STAT_ICON_TEXTURE = 'stat-icons';
 
 /** One frame per hero stat, in frame order. */
-export const STAT_ICON_IDS = ['strength', 'level', 'xp', 'hp', 'food', 'gold'] as const;
+export const STAT_ICON_IDS = ['strength', 'level', 'xp', 'hp', 'suppression', 'gold'] as const;
 export type StatIconId = typeof STAT_ICON_IDS[number];
 
 export const STAT_ICON_SIZE = 24;
@@ -28,7 +28,7 @@ export const STAT_LABELS: Record<StatIconId, string> = {
   level: 'Level',
   xp: 'Experience',
   hp: 'Health',
-  food: 'Food',
+  suppression: 'Suppression',
   gold: 'Gold',
 };
 
@@ -44,12 +44,13 @@ export const STAT_EXPLANATIONS: Record<StatIconId, string> = {
     'Experience (Xp). Current XP toward the next level; the number after the ' +
     'slash is what is needed to level up.',
   hp:
-    'Health (Hp). Current HP out of maximum HP. At 0 you die; Fed heroes ' +
-    'naturally regenerate health over time.',
-  food:
-    'Food. Hunger out of maximum. Fed (30–100) regenerates HP, Hungry (above ' +
-    '0, below 30) stops natural healing, Starving (0) drains HP and stops ' +
-    'passive healing. Eat rations.',
+    'Health (Hp). Current HP out of maximum HP. At 0 you die; heroes whose ' +
+    'affliction is Normal naturally regenerate health over time.',
+  suppression:
+    'Suppression. How well the special antidote is holding your evil affliction ' +
+    'in check, out of maximum. Normal (30–100) regenerates HP, Active (above ' +
+    '0, below 30) stops natural healing, Critical (0) drains HP and stops ' +
+    'passive healing. Drink antidotes to restore suppression.',
   gold:
     'Gold. Currency earned from loot and used to buy from shops.',
 };

@@ -44,7 +44,7 @@ export const SHOP_ITEM_IDS: Record<string, string> = {
   'stone-swap': 'item:stone-of-swap',
   'weapon': './items/tieredEquipment.ts:TieredWeapon',
   'armor': './items/tieredEquipment.ts:TieredArmor',
-  'ration': './items/ration.ts:default',
+  'antidote': 'item:antidote',
   'chalice-of-nutrition': 'item:chalice-of-nutrition',
   'fang-of-the-beast': './items/FangOfTheBeast.ts:default',
   'boot': './items/Shoe.ts:default',

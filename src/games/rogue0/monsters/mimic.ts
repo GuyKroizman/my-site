@@ -4,8 +4,8 @@ import type { Entity } from '../entity';
 import { CHEST_TEXTURE, MIMIC_TEXTURE } from '../chestTextures';
 import PotionOfHealing from "../items/PotionOfHealing";
 import BerserkPotion from "../items/berserkPotion";
-// Kept only to recognise ration-era saved tables in restoreLegacyLoot.
-import Ration from "../items/ration";
+// Kept only to recognise antidote-era saved tables in restoreLegacyLoot.
+import Antidote from "../items/antidote";
 import StoneOfInfusion from "../items/stoneOfInfusion";
 import WandOfFirebolt from "../items/WandOfFirebolt";
 import WandOfFrost from "../items/WandOfFrost";
@@ -99,14 +99,15 @@ export default class Mimic extends Monster {
 
   // Saves from before the guaranteed payout stored the old no-item table
   // ([false, false]) and the default 3-gold purse; the first guaranteed
-  // table then paid Rations. Upgrade either legacy table in place, priced
+  // table then paid Antidotes. Upgrade either legacy table in place, priced
   // for the floor the mimic is stored on; mimics already carrying the
   // current table are untouched.
   restoreLegacyLoot(floor: number): void {
     if (!Array.isArray(this.loot)) return;
     const noItemTable = this.loot.length === 2 && !this.loot.some(Boolean);
-    const rationTable = this.loot.length === 8 && this.loot.includes(Ration);
-    if (!noItemTable && !rationTable) return;
+    // Ration-era tables decode to Antidote through the save-registry alias.
+    const rationEraTable = this.loot.length === 8 && this.loot.includes(Antidote);
+    if (!noItemTable && !rationEraTable) return;
     this.loot = mimicLoot();
     this.gold = mimicPurse(floor);
   }
@@ -141,7 +142,7 @@ export default class Mimic extends Monster {
       // Improved treasure, guaranteed (see guaranteedDrop): empty slots pay
       // a chest-sized purse instead of nothing, the rest roll healing,
       // berserk, an enchantment stone, or a wand or ring — the reward for
-      // fighting the chest itself. No rations.
+      // fighting the chest itself. No antidotes.
       gold: mimicPurse(context.floor),
       loot: mimicLoot()
     }, x, y);

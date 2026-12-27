@@ -222,7 +222,7 @@ for (let tier = 1; tier <= 5; tier++) {
     isGrassConcealed: () => false,
     isModalOpen: () => false,
     actionCost: () => 1,
-    starvationDamageDuring: () => 0,
+    suppressionDamageDuring: () => 0,
     hostileBodyAtTile: () => undefined,
     isHostile: () => false,
     pickupMessage: () => '',
@@ -234,12 +234,12 @@ for (let tier = 1; tier <= 5; tier++) {
     isGrassConcealed: () => false,
     isModalOpen: () => false,
     actionCost: () => 1,
-    starvationDamageDuring: () => 0,
+    suppressionDamageDuring: () => 0,
   });
   const makeWalker = (armor, weapon) => Object.assign(new Entity(), {
     context: { entities: [], visibleTiles: new Set(), messages: walkCtx.messages },
     x: 0, y: 0, effects: [], armor, weapon,
-    walkPath: [], inputBuffer: [], hunger: 100,
+    walkPath: [], inputBuffer: [], suppression: 100,
     canAct: () => true, spendTurn() {}, currentWeapon: () => weapon,
     addItem: () => false, tryStepIntoChasm: () => false,
   });

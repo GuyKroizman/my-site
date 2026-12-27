@@ -5,7 +5,7 @@ import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 const { Entity } = load('src/games/rogue0/entity.ts');
 Entity.prototype.init = function(context, x, y) { Object.assign(this, { context, x, y }); };
 const rewards = {};
-for (const name of ['Gold', 'Ration', 'PotionOfHealing', 'TieredArmor']) {
+for (const name of ['Gold', 'Antidote', 'PotionOfHealing', 'TieredArmor']) {
   rewards[name] = class extends Entity {
     constructor(context, x, y, value) { super(); this.name = name; this.value = value; this.init(context, x, y); }
   };
@@ -30,7 +30,7 @@ function setup() {
   const context = { floor: 11, messages: [], entities: [], visibleTiles: new Set() };
   let turns = 0, ready = true;
   const player = Object.assign(Object.create(Hero.prototype), {
-    context, x: 1, y: 1, hunger: 100, healthPoints: 30, backpack: [], capacity: 0,
+    context, x: 1, y: 1, suppression: 100, healthPoints: 30, backpack: [], capacity: 0,
     walkPath: [], inputBuffer: [], acknowledgedWalkEnemies: new Set(),
     canAct: () => ready, spendTurn(action) { assert.equal(action, 'use'); turns++; ready = false; },
     refreshUI() {}, nextStepToward: () => ({ x: 2, y: 1 }),
@@ -48,7 +48,7 @@ try {
   // never contain a weapon. Healing keeps its odds. Armor takes only the
   // last slot.
   const chestRewards = [
-    ...Array(5).fill('Gold'), ...Array(4).fill('Ration'),
+    ...Array(5).fill('Gold'), ...Array(4).fill('Antidote'),
     ...Array(4).fill('Gold'), 'PotionOfHealing',
     'Gold', 'Gold', 'Gold', 'TieredArmor'
   ];

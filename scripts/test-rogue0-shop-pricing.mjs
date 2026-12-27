@@ -6,7 +6,7 @@ import { baseValue, buyPrice, sellPrice } from '../src/games/rogue0/store/shopPr
 const item = overrides => ({ name: 'Unknown junk', equipSlot: 'junk', tier: 1,
   level: 0, charges: 0, cursed: false, ...overrides });
 for (const [fields, base, buy, sell] of [
-  [{ name: 'Ration of Food' }, 8, 10, 3],
+  [{ name: 'Antidote' }, 8, 10, 3],
   [{ name: 'Potion of Healing' }, 18, 25, 7],
   [{ name: 'Potion of Strength' }, 30, 45, 12],
   [{ name: 'Potion of Experience' }, 45, 70, 18],

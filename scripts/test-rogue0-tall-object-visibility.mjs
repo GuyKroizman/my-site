@@ -9,7 +9,7 @@ import { resolveEntityVisibility } from '../src/games/rogue0/actorVisibility.ts'
 const { Entity } = load('src/games/rogue0/entity.ts');
 Entity.prototype.init = function(context, x, y) { Object.assign(this, { context, x, y }); };
 const rewards = {};
-for (const name of ['Gold', 'Ration', 'PotionOfHealing', 'BerserkPotion', 'StoneOfInfusion',
+for (const name of ['Gold', 'Antidote', 'PotionOfHealing', 'BerserkPotion', 'StoneOfInfusion',
   'WandOfFirebolt', 'WandOfFrost', 'WandOfLightning', 'WandOfBlast',
   'RingOfAccuracy', 'RingOfEvasion', 'RingOfElements', 'RingOfHaste', 'RingOfMight',
   'TieredWeapon', 'TieredArmor']) {
@@ -31,7 +31,7 @@ const Monster = class extends Entity {
 };
 const Mimic = load('src/games/rogue0/monsters/mimic.ts', {
   Monster, CHEST_TEXTURE: 'chest-closed', MIMIC_TEXTURE: 'mimic-revealed',
-  PotionOfHealing: rewards.PotionOfHealing, BerserkPotion: rewards.BerserkPotion, Ration: rewards.Ration,
+  PotionOfHealing: rewards.PotionOfHealing, BerserkPotion: rewards.BerserkPotion, Antidote: rewards.Antidote,
   StoneOfInfusion: rewards.StoneOfInfusion,
   WandOfFirebolt: rewards.WandOfFirebolt, WandOfFrost: rewards.WandOfFrost,
   WandOfLightning: rewards.WandOfLightning, WandOfBlast: rewards.WandOfBlast,

@@ -173,7 +173,7 @@ const pushMonsters = [
   load('monsters/swarmOfFlies', { Monster, FLY_SWARM_TEXTURE: 'flies',
     generateFlySwarmTexture() {} }).default,
   load('monsters/mimic', { Monster, CHEST_TEXTURE: 'chest', MIMIC_TEXTURE: 'mimic',
-    PotionOfHealing: class {}, BerserkPotion: class {}, Ration: class {}, StoneOfInfusion: class {},
+    PotionOfHealing: class {}, BerserkPotion: class {}, Antidote: class {}, StoneOfInfusion: class {},
     WandOfFirebolt: class {}, WandOfFrost: class {}, WandOfLightning: class {}, WandOfBlast: class {},
     RingOfAccuracy: class {}, RingOfEvasion: class {}, RingOfElements: class {}, RingOfHaste: class {},
     RingOfMight: class {} }).default,

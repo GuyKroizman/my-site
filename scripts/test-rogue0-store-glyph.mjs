@@ -18,14 +18,14 @@ const StoneOfInfusion = load('src/games/rogue0/items/stoneOfInfusion.ts', {
 const { TieredWeapon } = load('src/games/rogue0/items/tieredEquipment.ts', {
   Entity, Phaser: { Math: { Between: min => min } },
 });
-const Ration = load('src/games/rogue0/items/ration.ts', {
+const Antidote = load('src/games/rogue0/items/antidote.ts', {
   Entity, removeEntity, dungeon: { log() {} },
 }).default;
 
 // Shared save registry is the single source of stock constructors.
 const { SHOP_ITEM_IDS, ensureShopState } = load('src/games/rogue0/store/shopItems.ts', {
   saveRegistry: {
-    './items/ration.ts:default': Ration,
+    'item:antidote': Antidote,
     'item:stone-of-infusion': StoneOfInfusion,
   },
   Wand: class {},
@@ -36,13 +36,13 @@ assert.equal(SHOP_ITEM_IDS['stone-infuse'], 'item:stone-of-infusion');
 // Strength potions are never stocked for sale, so they have no shop factory
 // entry and an injected strength plan cannot be shelved.
 assert.equal(SHOP_ITEM_IDS['potion-strength'], undefined, 'no shop factory entry for Strength potions');
-const strengthPlan = Array.from({ length: STORE_SLOTS }, () => ({ kind: 'ration', tier: 1, level: 0, count: 1 }));
+const strengthPlan = Array.from({ length: STORE_SLOTS }, () => ({ kind: 'antidote', tier: 1, level: 0, count: 1 }));
 strengthPlan[0] = { kind: 'potion-strength', tier: 1, level: 0, count: 1 };
 assert.throws(() => ensureShopState({ floor: 6, messages: [], entities: [] }, strengthPlan),
   /Unknown shop item: potion-strength/, 'a Strength potion cannot be shelved');
 
 // Fixed plan: the charm is built through the real shop factory, not a stub.
-const plan = Array.from({ length: STORE_SLOTS }, () => ({ kind: 'ration', tier: 1, level: 0, count: 1 }));
+const plan = Array.from({ length: STORE_SLOTS }, () => ({ kind: 'antidote', tier: 1, level: 0, count: 1 }));
 plan[4] = { kind: 'stone-infuse', tier: 1, level: 0, count: 1 };
 const context = { floor: 6, messages: [], entities: [] };
 ensureShopState(context, plan);
@@ -58,7 +58,7 @@ assert.equal(slot.sold, false);
 assert.equal(slot.price, buyPrice({ name: 'Stone of Infusion', equipSlot: 'consumable',
   textureKey: GLYPH_STONE_TEXTURES.infuse, tier: 1, level: 0, charges: 0, cursed: false }));
 assert.equal(slot.price, 90);
-assert.equal(context.shop.stock[0].item.name, 'Ration of Food');
+assert.equal(context.shop.stock[0].item.name, 'Antidote');
 const shop = context.shop;
 ensureShopState(context, []); // A generated store is never replaced.
 assert.equal(context.shop, shop);
@@ -107,7 +107,7 @@ assert.ok(context.entities.includes(charm));
 assert.deepEqual(buffered, ['use']);
 
 // Stacked charms sell and split correctly; the shelf price is per unit.
-const stacked = Array.from({ length: STORE_SLOTS }, () => ({ kind: 'ration', tier: 1, level: 0, count: 1 }));
+const stacked = Array.from({ length: STORE_SLOTS }, () => ({ kind: 'antidote', tier: 1, level: 0, count: 1 }));
 stacked[0] = { kind: 'stone-infuse', tier: 1, level: 0, count: 3 };
 const stackedContext = { floor: 6, messages: [], entities: [] };
 ensureShopState(stackedContext, stacked);

@@ -33,7 +33,7 @@ import skeletonArtUrl from './assets/monsters/skeleton.png';
 import grass0Url from './assets/terrain/tall-grass-0.png';
 import grass1Url from './assets/terrain/tall-grass-1.png';
 import grass2Url from './assets/terrain/tall-grass-2.png';
-import rationArtUrl from './assets/items/ration.png';
+import antidoteArtUrl from './assets/items/antidote.png';
 import chaliceArtUrl from './assets/items/chalice-of-nutrition.png';
 import fangArtUrl from './assets/items/fang-of-the-beast.png';
 import clothArmorArtUrl from './assets/armor/cloth-armor.png';
@@ -135,7 +135,7 @@ import RingOfHaste from "./items/RingOfHaste";
 import RingOfMight from "./items/RingOfMight";
 import ChaliceOfNutrition from "./items/ChaliceOfNutrition";
 import FangOfTheBeast from "./items/FangOfTheBeast";
-import Ration from "./items/ration";
+import Antidote from "./items/antidote";
 import Quloptsh from "./monsters/quloptsh";
 import Goblin from "./monsters/goblin";
 import Ghoul from "./monsters/ghoul";
@@ -254,7 +254,7 @@ const FALL_WOUND_DURATION = 7;
 type LootClass = any;
 
 const LOOT_TABLE: Array<[LootClass, number]> = [
-  [Ration, 16],
+  [Antidote, 16],
   // Potion of Healing is the dungeon's only healing potion and a rare floor
   // find: swarms of flies are its reliable source. Keep this weight low.
   [PotionOfHealing, 1],
@@ -428,7 +428,7 @@ export class Scene0 extends Phaser.Scene {
     // STATUS_ICON_IDS / STAT_ICON_IDS order (unknown-effect frame last).
     this.load.spritesheet('status-icons', statusIconsUrl, { frameWidth: 24, frameHeight: 24 });
     this.load.spritesheet('stat-icons', statIconsUrl, { frameWidth: 24, frameHeight: 24 });
-    this.load.image("ration", rationArtUrl);
+    this.load.image("antidote", antidoteArtUrl);
     this.load.image("chalice-of-nutrition", chaliceArtUrl);
     this.load.image("fang-of-the-beast", fangArtUrl);
     // Tier-3 falchion, tier-4 greatsword, tier-5 greataxe and all five armor
@@ -1132,7 +1132,7 @@ export class Scene0 extends Phaser.Scene {
 
     this.context.entities = [player, ...player.getAllItems()];
 
-    // The scheduler resets readiness below; floor changes do not tick hunger
+    // The scheduler resets readiness below; floor changes do not tick suppression
     // or cooldowns without any elapsed simulation time.
     player.walkPath = [];
     player.inputBuffer = [];
@@ -2891,7 +2891,7 @@ export class Scene0 extends Phaser.Scene {
       + Number(progression.weapon) + Number(progression.armor);
     // A boss floor is the boss's arena: no other monster shares it and no
     // scattered loot or bone pile clutters it. The boss, the treasure chests,
-    // one ration and the hidden room's gold are the floor's whole population,
+    // one antidote and the hidden room's gold are the floor's whole population,
     // so the fight stays the floor's only event.
     const bossFloor = isBossFloor(floor);
     const mawFloor = isMawFloor(floor);
@@ -2945,7 +2945,7 @@ export class Scene0 extends Phaser.Scene {
     const frogCount = roster.frog;
     const firePotionThrowerCount = roster.firePotionThrower;
     const itemCount = bossFloor ? 0 : 3;
-    const foodCount = 1;
+    const antidoteCount = 1;
 
     // The Writhing Maw's own tile is reserved before anything else rolls: it waits
     // in the middle of the arena, and nothing else may stand there.
@@ -2954,7 +2954,7 @@ export class Scene0 extends Phaser.Scene {
     // to one tile when it carries no static footprint.
     const bossFootprint: Footprint = Boss.footprint ?? TILE_FOOTPRINT;
     if (bossHome) {
-      // Reserve the Writhing Maw's full footprint so chests and the ration cannot
+      // Reserve the Writhing Maw's full footprint so chests and the antidote cannot
       // spawn inside the space the hero is not allowed to enter either. The
       // same helper reserves any future large creature's rectangle.
       reserveFootprint(exclude, bossFootprint, bossHome.x, bossHome.y);
@@ -2969,7 +2969,7 @@ export class Scene0 extends Phaser.Scene {
       skeletonCount + goblinCount + ghoulCount + bruteCount + quloptshCount +
         swarmCount + mimicCount + cultistCount + elementalCount + wraithCount +
         frogCount + firePotionThrowerCount +
-        foodCount + itemCount + progressionCount + chestCount + remainsCount + equipmentCount +
+        antidoteCount + itemCount + progressionCount + chestCount + remainsCount + equipmentCount +
         chasmLevitationCount,
       exclude,
       MAX_VISIBLE_X,
@@ -3022,7 +3022,7 @@ export class Scene0 extends Phaser.Scene {
       if (cell) context.entities.push(make(cell.x, cell.y));
     };
 
-    // Reserve progression, food and the final boss before optional enemies.
+    // Reserve progression, the antidote and the final boss before optional enemies.
     // This only runs on first generation; revisits restore the saved entities.
     // The chasm floor's levitation pays for the island crossing but now lies on
     // a random walkable tile, not on the band beside the moat.
@@ -3041,7 +3041,7 @@ export class Scene0 extends Phaser.Scene {
         return item;
       });
     }
-    spawnGroup(Ration, foodCount);
+    spawnGroup(Antidote, antidoteCount);
     // The Writhing Maw stands in the middle of its arena rather than on a random
     // floor tile, and the Boss class keeps it asleep until it is disturbed.
     if (mawFloor) {

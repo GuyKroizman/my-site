@@ -20,7 +20,7 @@ const ICON_COLORS: Record<TalentBonusKind, number> = {
   armor: 0xa9b7c9,
   evasion: 0x8fd6a0,
   regen: 0x7fd98c,
-  hungryDamage: 0xff5a3c,
+  suppressionDamage: 0xff5a3c,
   lowHpDamage: 0xe08a5a,
   typedDamage: 0x8fa9e0,
   haste: 0xe0c76f,
@@ -143,7 +143,7 @@ export class TalentScene extends Phaser.Scene {
         g.fillRect(x + s * 0.38, y + s * 0.08, s * 0.24, s * 0.84);
         g.fillRect(x + s * 0.08, y + s * 0.38, s * 0.84, s * 0.24);
         break;
-      case 'hungryDamage':
+      case 'suppressionDamage':
         g.lineBetween(x + s * 0.15, y + s * 0.35, x + s * 0.5, y + s * 0.08);
         g.lineBetween(x + s * 0.5, y + s * 0.08, x + s * 0.85, y + s * 0.35);
         g.lineBetween(x + s * 0.15, y + s * 0.68, x + s * 0.5, y + s * 0.41);

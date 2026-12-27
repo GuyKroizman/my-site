@@ -29,7 +29,7 @@ class Owner {
   constructor() {
     this.context = { entities: [this], simulationTime: 12.5, messages: [], knowledge: { known: ['existing'] } };
     Object.assign(this, { backpack: [], capacity: 2, gold: 1000, quickslots: [],
-      healthPoints: 7, hunger: 14, effects: [{ id: 'burning', duration: 5, nextTick: 13 }], nextActionTime: 12.5 });
+      healthPoints: 7, suppression: 14, effects: [{ id: 'burning', duration: 5, nextTick: 13 }], nextActionTime: 12.5 });
   }
   addItem(item) { return inventory.addItem(this, item); }
   spendTurn() { assert.fail('Trading must not spend time'); }
@@ -43,7 +43,7 @@ function fixture() {
   });
   return { owner, shop };
 }
-const frozen = owner => JSON.stringify([owner.healthPoints, owner.hunger, owner.effects,
+const frozen = owner => JSON.stringify([owner.healthPoints, owner.suppression, owner.effects,
   owner.nextActionTime, owner.context.simulationTime, owner.context.knowledge]);
 
 // Each stock item is local, distinct, and keeps its own identification state
@@ -56,7 +56,7 @@ const frozen = owner => JSON.stringify([owner.healthPoints, owner.hunger, owner.
   assert.deepEqual(owner.context.knowledge, { known: ['existing'] });
   assert.ok(shop.stock.every(slot => !slot.item.identified && !slot.item.cursed));
   // Shelving never strips identification the constructor already granted
-  // (rations, boots and glyph stones are recognizable on sight).
+  // (antidotes, boots and glyph stones are recognizable on sight).
   const known = createShopState(planShopStock(6, () => 0), () => new Item({ identified: true }));
   assert.ok(known.stock.every(slot => slot.item.identified));
   assert.throws(() => createShopState([], () => new Item()));

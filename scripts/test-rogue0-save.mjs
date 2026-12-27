@@ -65,11 +65,11 @@ chalice.killProgress = 7;
 const artifactSave = encodeGraph({ artifact: chalice, effects: [chalice.nourishEffect()] }, { chalice: ChaliceOfNutrition });
 const artifactRun = decodeGraph(JSON.parse(JSON.stringify(artifactSave)), { chalice: ChaliceOfNutrition });
 const artifactEffects = restoreEffects(artifactRun.effects, artifactRun.artifact);
-const hungry = { healthPoints: 5, maxHealthPoints: 10, hunger: 50, maxHunger: 100,
-  restoreHunger(amount) { this.hunger = Math.min(this.maxHunger, this.hunger + amount); } };
-artifactEffects[0].tick(hungry);
-assert.equal(hungry.hunger, 51, 'artifact resumes feeding counter and callback against restored instance');
-assert.equal(hungry.healthPoints, 5, 'restored nourishment never heals');
+const active = { healthPoints: 5, maxHealthPoints: 10, suppression: 50, maxSuppression: 100,
+  restoreSuppression(amount) { this.suppression = Math.min(this.maxSuppression, this.suppression + amount); } };
+artifactEffects[0].tick(active);
+assert.equal(active.suppression, 51, 'artifact resumes feeding counter and callback against restored instance');
+assert.equal(active.healthPoints, 5, 'restored nourishment never heals');
 assert.equal(artifactRun.artifact.feedingTurns, 0);
 assert.equal(artifactRun.artifact.killProgress, 7);
 assert.equal(chalice.feedingTurns, 10, 'restored callback never touches original artifact');
@@ -77,10 +77,10 @@ assert.equal(chalice.feedingTurns, 10, 'restored callback never touches original
 // migrate onto the nourishment pulse instead of resurrecting the heal.
 const legacyEffects = restoreEffects([{ id: 'chalice-regeneration', name: 'Regeneration', duration: Infinity, manualExpiry: true }], artifactRun.artifact);
 assert.equal(legacyEffects[0].id, 'chalice-nourishment', 'legacy chalice effect id migrates');
-assert.equal(legacyEffects[0].name, 'Nourishment', 'legacy chalice effect name migrates');
-for (let i = 0; i < artifactRun.artifact.feedingInterval; i++) legacyEffects[0].tick(hungry);
-assert.equal(hungry.hunger, 52, 'migrated legacy effect feeds instead of healing');
-assert.equal(hungry.healthPoints, 5);
+assert.equal(legacyEffects[0].name, 'Suppression', 'legacy chalice effect name migrates');
+for (let i = 0; i < artifactRun.artifact.feedingInterval; i++) legacyEffects[0].tick(active);
+assert.equal(active.suppression, 52, 'migrated legacy effect feeds instead of healing');
+assert.equal(active.healthPoints, 5);
 const knowledge = { appearances: [['potion:Healing', 'potion-3']], known: ['potion:Healing'] };
 restoreConsumableKnowledge(context, knowledge);
 assert.deepEqual(saveConsumableKnowledge(context), knowledge);
@@ -98,8 +98,11 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   const ScrollOfUpgrade = load('src/games/rogue0/items/ScrollOfUpgrade.ts', { Entity, Wand: class {} }).default;
   const ScrollOfRemoveCurse = load('src/games/rogue0/items/ScrollOfRemoveCurse.ts', { Entity, identify, removeEntity }).default;
   const savedContext = { messages: [] };
+  const Antidote = load('src/games/rogue0/items/antidote.ts', { Entity }).default;
   const hero = new SavedHero();
-  Object.assign(hero, { type: 'player', healthPoints: 30, x: 0, y: 0 });
+  // A pre-suppression checkpoint: the meter still carries its hunger fields.
+  Object.assign(hero, { type: 'player', healthPoints: 30, x: 0, y: 0,
+    hunger: 42, maxHunger: 100, hungerWarned: true });
   const scroll = new ScrollOfUpgrade(savedContext);
   Object.assign(scroll, { requiresItemTarget: false, itemTargetTitle: 'CLEANSE: CHOOSE ITEM',
     description: 'Upgrades your equipped weapon.', count: 3, locallyIdentified: true });
@@ -128,7 +131,15 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     textureKey: 'chalice-of-blood', tier: 1, equipSlot: 'artifact', level: 3,
     bloodProgress: 4, healingTurns: 9, identified: true, cursed: false, count: 1, effects: [],
   });
-  hero.backpack = [scroll, ...legacyWeapons, legacyCursedGem, legacyChalice];
+  // A ration-era floor item: old name, description and art, decoded through
+  // the historical wire alias onto the Antidote class.
+  const legacyRation = Object.assign(Object.create(Antidote.prototype), {
+    context: savedContext, type: 'item', name: 'Ration of Food',
+    description: 'A ration of bread and dried food. Fills your hunger.',
+    textureKey: 'ration', tier: 1, equipSlot: 'consumable', consumable: true,
+    identified: true, count: 1, effects: [],
+  });
+  hero.backpack = [scroll, ...legacyWeapons, legacyCursedGem, legacyChalice, legacyRation];
   hero.quickslots = [legacyCursedGem];
   hero.weapon = legacyWeapons[4];
   Object.assign(hero.weapon, { cursed: true, curseId: 'friendly' });
@@ -178,7 +189,8 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     './items/gold.ts:default': Gold,
     './items/cursedGem.ts:default': Gold,
     './items/PotionOfStrength.ts:default': PotionOfStrength,
-    './items/ChaliceOfBlood.ts:default': ChaliceOfNutrition };
+    './items/ChaliceOfBlood.ts:default': ChaliceOfNutrition,
+    './items/ration.ts:default': Antidote };
   const mapgen = load('src/games/rogue0/mapgen.ts', { isBlocking: () => false });
   const graph = encodeGraph({ player: hero, floor: 1, time: 0, nextTick: 1, messages: [],
     bossesSlain: new Set([5, 10]),
@@ -195,7 +207,7 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
     Mimic: class {}, SwarmOfFlies: class {}, Chest: class {},
     CHEST_TEXTURE: 'chest-closed',
     IceElemental, Ghoul, Brute, Quloptsh, Skeleton,
-    ChaliceOfNutrition,
+    ChaliceOfNutrition, Antidote,
     Shoe: class {},
     ICE_ELEMENTAL_TEXTURE: 'monster-ice-elemental',
     // The run decoder validates the saved chasm floor against the generator's
@@ -227,15 +239,25 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   assert.equal(migratedGold.requiresItemTarget, false, 'no curse-reroll targeting remains');
   assert.equal(migratedGold.count, 3, 'migration preserves the stack');
   const migratedChalice = run.player.backpack[7];
-  assert.ok(migratedChalice instanceof ChaliceOfNutrition, 'a legacy Chalice of Blood decodes as the Chalice of Nutrition');
-  assert.equal(migratedChalice.name, 'Chalice of Nutrition', 'legacy chalice is renamed on load');
+  assert.ok(migratedChalice instanceof ChaliceOfNutrition, 'a legacy Chalice of Blood decodes as the Chalice of Suppression');
+  assert.equal(migratedChalice.name, 'Chalice of Suppression', 'legacy chalice is renamed on load');
   assert.equal(migratedChalice.textureKey, 'chalice-of-nutrition', 'legacy chalice art is replaced');
-  assert.ok(migratedChalice.description.startsWith('Slowly nourishes you'), 'legacy chalice description is replaced');
+  assert.ok(migratedChalice.description.startsWith('Slowly restores your suppression'), 'legacy chalice description is replaced');
   assert.equal(migratedChalice.level, 3, 'chalice migration preserves its level');
   assert.equal(migratedChalice.killProgress, 4, 'legacy blood progress becomes kill progress');
   assert.equal(migratedChalice.feedingTurns, 9, 'legacy healing counter becomes the feeding counter');
   assert.equal(migratedChalice.bloodProgress, undefined, 'legacy counter fields are removed');
   assert.equal(migratedChalice.healingTurns, undefined, 'legacy counter fields are removed');
+  assert.equal(run.player.suppression, 42, 'legacy hunger value becomes suppression unchanged');
+  assert.equal(run.player.maxSuppression, 100, 'legacy maxHunger becomes maxSuppression');
+  assert.equal(run.player.suppressionWarned, true, 'legacy warning flag carries across');
+  assert.equal(run.player.hunger, undefined, 'legacy hunger fields are removed');
+  assert.equal(run.player.maxHunger, undefined, 'legacy hunger fields are removed');
+  const migratedAntidote = run.player.backpack[8];
+  assert.ok(migratedAntidote instanceof Antidote, 'a legacy ration decodes as an Antidote');
+  assert.equal(migratedAntidote.name, 'Antidote', 'legacy ration is renamed on load');
+  assert.equal(migratedAntidote.textureKey, 'antidote', 'legacy ration art is replaced');
+  assert.ok(migratedAntidote.description.startsWith('A special antidote'), 'legacy ration description is replaced');
   const restoredBosses = run.floors.get(1).entities.filter(entity => entity.name === 'The Writhing Maw');
   assert.equal(restoredBosses.length, 2, 'both legacy boss names are renamed when the save is loaded');
   for (const restoredBoss of restoredBosses) {
@@ -449,7 +471,7 @@ assert.deepEqual(readRunSave(), {});
   const BlessedShoe = load('src/games/rogue0/items/BlessedShoe.ts', { Entity }).default;
   const DroppedBackpack = load('src/games/rogue0/items/droppedBackpack.ts', { Entity }).default;
   const Shoe = load('src/games/rogue0/items/Shoe.ts', { Entity }).default;
-  const Ration = load('src/games/rogue0/items/ration.ts', { Entity }).default;
+  const Antidote = load('src/games/rogue0/items/antidote.ts', { Entity }).default;
   class SavedHero extends Entity {
     getAllItems() { return [...(this.backpack ?? []), this.weapon, this.armor, this.ring1, this.ring2, this.artifact].filter(Boolean); }
     resetTransientState() { this.inputBuffer = []; this.walkPath = []; }
@@ -463,14 +485,14 @@ assert.deepEqual(readRunSave(), {});
     effects: [], inputBuffer: [], walkPath: [],
   });
   const blessed = new BlessedShoe(savedContext);
-  const ration = new Ration(savedContext);
-  const pack = new DroppedBackpack(savedContext, [ration], 2, 2);
+  const antidote = new Antidote(savedContext);
+  const pack = new DroppedBackpack(savedContext, [antidote], 2, 2);
   hero.backpack = [blessed];
   const shoeRegistry = {
     hero: SavedHero,
     'item:blessed-shoe': BlessedShoe,
     'item:dropped-backpack': DroppedBackpack,
-    'item:ration': Ration,
+    'item:antidote': Antidote,
     'item:shoe': Shoe,
   };
   const mapgen = load('src/games/rogue0/mapgen.ts', { isBlocking: () => false });
@@ -491,7 +513,7 @@ assert.deepEqual(readRunSave(), {});
     ScrollOfUpgrade: class {}, ScrollOfRemoveCurse: class {}, TieredWeapon: class {},
     WEAPON_TEXTURES: [], Mimic: class {}, SwarmOfFlies: class {}, Chest: class {},
     CHEST_TEXTURE: 'chest-closed', IceElemental: class {}, Ghoul: class {}, Brute: class {},
-    Quloptsh: class {}, Skeleton: class {}, Shoe, ChaliceOfNutrition,
+    Quloptsh: class {}, Skeleton: class {}, Shoe, ChaliceOfNutrition, Antidote,
     ICE_ELEMENTAL_TEXTURE: 'monster-ice-elemental',
     isChasmRoomFloor: mapgen.isChasmRoomFloor, pickChasmRoomFloor: mapgen.pickChasmRoomFloor,
   });
@@ -502,7 +524,7 @@ assert.deepEqual(readRunSave(), {});
   const restoredPack = run.floors.get(6).entities.find(entity => entity instanceof DroppedBackpack);
   assert.ok(restoredPack, 'DroppedBackpack survives save/decode');
   assert.equal(restoredPack.contents.length, 1, 'DroppedBackpack contents survive save/decode');
-  assert.ok(restoredPack.contents[0] instanceof Ration, 'DroppedBackpack item contents keep type');
+  assert.ok(restoredPack.contents[0] instanceof Antidote, 'DroppedBackpack item contents keep type');
   const restoredContext = {};
   restoreRunState(restoredContext, run);
   assert.equal(restoredContext.shoeShopFloor, 11, 'shoeShopFloor restored to context');

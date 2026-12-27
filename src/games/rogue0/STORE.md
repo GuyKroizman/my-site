@@ -73,7 +73,7 @@ Verified so far:
 - `npm run test:rogue0`, `npm run test:rogue0:store` and `npm run build` pass.
 - Headless Chromium checks covered walking around and behind the free-standing
   door, front/back frames, the two-step bump from behind, enter/leave,
-  buy/sell, keyboard navigation, mouse click, HP/hunger freeze during the
+  buy/sell, keyboard navigation, mouse click, HP/suppression freeze during the
   store, and save/reload.
 
 Not yet verified: real touch gestures, 360 × 640 portrait layout, a live gold
@@ -222,7 +222,7 @@ if (context.onPortalBump?.(newX, newY)) return;
   `hero.stepManually(sign(dx), sign(dy))` when the tap is adjacent.
 - The first bump is an ordinary door action; the second is a UI transition,
   not a world action. This keeps the turn timeline clean and means opening the
-  store can never damage, heal, hunger or advance the clock.
+  store can never damage, heal, drain suppression or advance the clock.
 
 ```ts
 // enter (validate: floor 6, portal open, hero adjacent, no modal,
@@ -428,7 +428,7 @@ Modals:
   stay clickable. No title or message strip.
 - Buy/sell results are mirrored into `context.messages` (via `dungeon.log`) so
   they appear in the dungeon log after leaving.
-- The hero's HP/hunger/status bars are not shown, because none of them can
+- The hero's HP/suppression/status bars are not shown, because none of them can
   change here.
 
 ---
@@ -511,7 +511,7 @@ Starter table (tuned low; the economy is deliberately tight):
 
 | category | base | notes |
 |---|---:|---|
-| Ration | 8 | buy 10, sell 3 |
+| Antidote | 8 | buy 10, sell 3 |
 | common potion | 15 | Healing 18, Strength 30 (valuation when selling a found potion; never stocked), Experience 45 |
 | common scroll | 18 | Identify 20, Remove Curse 26, Upgrade 38 |
 | glyph stone | 18 | Blink, Detect Curse |
@@ -615,7 +615,7 @@ drops or chest gold — do not make the shop cheaper by default.
 Entering the store calls `scene0.scene.pause()`. This stops:
 
 - `TurnManager.update` (monster turns, hero turns),
-- hunger/regeneration (`refresh()` runs only from the scheduler),
+- suppression/regeneration (`refresh()` runs only from the scheduler),
 - status-effect ticks (`tickEffects`) and gas/terrain events,
 - animations/tweens in scene 0 (frozen frame behind the store),
 - hero input (scene paused),
@@ -623,7 +623,7 @@ Entering the store calls `scene0.scene.pause()`. This stops:
   log history, quickslots and inventory hotkeys are gone while shopping.
 
 Store actions are plain mutations of gold/backpack/stock and never call
-`spendTurn`, `useItem`, heal or damage. Therefore HP, hunger, effect phases and
+`spendTurn`, `useItem`, heal or damage. Therefore HP, suppression, effect phases and
 `simulationTime` are identical before and after. On `resume`, the original
 timer phase continues exactly where it stopped — effects do not “catch up”.
 
@@ -744,7 +744,7 @@ All suites start with `recordTestRun('<name>')` and are added to
    - selling an unidentified item leaves `identified` false and the knowledge
      log untouched; known cursed items pay half, unknown cursed items pay full;
      unidentified gear pays the blind tier-only quote;
-   - no buy/sell path changes HP, hunger, effects, `spendTurn` or
+   - no buy/sell path changes HP, suppression, effects, `spendTurn` or
      `simulationTime`;
    - shop state round-trips through `encodeGraph`/`decodeGraph` with item
      references intact.
@@ -767,7 +767,7 @@ All suites start with `recordTestRun('<name>')` and are added to
 
 Manual checklist (the headless suites cannot cover visuals): first bump opens
 the door and the vortex animates, second bump enters, door stays open on exit,
-frozen HP/hunger/effect timers, no damage with poison/burning active, every
+frozen HP/suppression/effect timers, no damage with poison/burning active, every
 slot aligned to the shelves, mouse hover, touch taps, portrait 360×640, modal
 disabled states, reload while shopping, buy→sell gold math.
 
@@ -792,7 +792,7 @@ disabled states, reload while shopping, buy→sell gold math.
       items pay half and unknown cursed items pay full, so the price never
       reveals a curse. Unidentified gear pays the blind tier-only quote, so
       the price never reveals its upgrade level or wand charges either.
-- [ ] HP, hunger, status effects and simulation time do not change in the
+- [ ] HP, suppression, status effects and simulation time do not change in the
       store; leaving resumes the exact frozen state.
 - [ ] Reload while in the store restores floor 6 in front of the portal with
       the same door state and stock; old saves still load.

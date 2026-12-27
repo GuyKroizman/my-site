@@ -43,22 +43,22 @@ const openMap = (w = 4, h = 2) => Array.from({ length: h }, () => Array(w).fill(
   ctx.floor = 3;
   ctx.currentLevel = map;
   const axe = item('Axe');
-  const ration = item('Ration');
+  const antidote = item('Antidote');
   stashChasmFallen(ctx, axe);
-  stashChasmFallen(ctx, ration);
+  stashChasmFallen(ctx, antidote);
   ctx.floor = 4;
   const terrain = terrainFor(ctx);
   terrain.setFeature(0, 0, 'chasm');
   terrain.setFeature(3, 1, 'chasm');
   const reserved = new Set(['2,0', '1,1']);
   const placed = placeChasmFallen(ctx, map, reserved, 4);
-  assert.deepEqual(placed, [axe, ration]);
+  assert.deepEqual(placed, [axe, antidote]);
   for (const placedItem of placed) {
     assert.ok(ctx.entities.includes(placedItem), 'landed item joins the floor');
     assert.notEqual(terrain.getFeature(placedItem.x, placedItem.y), 'chasm');
     assert.ok(!reserved.has(`${placedItem.x},${placedItem.y}`), 'stairs/reserved tiles stay clear');
   }
-  assert.notEqual(`${axe.x},${axe.y}`, `${ration.x},${ration.y}`, 'two items do not stack');
+  assert.notEqual(`${axe.x},${axe.y}`, `${antidote.x},${antidote.y}`, 'two items do not stack');
   assert.equal(ctx.chasmFallenItems.has(4), false, 'queue drains once the floor is built');
   assert.deepEqual(placeChasmFallen(ctx, map, reserved, 4), [], 're-entering an empty queue is a no-op');
 }
@@ -120,13 +120,13 @@ const openMap = (w = 4, h = 2) => Array.from({ length: h }, () => Array(w).fill(
 
   // An ordinary drop is unchanged.
   owner.x = 3;
-  const ration = item('Ration');
-  ration.equipSlot = 'consumable';
-  owner.backpack.push(ration);
-  inventory.dropItem(owner, ration);
-  assert.ok(owner.context.entities.includes(ration));
-  assert.deepEqual(placedOnFloor, [ration]);
-  assert.equal(owner.context.messages[0], 'You drop Ration.');
+  const antidote = item('Antidote');
+  antidote.equipSlot = 'consumable';
+  owner.backpack.push(antidote);
+  inventory.dropItem(owner, antidote);
+  assert.ok(owner.context.entities.includes(antidote));
+  assert.deepEqual(placedOnFloor, [antidote]);
+  assert.equal(owner.context.messages[0], 'You drop Antidote.');
 }
 
 // Throwing into a chasm hands the projectile to the floor below.
@@ -279,7 +279,7 @@ const openMap = (w = 4, h = 2) => Array.from({ length: h }, () => Array(w).fill(
     Mimic: class {}, SwarmOfFlies: class {}, Chest: class {},
     Ghoul: class {}, Brute: class {}, Quloptsh: class {},
     Shield: class {}, Sword: class {}, LongSword: class {}, Axe: class {}, Hammer: class {},
-    Shoe: class {}, Skeleton: class {}, ChaliceOfNutrition: class {},
+    Shoe: class {}, Skeleton: class {}, ChaliceOfNutrition: class {}, Antidote: class {},
     CHEST_TEXTURE: 'chest-closed',
     IceElemental: class {}, ICE_ELEMENTAL_TEXTURE: 'monster-ice-elemental',
     restoreEffects: effects => effects,

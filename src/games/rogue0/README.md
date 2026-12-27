@@ -192,9 +192,9 @@ Newly generated floors contain two real treasure chests (separate from the mimic
 encounter on floors 2+). Walk into a chest using movement keys, or tap it to walk
 over and open it. Opening takes one use-action turn without moving the hero;
 its reward appears on the floor for normal pickup, even if the backpack is full.
-Chests cannot be carried. Each chest contains gold, a ration, a healing potion,
+Chests cannot be carried. Each chest contains gold, an antidote, a healing potion,
 or floor-tier equipment, rolled once when the chest is generated. Equipment is
-uncommon: gold takes twelve of eighteen rolls, rations four, the rare Potion of
+uncommon: gold takes twelve of eighteen rolls, antidotes four, the rare Potion of
 Healing a single roll, and armor the final roll. Chests never contain a weapon.
 Contents and opened state persist through travel and browser saves. Previously
 visited floors are not repopulated with new chests.
@@ -230,7 +230,7 @@ Legacy 4-HP mimics in browser saves are upgraded once while preserving existing
 damage and provocation state. A mimic always pays out when killed: 45% of the
 time a chest-sized purse of 15–35 gold (by region band), 20% a Potion of
 Healing, 20% a Berserk Potion, 5% a Stone of Infusion, and 10% a wand or a ring
-(random kind) — never nothing, and never a Ration. Mimics saved under an older
+(random kind) — never nothing, and never an Antidote. Mimics saved under an older
 loot table are upgraded to this payout on load.
 
 ## Monster depth progression and balance
@@ -448,7 +448,7 @@ outside sight, and status-effect damage ticks follow the same rule.
 ## Throwing is not attacking
 
 A thrown object is never a melee or ranged attack. Weapons, armour, rings,
-scrolls, food and tools deal **no damage** to any monster — a thrown axe bounces
+scrolls, antidotes and tools deal **no damage** to any monster — a thrown axe bounces
 off a mimic exactly like it bounces off a goblin. No combat roll, accuracy
 check, resistance, critical, on-hit effect or weapon curse applies. The target
 does notice the impact (a dormant mimic wakes up), the object lands on the
@@ -669,9 +669,9 @@ These visuals follow the actual sprite/frame, respect visibility and fog, and
 vanish on cure, death, or removal. They leave the sprite's original tint and hit
 flashes untouched and never reveal monsters sensed through mind vision.
 
-Hunger and regeneration tick per elapsed world-time unit. Buffs keep their own
+Suppression and regeneration tick per elapsed world-time unit. Buffs keep their own
 tick phase (a two-time-unit buff applied at 0.5 expires at 2.5). Faster movement
-does not accelerate hunger or poison. Floor changes preserve the clock and buff
+does not accelerate suppression loss or poison. Floor changes preserve the clock and buff
 timing.
 
 Poison clouds add independent fractional terrain events to this same scheduler:
@@ -695,18 +695,21 @@ original balance. The frog is immune to poison but not to fire or steel, so
 killing it from range still leaves gas where it died.
 Animation durations and frame rate never determine logical action costs.
 
-Food drops by 0.25 per world-time unit. Fed (30–100 Food) heroes naturally
-recover 1 HP every 3 units, capped at maximum HP. Hungry (0 < Food < 30) heroes
-neither naturally heal nor take hunger damage. Starving (0 Food) heroes lose
-1 HP per unit. Eating stops starvation immediately; natural healing resumes
-once Food is at least 30 (evaluated after that unit's food drain). Passive
+Suppression — how well the hero's special antidote holds the mysterious evil
+affliction in check; the affliction itself is never cured — drops by 0.25 per
+world-time unit. Normal (30–100 Suppression) heroes naturally recover 1 HP
+every 3 units, capped at maximum HP. Active (0 < Suppression < 30, the
+affliction emerging) heroes neither naturally heal nor take affliction damage.
+Critical (0 Suppression) heroes lose 1 HP per unit. Drinking an antidote stops
+the damage immediately; natural healing resumes once Suppression is at least
+30 (evaluated after that unit's suppression drain). Passive
 healing — talent regeneration and class passives such as Divine Mending —
-does not function while starving, so it cannot cancel starvation damage;
-starvation and passive healing in the same tick settle together before any
+does not function while Critical, so it cannot cancel affliction damage;
+Critical damage and passive healing in the same tick settle together before any
 death check. Potions and finite magical healing are unaffected. The Warrior
 talent Second Wind no longer heals: it grants +1 damage per rank per 5 hero
-levels (minimum 1 per rank) while Hungry, double while Starving, on top of
-the unchanged starvation drain. These are SPD-inspired states with Rogue0
+levels (minimum 1 per rank) while the affliction is Active, double while
+Critical, on top of the unchanged affliction drain. These are SPD-inspired states with Rogue0
 balance values, not an exact reproduction of SPD. Entering a floor does not heal.
 
 ## Ranged monsters and melee fallback
@@ -807,7 +810,7 @@ on floor 20 and a 20x20 **throne hall** ringed by eight piers on floor 25. The
 hero always arrives at the south edge and the sealed stairs sit in the farthest
 eastern corner; every hall keeps its middle, entrance and exit clear. All boss
 floors are sparse: no random loot, no cursed gem, no chasm, no bone pile and no
-summon trap, but two treasure chests, one ration, the hidden room's gold and
+summon trap, but two treasure chests, one antidote, the hidden room's gold and
 normal grass/water/hidden traps. Floor 5 is the exception to the trap budget:
 its rotunda is a trap gauntlet with five visible fire traps, five visible
 teleport traps and thirty arrow traps. None of them adds another monster.
@@ -829,7 +832,7 @@ increase throughout the run; see Monster depth progression and balance above.
 The Wand Factory is a 16x16 hall sized and shaped like floor 5's rotunda, with
 two **steampunk machines** and no Writhing Maw. Its roster is two
 Fire Potion Throwers, two Fire Elementals, two Skeletons and one Goblin; the
-floor keeps the usual boss-floor sparse policy (two chests, one ration and the
+floor keeps the usual boss-floor sparse policy (two chests, one antidote and the
 hidden room's gold) plus two authored contents: a flask of liquid flame in the
 distiller's tray and, always, two plain Wands of Firebolt in the assembler's
 crate. Its north half is kept free of grass so the machines and the conveyor
@@ -913,7 +916,7 @@ Physical equipment requires `8 + 2 × tier` Strength. Upgrades reduce that
 requirement at +1, +3, +6, +10, … (minimum 0). For each missing point, weapons
 multiply attack time by 1.2 and divide accuracy by 1.2; armor multiplies movement
 time by 1.2 and divides evasion by 1.2. Meeting the requirement removes penalties.
-Wands and utility items are exempt. Status/hunger clocks remain world-time based.
+Wands and utility items are exempt. Status/suppression clocks remain world-time based.
 
 Dungeon equipment spans tiers 1–5: Dagger through Greataxe and Cloth through
 Plate Armor. Tier and upgrade level are independent. Found armor, weapons and

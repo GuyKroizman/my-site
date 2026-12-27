@@ -15,7 +15,7 @@ function hero(name) {
   const h = Object.create(classes[name].prototype);
   Object.assign(h, { talentClass: name, talentRanks: {}, level: 1, xp: 0,
     baseAttack: 0, strength: 10, healthPoints: 20, maxHealthPoints: 30,
-    hunger: 100, maxHunger: 100,
+    suppression: 100, maxSuppression: 100,
     evasion: 10, context: { simulationTime: 12.5 },
     refreshUI() {}, spendTurn() { this.spent = (this.spent ?? 0) + 1; } });
   return h;
@@ -58,44 +58,44 @@ const warrior = hero('Warrior');
 warrior.healthPoints = 10; warrior.talentRanks = { fury: 2 };
 assert.equal(warrior.attack(), 4);
 warrior.healthPoints = 30; assert.equal(warrior.attack(), 0);
-// Second Wind: hunger-scaled damage instead of healing, scaling per 5 levels.
-warrior.talentRanks = { secondWind: 2 }; warrior.level = 9; warrior.hunger = 100;
-assert.equal(warrior.hungryDamageBonus(), 0, 'Second Wind is inactive while Fed');
-warrior.hunger = 20;
-assert.equal(warrior.hungryDamageBonus(), 2, 'Hungry Second Wind at level 9');
+// Second Wind: suppression-scaled damage instead of healing, scaling per 5 levels.
+warrior.talentRanks = { secondWind: 2 }; warrior.level = 9; warrior.suppression = 100;
+assert.equal(warrior.suppressionDamageBonus(), 0, 'Second Wind is inactive while Normal');
+warrior.suppression = 20;
+assert.equal(warrior.suppressionDamageBonus(), 2, 'Active Second Wind at level 9');
 assert.equal(warrior.attack(), 2);
-warrior.hunger = 0;
-assert.equal(warrior.hungryDamageBonus(), 4, 'Starving Second Wind doubles the bonus');
+warrior.suppression = 0;
+assert.equal(warrior.suppressionDamageBonus(), 4, 'Critical Second Wind doubles the bonus');
 warrior.level = 25;
-assert.equal(warrior.hungryDamageBonus(), 20, 'Starving Second Wind scales with hero level');
-warrior.hunger = 20;
-assert.equal(warrior.hungryDamageBonus(), 10, 'Hungry Second Wind scales with hero level');
-// Second Wind no longer heals: starvation still drains through it.
-warrior.level = 9; warrior.hunger = 0; warrior.healthPoints = 10; warrior.refresh();
-assert.equal(warrior.healthPoints, 9, 'Second Wind does not heal while starving');
-// Sustained Rage keeps healing with food, but cannot cancel starvation.
+assert.equal(warrior.suppressionDamageBonus(), 20, 'Critical Second Wind scales with hero level');
+warrior.suppression = 20;
+assert.equal(warrior.suppressionDamageBonus(), 10, 'Active Second Wind scales with hero level');
+// Second Wind no longer heals: suppression still drains through it.
+warrior.level = 9; warrior.suppression = 0; warrior.healthPoints = 10; warrior.refresh();
+assert.equal(warrior.healthPoints, 9, 'Second Wind does not heal while critical');
+// Sustained Rage keeps healing with food, but cannot cancel suppression.
 warrior.talentRanks = { sustainedRage: 2 }; warrior.healthPoints = 10; warrior.refresh();
-assert.equal(warrior.healthPoints, 9, 'Sustained Rage does not function while starving');
-warrior.hunger = 20; warrior.healthPoints = 10; warrior.refresh();
-assert.equal(warrior.healthPoints, 12, 'Sustained Rage heals while Hungry');
+assert.equal(warrior.healthPoints, 9, 'Sustained Rage does not function while critical');
+warrior.suppression = 20; warrior.healthPoints = 10; warrior.refresh();
+assert.equal(warrior.healthPoints, 12, 'Sustained Rage heals while Active');
 // Same-tick settlement: passive healing in the upkeep tick lands before the
-// starvation death check, so it can save a hero at 1 HP.
+// suppression death check, so it can save a hero at 1 HP.
 warrior.talentRanks = {}; warrior.passiveRegenPerTick = () => 4;
-warrior.hunger = 0; warrior.healthPoints = 1; warrior.refresh();
-assert.equal(warrior.healthPoints, 4, 'healing settles before the starvation death check');
+warrior.suppression = 0; warrior.healthPoints = 1; warrior.refresh();
+assert.equal(warrior.healthPoints, 4, 'healing settles before the suppression death check');
 delete warrior.passiveRegenPerTick;
 const dwarf = hero('Dwarf'); dwarf.talentRanks = { armor: 2 };
 assert.equal(dwarf.protection(), 3);
 const cleric = hero('Cleric'); cleric.talentRanks = { mending: 2 };
-cleric.hunger = 20; // Hungry: isolate Divine Mending from natural regeneration.
+cleric.suppression = 20; // Active: isolate Divine Mending from natural regeneration.
 cleric.healthPoints = 25; cleric.refresh();
 assert.equal(cleric.healthPoints, 28, 'Divine Mending heals 1 + rank per turn');
 cleric.healthPoints = 29; cleric.refresh();
 assert.equal(cleric.healthPoints, 30, 'passive healing is capped at max HP');
 cleric.talentRanks = {}; cleric.healthPoints = 20; cleric.refresh();
 assert.equal(cleric.healthPoints, 21);
-cleric.hunger = 0; cleric.healthPoints = 20; cleric.refresh();
-assert.equal(cleric.healthPoints, 19, 'Divine Mending does not function while starving');
+cleric.suppression = 0; cleric.healthPoints = 20; cleric.refresh();
+assert.equal(cleric.healthPoints, 19, 'Divine Mending does not function while critical');
 const elf = hero('Elf'); elf.talentRanks = { grace: 2 };
 assert.equal(elf.effectiveEvasion, 20);
 elf.armor = { requiredStrength: 11 }; assert.equal(elf.effectiveEvasion, 20 / 1.2);

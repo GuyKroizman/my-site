@@ -18,6 +18,7 @@ import Chest from './items/chest';
 import { TieredWeapon, WEAPON_TEXTURES } from './items/tieredEquipment';
 import Shoe from './items/Shoe';
 import ChaliceOfNutrition from './items/ChaliceOfNutrition';
+import Antidote from './items/antidote';
 import Skeleton from './monsters/skelaton';
 import { CHEST_TEXTURE } from './chestTextures';
 import Mimic from './monsters/mimic';
@@ -95,7 +96,23 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
   const run: RunState = decodeGraph(retireGemsFromSave(save.graph), registry, (entity: Entity) => {
     entity.context = context;
     // Old saves carry talent ranks but no earned-point counter.
-    if (entity instanceof BasicHero) entity.migrateTalentPoints?.();
+    if (entity instanceof BasicHero) {
+      entity.migrateTalentPoints?.();
+      // Hunger became suppression when the evil affliction replaced food.
+      // The meter falls the same way, so the value carries across directly;
+      // only the warning flag needs its new name.
+      const legacyHero = entity as any;
+      if (legacyHero.suppression === undefined) {
+        const max = Number.isFinite(legacyHero.maxHunger) ? legacyHero.maxHunger : 100;
+        legacyHero.maxSuppression = max;
+        legacyHero.suppression = Number.isFinite(legacyHero.hunger)
+          ? Math.min(max, Math.max(0, legacyHero.hunger)) : max;
+        legacyHero.suppressionWarned = legacyHero.hungerWarned ?? false;
+      }
+      delete legacyHero.hunger;
+      delete legacyHero.maxHunger;
+      delete legacyHero.hungerWarned;
+    }
     // Friendly was retired. Cleanse old items rather than leaving an invisible
     // equipment lock or replacing it with a different, harmful curse.
     if (entity.type === 'item' && entity.curseId === 'friendly') {
@@ -147,6 +164,15 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
       if (legacy.feedingTurns === undefined) legacy.feedingTurns = legacy.healingTurns ?? 0;
       delete legacy.bloodProgress;
       delete legacy.healingTurns;
+    }
+    // Ration → Antidote: old saves decode through the historical wire alias
+    // in saveRegistry but still carry the ration name, description and art.
+    // Adopt the current identity from a fresh instance (Chalice precedent).
+    if (entity instanceof Antidote) {
+      const defaults = new Antidote(context);
+      entity.name = defaults.name;
+      entity.description = defaults.description;
+      entity.textureKey = defaults.textureKey;
     }
     // Scroll classes now carry the generic 'scroll' marker; older saves stored
     // a type-named texture (scroll-teleport, …). Normalise it — the visible
@@ -290,7 +316,7 @@ export function restoreRunState(context: GameContext, run: RunState): void {
   context.storeOpen = false;
   // Store stock saved before identification was knowledge-aware was forced
   // identified. Reopen it so an old save cannot reveal an unknown kind; shared
-  // knowledge still identifies what the hero has already learned. Rations,
+  // knowledge still identifies what the hero has already learned. Antidotes,
   // boots and glyph stones are recognizable on sight and keep their own state.
   for (const shop of context.shops.values()) {
     for (const slot of shop.stock) {

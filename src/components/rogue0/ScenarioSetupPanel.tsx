@@ -36,7 +36,7 @@ type Form = {
   heroClass: string
   level: number
   healthPoints?: number
-  hunger?: number
+  suppression?: number
   gold?: number
   talents: Record<string, number>
   replaceGear: boolean
@@ -65,7 +65,7 @@ function formFromScenario(scenario: Scenario): Form {
     heroClass: hero.class ?? DEFAULT_HERO_CLASS,
     level: hero.level ?? 1,
     healthPoints: hero.healthPoints,
-    hunger: hero.hunger,
+    suppression: hero.suppression ?? hero.hunger,
     gold: hero.gold,
     talents: { ...(hero.talents ?? {}) },
     replaceGear: scenario.inventory !== undefined,
@@ -97,7 +97,7 @@ function toScenario(form: Form): Scenario {
       class: form.heroClass,
       level: form.level,
       ...(form.healthPoints !== undefined ? { healthPoints: form.healthPoints } : {}),
-      ...(form.hunger !== undefined ? { hunger: form.hunger } : {}),
+      ...(form.suppression !== undefined ? { suppression: form.suppression } : {}),
       ...(form.gold !== undefined ? { gold: form.gold } : {}),
       ...(Object.keys(talents).length ? { talents } : {}),
     },
@@ -269,9 +269,9 @@ export default function ScenarioSetupPanel({
             <input type="number" min={1} placeholder="full" value={form.healthPoints ?? ''}
               onChange={event => patch({ healthPoints: numberOrUndefined(event.target.value) })} />
           </label>
-          <label>Food
-            <input type="number" min={0} max={100} placeholder="100" value={form.hunger ?? ''}
-              onChange={event => patch({ hunger: numberOrUndefined(event.target.value) })} />
+          <label>Suppression
+            <input type="number" min={0} max={100} placeholder="100" value={form.suppression ?? ''}
+              onChange={event => patch({ suppression: numberOrUndefined(event.target.value) })} />
           </label>
           <label>Gold
             <input type="number" min={0} placeholder="0" value={form.gold ?? ''}

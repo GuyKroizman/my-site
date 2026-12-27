@@ -259,7 +259,7 @@ for (let run = 0; run < 5; run++) {
     assert.equal(count('PotionOfStrength'), spec.strengthPotions);
     assert.equal(count('ScrollOfUpgrade'), spec.upgradeScrolls);
     assert.equal(count('Boss'), isMawFloor(floor) ? 1 : 0, `Maw boss floor ${floor}`);
-    assert.ok(count('Ration') >= 1);
+    assert.ok(count('Antidote') >= 1);
     assert.equal(count('Chest'), chasmRoom ? 3 : 2,
       'two real treasure chests accompany the encounter roster, plus the chasm room treasure');
     // A chasm room always carries exactly one Potion of Levitation, now placed
@@ -317,10 +317,10 @@ for (let run = 0; run < 5; run++) {
     assert.equal(count('Mimic'), !progression.isBossFloor(floor) && floor >= 2 ? 1 : 0,
       'no mimic disguises itself on a boss floor');
     if (isMawFloor(floor)) {
-      // A Maw arena carries the boss, two chests, one ration and the hidden
+      // A Maw arena carries the boss, two chests, one antidote and the hidden
       // room's gold, nothing else.
       const nameOf = item => item.kind ?? item.constructor?.name;
-      const allowed = new Set(['Boss', 'Chest', 'Ration', 'Gold']);
+      const allowed = new Set(['Boss', 'Chest', 'Antidote', 'Gold']);
       const strays = items.filter(item => !allowed.has(nameOf(item)));
       assert.deepEqual(strays.map(nameOf), [],
         `boss floor ${floor} holds no other monsters, loot or bone piles`);
@@ -334,7 +334,7 @@ for (let run = 0; run < 5; run++) {
     } else if (isWandFactoryFloor(floor)) {
       const nameOf = item => item.kind ?? item.constructor?.name;
       const allowed = new Set(['FirePotionThrower', 'Skeleton', 'Goblin', 'FireElemental',
-        'Chest', 'Ration', 'Gold', 'PotionOfLiquidFlame', 'WandOfFirebolt']);
+        'Chest', 'Antidote', 'Gold', 'PotionOfLiquidFlame', 'WandOfFirebolt']);
       const strays = items.filter(item => !allowed.has(nameOf(item)));
       assert.deepEqual(strays.map(nameOf), [],
         'the factory keeps the sparse boss-floor policy apart from its authored flask and gift wands');

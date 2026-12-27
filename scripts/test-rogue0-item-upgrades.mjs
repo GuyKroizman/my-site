@@ -468,8 +468,8 @@ const Chalice = itemClass('ChaliceOfNutrition', {
   removeEffect(_player, id) { assert.ok(['chalice-nourishment', 'chalice-regeneration', 'chalice-drain'].includes(id), `unexpected chalice effect ${id}`); effect = undefined; },
 });
 const context = { messages: [], player: {
-  name: 'Elf', healthPoints: 99, maxHealthPoints: 100, hunger: 90, maxHunger: 100,
-  restoreHunger(amount) { this.hunger = Math.min(this.maxHunger, this.hunger + amount); },
+  name: 'Elf', healthPoints: 99, maxHealthPoints: 100, suppression: 90, maxSuppression: 100,
+  restoreSuppression(amount) { this.suppression = Math.min(this.maxSuppression, this.suppression + amount); },
 } };
 const chalice = new Chalice(context);
 // Artifact identity and flavor are visible, but upgrades and curses stay hidden.
@@ -508,7 +508,7 @@ for (let tick = 0; tick < EQUIPMENT_IDENTIFY_USES; tick++) chalice.refresh();
 context.player.artifact = savedArtifact;
 assert.equal(chalice.identified, true, 'extended wear identifies an artifact');
 function feedingTick(missing = 10) {
-  context.player.hunger = context.player.maxHunger - missing;
+  context.player.suppression = context.player.maxSuppression - missing;
   effect.tick(context.player, context);
 }
 // Use the actual monster death callback, including its XP/kill accounting.
@@ -518,18 +518,18 @@ const monster = Object.assign(Object.create(Monster.prototype), {
 });
 context.player.gainXp = () => {};
 monster.onDestroy();
-assert.ok(chalice.displayDescription.includes('Slowly nourishes you'), 'description stays short');
+assert.ok(chalice.displayDescription.includes('Slowly restores your suppression'), 'description stays short');
 context.player.artifact = chalice;
 for (let level = 1; level <= 10; level++) {
   assert.equal(chalice.level, level);
   assert.equal(chalice.feedingInterval, 16 - level);
-  feedingTick(0); // Full hunger resets the feeding clock.
+  feedingTick(0); // Full suppression resets the feeding clock.
   for (let turn = 1; turn < chalice.feedingInterval; turn++) {
     feedingTick();
-    assert.equal(context.player.hunger, 90, 'no early feeding');
+    assert.equal(context.player.suppression, 90, 'no early feeding');
   }
   feedingTick();
-  assert.equal(context.player.hunger, 91, 'feeds exactly one food');
+  assert.equal(context.player.suppression, 91, 'restores exactly one suppression');
   assert.equal(context.player.healthPoints, 99, 'feeding never heals directly');
   for (let i = 0; i < 100; i++) feedingTick();
   assert.equal(chalice.level, level, 'feeding never grants levels');
@@ -538,26 +538,26 @@ for (let level = 1; level <= 10; level++) {
   assert.equal(chalice.killsToNextLevel, threshold);
   for (let i = 0; i < threshold - 1; i++) monster.onDestroy();
   assert.equal(chalice.level, level, 'must not level early');
-  assert.equal(chalice.displayDescription, 'Slowly nourishes you while equipped.', 'progress is not shown in the description');
-  context.player.hunger = context.player.maxHunger;
-  monster.onDestroy(); // Kills count even at full hunger.
+  assert.equal(chalice.displayDescription, 'Slowly restores your suppression while equipped.', 'progress is not shown in the description');
+  context.player.suppression = context.player.maxSuppression;
+  monster.onDestroy(); // Kills count even at full suppression.
   assert.equal(chalice.level, level + 1);
 }
 for (let i = 0; i < 1000; i++) { monster.onDestroy(); feedingTick(); }
 assert.equal(chalice.level, 10);
-// The 1000 resets above end mid-cycle, so tick (without resetting hunger)
+// The 1000 resets above end mid-cycle, so tick (without resetting suppression)
 // until the next pulse lands, at most one interval away.
-for (let i = 0; i < chalice.feedingInterval && context.player.hunger !== 91; i++) effect.tick(context.player, context);
-assert.equal(context.player.hunger, 91);
+for (let i = 0; i < chalice.feedingInterval && context.player.suppression !== 91; i++) effect.tick(context.player, context);
+assert.equal(context.player.suppression, 91);
 assert.equal(context.player.healthPoints, 99, 'the chalice never restores health');
-assert.equal(chalice.displayDescription, 'Slowly nourishes you while equipped.');
+assert.equal(chalice.displayDescription, 'Slowly restores your suppression while equipped.');
 upgrade(chalice);
 assert.equal(chalice.level, 10, 'generic upgrades must respect the artifact cap');
-context.player.hunger = context.player.maxHunger - 1;
-for (let i = 0; i < chalice.feedingInterval && context.player.hunger !== 100; i++) effect.tick(context.player, context);
-assert.equal(context.player.hunger, 100);
+context.player.suppression = context.player.maxSuppression - 1;
+for (let i = 0; i < chalice.feedingInterval && context.player.suppression !== 100; i++) effect.tick(context.player, context);
+assert.equal(context.player.suppression, 100);
 assert.equal(context.player.healthPoints, 99);
-assert.ok(!context.messages.some(message => message.includes('nourishes')), 'passive chalice feeding is silent');
+assert.ok(!context.messages.some(message => message.includes('restores your suppression')), 'passive chalice restoration is silent');
 chalice.unequip(); assert.equal(effect, undefined);
 
 // Actual inventory cell renderer: backpack/unidentified and equipped/identified
@@ -616,17 +616,17 @@ function pngPixels(path) {
   }
   return pixels;
 }
-for (const name of ['ration', 'chalice-of-nutrition']) {
+for (const name of ['antidote', 'chalice-of-nutrition']) {
   const pixels = pngPixels(`src/games/rogue0/assets/items/${name}.png`);
   const alpha = Array.from(pixels).filter((_value, i) => i % 4 === 3);
   assert.ok(alpha.every(value => value === 0 || value === 255));
   assert.equal(alpha[0], 0); assert.ok(alpha.filter(value => value === 255).length > 65);
   for (let y = 4; y <= 8; y++) {
-    for (let x = name === 'ration' ? 4 : 6; x <= 8; x++) assert.equal(alpha[y * 16 + x], 255, `${name}: opaque interior`);
+    for (let x = name === 'antidote' ? 4 : 6; x <= 8; x++) assert.equal(alpha[y * 16 + x], 255, `${name}: opaque interior`);
   }
 }
-const Ration = itemClass('ration');
-assert.equal(new Ration({ messages: [] }).spriteTextureKey, 'ration');
+const Antidote = itemClass('antidote');
+assert.equal(new Antidote({ messages: [] }).spriteTextureKey, 'antidote');
 // Passive wand recharge follows world upkeep, not frames or actor speed.
 {
   const manager = new TurnManager({ log: dungeon.log, hasEffect: () => false, removeEffect() {} });

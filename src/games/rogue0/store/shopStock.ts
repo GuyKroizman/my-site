@@ -30,7 +30,7 @@ const weighted = (kinds: string[], weight = 1): WeightedKind[] => kinds.map(kind
 const SHOP_POTIONS: readonly WeightedKind[] = [...weighted(POTIONS), ...weighted(['potion-berserk'], 0.5)];
 
 export const SHOP_POOLS: readonly (readonly WeightedKind[])[] = [
-  [...SHOP_POTIONS, ...weighted(SCROLLS), ...weighted(['ration'], 4)],
+  [...SHOP_POTIONS, ...weighted(SCROLLS), ...weighted(['antidote'], 4)],
   [...weighted(WANDS, 3), ...weighted(RINGS, 2),
     ...weighted(['stone-blink'], 1),
     ...weighted(['stone-detect-curse'], 3),

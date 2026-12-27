@@ -24,7 +24,7 @@ const ai = load('src/games/rogue0/ai.ts', { dungeon, tiles, ...sight, hasEffect,
 const Monster = load('src/games/rogue0/monsters/monster.ts', {
   Entity, ...ai, dungeon, Gold: class {}, Phaser: { Math: { Between: () => 8 } },
 }).default;
-const MimicLootClasses = { PotionOfHealing: class {}, BerserkPotion: class {}, Ration: class {},
+const MimicLootClasses = { PotionOfHealing: class {}, BerserkPotion: class {}, Antidote: class {},
   StoneOfInfusion: class {}, WandOfFirebolt: class {}, WandOfFrost: class {}, WandOfLightning: class {},
   WandOfBlast: class {}, RingOfAccuracy: class {}, RingOfEvasion: class {}, RingOfElements: class {},
   RingOfHaste: class {}, RingOfMight: class {} };

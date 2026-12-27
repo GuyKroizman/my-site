@@ -5,7 +5,7 @@ import PF from 'pathfinding';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
 import { createHeroNavigation } from '../src/games/rogue0/heroNavigation.ts';
 import { createHeroInput } from '../src/games/rogue0/heroInput.ts';
-import { actionCost, starvationDamageDuring } from '../src/games/rogue0/timing.ts';
+import { actionCost, suppressionDamageDuring } from '../src/games/rogue0/timing.ts';
 const load = (name, bindings) => loadLogic(`src/games/rogue0/${name}.ts`, bindings);
 const tiles = load('tiles');
 const fov = load('fov', tiles);
@@ -1197,7 +1197,7 @@ function trapWalkSetup(map, heroX, heroY) {
   ctx.map.worldToTileY = y => y;
   const hero = Object.assign(new Entity(), {
     context: ctx, type: 'player', name: 'Hero', healthPoints: 30, maxHealthPoints: 30,
-    x: heroX, y: heroY, sprite: sprite(), protection: () => 0, hunger: 100,
+    x: heroX, y: heroY, sprite: sprite(), protection: () => 0, suppression: 100,
     movementSpeed: 1, attackDelay: 1, nextActionTime: 0, actionReady: true,
     effects: [], walkPath: [], inputBuffer: [], acknowledgedWalkEnemies: new Set(), actions: [],
     takeDamage(amount) { this.healthPoints -= amount; },
@@ -1213,7 +1213,7 @@ function trapWalkSetup(map, heroX, heroY) {
   ctx.entities = [hero];
   const nav = createHeroNavigation({ dungeon: flightDungeon, isModalOpen: () => false,
     hasEffect: flightEffects.hasEffect, isGrassConcealed: tiles.isGrassConcealed,
-    actionCost, starvationDamageDuring });
+    actionCost, suppressionDamageDuring });
   Object.assign(hero, {
     nextStepToward: (x, y) => nav.nextStepToward(hero, x, y),
     setWalkTarget: (x, y, target) => nav.setWalkTarget(hero, x, y, target),

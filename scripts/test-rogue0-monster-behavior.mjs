@@ -475,7 +475,7 @@ assert.equal(offspring.sprite.scale, 0.7, 'small swarm scale survives floor recr
 
 // Mimic chest dormancy is indefinite and distinct from timed monster sleep.
 {
-  const MimicLoot = { PotionOfHealing: class {}, BerserkPotion: class {}, Ration: class {},
+  const MimicLoot = { PotionOfHealing: class {}, BerserkPotion: class {}, Antidote: class {},
     StoneOfInfusion: class {}, WandOfFirebolt: class {}, WandOfFrost: class {}, WandOfLightning: class {},
     WandOfBlast: class {}, RingOfAccuracy: class {}, RingOfEvasion: class {}, RingOfElements: class {},
     RingOfHaste: class {}, RingOfMight: class {} };
@@ -522,8 +522,8 @@ assert.equal(offspring.sprite.scale, 0.7, 'small swarm scale survives floor recr
     [[MimicLoot.WandOfFirebolt, MimicLoot.WandOfFrost, MimicLoot.WandOfLightning, MimicLoot.WandOfBlast],
      [MimicLoot.RingOfAccuracy, MimicLoot.RingOfEvasion, MimicLoot.RingOfElements, MimicLoot.RingOfHaste, MimicLoot.RingOfMight]],
   ]);
-  assert.ok(!deep.loot.flat(2).includes(MimicLoot.Ration), 'mimics never drop rations');
-  // Saves under either legacy table (no-item, then ration-era) upgrade to the
+  assert.ok(!deep.loot.flat(2).includes(MimicLoot.Antidote), 'mimics never drop antidotes');
+  // Saves under either legacy table (no-item, then antidote-era) upgrade to the
   // new payout, once.
   Object.assign(deep, { loot: [false, false], gold: 3 });
   deep.restoreLegacyLoot(25);
@@ -531,10 +531,10 @@ assert.equal(offspring.sprite.scale, 0.7, 'small swarm scale survives floor recr
   assert.equal(deep.loot.length, 20, 'legacy loot table gains the item slots');
   assert.ok(deep.loot.includes(MimicLoot.StoneOfInfusion), 'legacy mimic can drop the enchantment stone');
   Object.assign(deep, { loot: [false, false, false, false, MimicLoot.PotionOfHealing,
-    MimicLoot.BerserkPotion, MimicLoot.Ration, MimicLoot.Ration], gold: 15 });
+    MimicLoot.BerserkPotion, MimicLoot.Antidote, MimicLoot.Antidote], gold: 15 });
   deep.restoreLegacyLoot(25);
-  assert.equal(deep.loot.length, 20, 'ration-era table upgrades to the current table');
-  assert.ok(!deep.loot.flat(2).includes(MimicLoot.Ration), 'upgraded mimic drops no rations');
+  assert.equal(deep.loot.length, 20, 'antidote-era table upgrades to the current table');
+  assert.ok(!deep.loot.flat(2).includes(MimicLoot.Antidote), 'upgraded mimic drops no antidotes');
   const upgradedLoot = deep.loot;
   deep.restoreLegacyLoot(25);
   assert.equal(deep.loot, upgradedLoot, 'loot upgrade only runs once');

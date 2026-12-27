@@ -57,6 +57,8 @@ export type Scenario = {
     class?: string;
     level?: number;
     healthPoints?: number;
+    suppression?: number;
+    // Legacy alias: pre-suppression scenario specs named the meter hunger.
     hunger?: number;
     gold?: number;
     talents?: Record<string, number>;
@@ -71,7 +73,7 @@ export type Scenario = {
 
 export type ScenarioCategory =
   | 'hero' | 'weapon' | 'armor' | 'ring' | 'wand'
-  | 'potion' | 'scroll' | 'food' | 'treasure' | 'monster';
+  | 'potion' | 'scroll' | 'antidote' | 'treasure' | 'monster';
 
 export type ScenarioCatalogEntry = {
   id: string;
@@ -90,7 +92,7 @@ type Catalog = {
 const ABSTRACT: ReadonlySet<unknown> = new Set<unknown>([Monster, BasicHero, Ring, Wand]);
 
 const CATEGORY_ORDER: ScenarioCategory[] = ['hero', 'monster', 'weapon', 'armor',
-  'ring', 'wand', 'potion', 'scroll', 'food', 'treasure'];
+  'ring', 'wand', 'potion', 'scroll', 'antidote', 'treasure'];
 
 // `X.prototype instanceof Base` is false when X *is* Base, and TieredWeapon /
 // TieredArmor are concrete spawnable classes as well as bases.
@@ -107,7 +109,7 @@ function categoryOf(ctor: ScenarioCtor): ScenarioCategory {
   if (/Potion/.test(ctor.name)) return 'potion';
   if (/Scroll/.test(ctor.name)) return 'scroll';
   if (isOrExtends(ctor, TieredArmor)) return 'armor';
-  if (/^(Ration)$/.test(ctor.name)) return 'food';
+  if (/^(Antidote)$/.test(ctor.name)) return 'antidote';
   if (/^(Gold|Chest|ChaliceOfNutrition|FangOfTheBeast|Shoe|StoneOfBlink|StoneOfDetectCurse|StoneOfSwap)$/.test(ctor.name)) {
     return 'treasure';
   }
@@ -190,7 +192,7 @@ export function normalizeScenario(input: unknown, maxFloor = 25): {
       errors.push(`Hero level must be an integer between 1 and ${MAX_SCENARIO_LEVEL}.`);
     } else hero.level = level;
   }
-  for (const key of ['healthPoints', 'hunger', 'gold'] as const) {
+  for (const key of ['healthPoints', 'suppression', 'hunger', 'gold'] as const) {
     if (heroRaw[key] === undefined) continue;
     const value = Number(heroRaw[key]);
     if (!Number.isFinite(value) || value < 0) errors.push(`Hero ${key} must be a non-negative number.`);
@@ -359,8 +361,9 @@ export function applyScenarioHero(hero: BasicHero, scenario: Scenario): void {
   hero.xp = 0;
   const maxHealth = hero.maxHealthPoints;
   hero.healthPoints = clampInt(spec.healthPoints ?? maxHealth, 1, maxHealth);
-  // 0 is allowed: starting at 0 Food is how the starvation path gets tested.
-  if (spec.hunger !== undefined) hero.hunger = clampInt(spec.hunger, 0, hero.maxHunger);
+  // 0 is allowed: starting at 0 suppression is how the Critical path gets tested.
+  const startingSuppression = spec.suppression ?? spec.hunger;
+  if (startingSuppression !== undefined) hero.suppression = clampInt(startingSuppression, 0, hero.maxSuppression);
   if (spec.gold !== undefined) hero.gold = Math.max(0, Math.floor(spec.gold));
   // Tier order matters: a deeper node cannot be learned before its parent.
   const authored = Object.entries(spec.talents ?? {}).sort(([a], [b]) =>

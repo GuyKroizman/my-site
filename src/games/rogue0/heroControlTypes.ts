@@ -1,6 +1,6 @@
 import type { Entity } from './entity';
 import type { GameContext } from './context';
-import type { ActionKind, actionCost, starvationDamageDuring } from './timing';
+import type { ActionKind, actionCost, suppressionDamageDuring } from './timing';
 import type dungeon from './dungeon';
 import type { hasEffect } from './effects';
 import type { hasLineOfSight } from './fov';
@@ -14,7 +14,7 @@ export type PointerPosition = Pick<Phaser.Input.Pointer, 'worldX' | 'worldY'>;
 // Explicit facade contract, shared by input/targeting/navigation. These fields
 // remain on the actor for compatibility; no controller is serialized in a save.
 export interface HeroControlHost extends Entity {
-  hunger: number;
+  suppression: number;
   inputBuffer: string[];
   walkPath: TilePosition[];
   acknowledgedWalkEnemies: Set<Entity>;
@@ -60,5 +60,5 @@ export type HeroControlServices = {
   hasLineOfSight: typeof hasLineOfSight;
   isModalOpen: typeof isModalOpen;
   actionCost: typeof actionCost;
-  starvationDamageDuring: typeof starvationDamageDuring;
+  suppressionDamageDuring: typeof suppressionDamageDuring;
 };

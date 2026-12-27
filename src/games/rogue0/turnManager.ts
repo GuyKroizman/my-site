@@ -77,7 +77,7 @@ export class TurnManager {
         for (const entity of actors) entity.context.simulationTime = this.time;
         const upkeep = this.nextTick <= this.time + 1e-9;
         if (upkeep) this.nextTick++;
-        // Hunger/regeneration/cooldowns use whole world-time units. Buffs
+        // Suppression/regeneration/cooldowns use whole world-time units. Buffs
         // retain their own tick phase, including fractional application times.
         // Deaths may mutate entities and drop loot while this loop runs.
         for (const entity of actors) {

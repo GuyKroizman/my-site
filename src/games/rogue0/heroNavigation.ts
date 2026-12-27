@@ -19,7 +19,7 @@ export function cancelAutoWalk(
 // execution; these operations never advance time except through spendTurn().
 export function createHeroNavigation(services: HeroControlServices) {
   const { dungeon, hasEffect, isGrassConcealed, isModalOpen,
-    actionCost, starvationDamageDuring, terrainFeatureAt } = services;
+    actionCost, suppressionDamageDuring, terrainFeatureAt } = services;
   // Count a tile the hero actually walked onto toward familiarity of the
   // worn armor and the wielded weapon. Forced displacement, teleports and
   // falls do not end on the intended tile, so they never reach either
@@ -142,16 +142,16 @@ export function createHeroNavigation(services: HeroControlServices) {
       const entity = hostileBodyAtTile(hero.context, step.x, step.y) ??
         dungeon.entityAtTile(hero.context, step.x, step.y);
       // Recheck before every action, including pickups/doors: speed and health
-      // can change during travel. Automatic starvation deaths are avoidable.
-      // The forecast matches the starving rules: 1 damage per upkeep tick,
-      // with no passive healing at zero food to offset it.
-      if (hero.hunger <= 0) {
+      // can change during travel. Automatic affliction deaths are avoidable.
+      // The forecast matches the Critical rules: 1 damage per upkeep tick,
+      // with no passive healing at zero suppression to offset it.
+      if (hero.suppression <= 0) {
         const action = entity && isHostile(entity) ? 'attack' : 'move';
         const duration = actionCost(hero, action, hero.currentWeapon()?.attackDelay ?? hero.attackDelay);
-        if (starvationDamageDuring(hero.context.simulationTime ?? 0, duration) >= hero.healthPoints) {
+        if (suppressionDamageDuring(hero.context.simulationTime ?? 0, duration) >= hero.healthPoints) {
           hero.walkPath = [];
           hero.walkTargetEntity = undefined;
-          dungeon.log(hero.context, 'Auto-walk stopped: starvation would kill you. Eat or heal before continuing.');
+          dungeon.log(hero.context, 'Auto-walk stopped: the affliction would kill you. Drink an antidote or heal before continuing.');
           return;
         }
       }

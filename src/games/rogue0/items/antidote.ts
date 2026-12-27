@@ -4,16 +4,16 @@ import type { EntityType } from "../entity";
 import { Entity, removeEntity } from "../entity";
 import dungeon from "../dungeon";
 
-export default class Ration extends Entity {
+export default class Antidote extends Entity {
   type: EntityType = "item";
   tier = 1;
-  textureKey = "ration";
+  textureKey = "antidote";
   equipSlot: "consumable" = "consumable";
 
   constructor(context: GameContext, x?: number, y?: number) {
     super();
-    this.name = "Ration of Food";
-    this.description = "A ration of bread and dried food. Fills your hunger.";
+    this.name = "Antidote";
+    this.description = "A special antidote for your affliction. It does not cure the evil affliction — nothing does — but it restores your suppression, holding the affliction in check for a while.";
     this.consumable = true;
     this.identified = true;
 
@@ -21,7 +21,7 @@ export default class Ration extends Entity {
   }
 
   get displayName(): string {
-    return this.identified ? this.name : "?ration";
+    return this.identified ? this.name : "?antidote";
   }
 
   equip() {
@@ -29,8 +29,8 @@ export default class Ration extends Entity {
       return;
     }
 
-    this.context.player.restoreHunger(this.context.player.maxHunger);
-    dungeon.log(this.context, `You eat the ${this.name}. You feel full.`);
+    this.context.player.restoreSuppression(this.context.player.maxSuppression);
+    dungeon.log(this.context, `You drink the ${this.name}. The evil recedes… for now.`);
     this.context.player.removeItem(this);
     removeEntity(this.context, this);
   }

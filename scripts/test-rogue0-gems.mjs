@@ -324,7 +324,7 @@ assert.equal(context.scene.input.enabled, true);
 {
   class ConfigMonster { constructor(_context, config) { this.loot = config.loot ?? []; this.gold = config.gold; } }
   const stub = {
-    Monster: ConfigMonster, BerserkPotion: class {}, PotionOfHealing: class {}, Ration: class {},
+    Monster: ConfigMonster, BerserkPotion: class {}, PotionOfHealing: class {}, Antidote: class {},
     StoneOfInfusion: class {}, WandOfFirebolt: class {}, WandOfFrost: class {}, WandOfLightning: class {},
     WandOfBlast: class {}, RingOfAccuracy: class {}, RingOfEvasion: class {}, RingOfElements: class {},
     RingOfHaste: class {}, RingOfMight: class {},
@@ -347,7 +347,7 @@ assert.equal(context.scene.input.enabled, true);
   assert.deepEqual(loot('Cultist'), [false, false, false, false]);
   // The mimic always pays out: empty slots fall back to its guaranteed purse
   // (15 gold at floor 5's band) — 45% gold, 20% healing, 20% berserk, 5% the
-  // enchantment stone, 10% a wand or a ring. No rations.
+  // enchantment stone, 10% a wand or a ring. No antidotes.
   assert.deepEqual(loot('Mimic'), [
     false, false, false, false, false, false, false, false, false,
     stub.PotionOfHealing, stub.PotionOfHealing, stub.PotionOfHealing, stub.PotionOfHealing,

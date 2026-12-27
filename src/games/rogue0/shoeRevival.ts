@@ -114,8 +114,8 @@ export function tryReviveHero(context: GameContext): boolean {
 
   // Common restore.
   player.healthPoints = player.maxHealthPoints;
-  player.hunger = player.maxHunger;
-  (player as any).hungerWarned = false;
+  player.suppression = player.maxSuppression;
+  (player as any).suppressionWarned = false;
   player.moving = false;
   player.actionReady = true;
   player.walkPath = [];

@@ -5,7 +5,7 @@ import { rollFoundUpgrade } from '../foundUpgrades';
 import { rollEquipmentGlyph } from '../equipmentGlyphs';
 import dungeon from '../dungeon';
 import Gold from './gold';
-import Ration from './ration';
+import Antidote from './antidote';
 import PotionOfHealing from './PotionOfHealing';
 import { thinTier1Armor } from '../progression';
 import { TieredArmor } from './tieredEquipment';
@@ -43,7 +43,7 @@ export default class Chest extends Entity {
       maybeCurse(armor);
       rollEquipmentGlyph(armor);
       this.contents = [roll < 5 ? new Gold(context, undefined, undefined, 10 + tier * 5)
-        : roll < 9 ? new Ration(context)
+        : roll < 9 ? new Antidote(context)
         : roll < 13 ? new Gold(context, undefined, undefined, 10 + tier * 5)
         : roll === 13 ? new PotionOfHealing(context)
         : roll < 17 ? new Gold(context, undefined, undefined, 10 + tier * 5)

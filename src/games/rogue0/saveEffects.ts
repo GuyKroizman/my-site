@@ -21,12 +21,12 @@ export function restoreEffects(saved: StatusEffect[], artifact?: unknown): Statu
         (effect.id === 'chalice-nourishment' || effect.id === 'chalice-regeneration')) {
       const restored = Object.assign(artifact.nourishEffect(), effect);
       restored.id = 'chalice-nourishment';
-      restored.name = 'Nourishment';
+      restored.name = 'Suppression';
       return restored;
     }
     if (artifact instanceof ChaliceOfNutrition && effect.id === 'chalice-drain') {
       const restored = Object.assign(artifact.drainEffect(), effect);
-      restored.name = 'Hunger Drain';
+      restored.name = 'Suppression Drain';
       return restored;
     }
     const create = factories.get(effect.id);

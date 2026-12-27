@@ -66,8 +66,8 @@ class BasicHero extends FakeEntity {
     this.xp = 0;
     this.maxHealthPoints = 30;
     this.healthPoints = 30;
-    this.hunger = 100;
-    this.maxHunger = 100;
+    this.suppression = 100;
+    this.maxSuppression = 100;
     this.gold = 0;
     this.backpack = [];
     this.quickslots = [undefined, undefined, undefined, undefined];
@@ -250,7 +250,7 @@ const {
 {
   const { scenario, errors } = normalizeScenario({
     floor: 12,
-    hero: { class: 'Warrior', level: 4, healthPoints: 2, hunger: 40, gold: 120, talents: { fury: 2, bogus: 1 } },
+    hero: { class: 'Warrior', level: 4, healthPoints: 2, suppression: 40, gold: 120, talents: { fury: 2, bogus: 1 } },
     inventory: [{ id: 'PotionOfFrost', count: 3, equip: true, cursed: true, upgrade: 2 }],
     monsters: { mode: 'replace', list: [{ kind: 'Goblin', count: 2, near: true, awake: true }] },
   });
@@ -304,13 +304,13 @@ const {
   const hero = new Warrior();
   applyScenarioHero(hero, {
     floor: 6,
-    hero: { level: 3, healthPoints: 5, hunger: 25, gold: 340, talents: { fury: 2 } },
+    hero: { level: 3, healthPoints: 5, suppression: 25, gold: 340, talents: { fury: 2 } },
   });
   assert.equal(hero.level, 3, 'level applied through gainXp');
   assert.equal(hero.maxHealthPoints, 40, 'levelling grants +5 max HP per level');
   assert.equal(hero.xp, 0, 'a scenario starts at the level floor, not mid-level');
   assert.equal(hero.healthPoints, 5, 'explicit HP wins');
-  assert.equal(hero.hunger, 25);
+  assert.equal(hero.suppression, 25);
   assert.equal(hero.gold, 340);
   assert.deepEqual(hero.learnedTalents, ['fury', 'fury']);
 }

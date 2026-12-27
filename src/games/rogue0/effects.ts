@@ -559,8 +559,8 @@ const EFFECT_DESCRIPTIONS: Record<string, string> = {
   "mind-vision": "Reveals living monsters and the tiles around them through fog. Wraiths cannot be sensed.",
   blinded: "Sight reduced to your tile; accuracy -25.",
   rooted: "Cannot move.",
-  "chalice-nourishment": "Restores food over time from the Chalice of Nutrition.",
-  "chalice-drain": "Drains food over time from a cursed Chalice of Nutrition."
+  "chalice-nourishment": "Restores suppression over time from the Chalice of Suppression.",
+  "chalice-drain": "Lets the evil affliction gnaw suppression over time from a cursed Chalice of Suppression."
 };
 
 export function describeEffect(effect: StatusEffect): string {

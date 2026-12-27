@@ -724,8 +724,8 @@ function infuseScene() {
   assert.equal(cursed.curseDescription, '', 'unidentified curses stay hidden in text');
   assert.doesNotMatch(cursed.displayDescription, /Sacrificial/);
   const clean = Object.assign(new Entity(), {
-    name: 'Ration', type: 'item', equipSlot: 'consumable',
-    description: 'A ration of dried food.',
+    name: 'Antidote', type: 'item', equipSlot: 'consumable',
+    description: 'A antidote of dried food.',
     identified: false, cursed: false, curseScanned: true,
   });
   assert.equal(clean.displayDescription, clean.baseDescription,
@@ -963,7 +963,7 @@ function trampleScenario() {
 
   const hero = Object.assign(new Entity(), {
     type: 'player', x: 1, y: 1, healthPoints: 10, effects: [], moving: false,
-    walkPath: [], inputBuffer: [], actionReady: true, hunger: 100, attackDelay: 1,
+    walkPath: [], inputBuffer: [], actionReady: true, suppression: 100, attackDelay: 1,
     backpack: [], acknowledgedWalkEnemies: new Set(),
   });
   hero.sprite = spriteStub();
@@ -999,7 +999,7 @@ function trampleScenario() {
   const navigation = createHeroNavigation({
     dungeon: dungeonLogic, isModalOpen: () => false, hasEffect: () => false,
     isGrassConcealed: () => false, actionCost: () => 1,
-    starvationDamageDuring: () => 0,
+    suppressionDamageDuring: () => 0,
   });
   return { ctx, hero, navigation, dropped };
 }
