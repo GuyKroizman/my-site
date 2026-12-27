@@ -1,7 +1,7 @@
 import type { GameContext } from "./context";
 import PF from "pathfinding";
 import { dungeonTheme } from "./dungeonTheme";
-import { bresenhamLine } from "./fov";
+import { bresenhamLine, cellsAlongLine } from "./fov";
 import type { Entity } from "./entity";
 import { removeEntity } from "./entity";
 import MirrorImage from "./monsters/mirrorImage";
@@ -1645,7 +1645,9 @@ const dungeon = {
   },
 
   // Trace in travel order, not entity-list order. Items and dead actors
-  // do not stop projectiles, and the launch tile is excluded.
+  // do not stop projectiles, and the launch tile is excluded. Grid cells the
+  // line clips at a corner count, so an ally standing diagonally in a doorway
+  // still blocks the shot rather than letting it slip past on a tie-break.
   firstActorInPath: function (
     context: GameContext,
     attacker: Entity,
@@ -1653,7 +1655,7 @@ const dungeon = {
     ty: number
   ): Entity | undefined {
     if (attacker.x === undefined || attacker.y === undefined) return undefined;
-    const points = bresenhamLine(attacker.x, attacker.y, tx, ty);
+    const points = cellsAlongLine(attacker.x, attacker.y, tx, ty);
     for (const [x, y] of points.slice(1)) {
       const actor = context.entities.find(e => {
         if (e === attacker || (e.type !== "enemy" && e.type !== "player") ||

@@ -786,6 +786,18 @@ assert.equal(rangedShots, 0, 'monsters do not shoot through allies');
 front.y = 1;
 rangedAI.enemyTurn(rear);
 assert.equal(rangedShots, 1, 'monsters shoot when the path clears');
+// Screenshot case: a goblin above-right fires diagonally down through the
+// doorway. Its centre line clips the corner of the blocker's tile, even though
+// old one-directional Bresenham skipped that cell.
+Object.assign(shooter, { x: 0, y: 0 });
+Object.assign(front, { x: 1, y: 1 });
+Object.assign(rear, { x: 2, y: 4 });
+assert.equal(realDungeon.firstActorInPath(shotContext, rear, 0, 0), front,
+  'an ally clipped by the arrow path blocks it in either direction');
+assert.equal(realDungeon.firstActorInPath(shotContext, shooter, 2, 4), front);
+rangedShots = 0;
+rangedAI.enemyTurn(rear);
+assert.equal(rangedShots, 0, 'a diagonal arrow does not pass a blocking ally');
 
 realDungeon.pathGrid = new PF.Grid(Array.from({ length: 7 }, () => Array(9).fill(0)));
 realDungeon.diagonalFinder = new PF.AStarFinder({ diagonalMovement: PF.DiagonalMovement.OnlyWhenNoObstacles });

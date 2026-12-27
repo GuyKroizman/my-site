@@ -68,6 +68,54 @@ export function bresenhamLine(
   return points;
 }
 
+// Grid cells whose interior the straight segment between two tile centres
+// crosses, in travel order from (x0, y0) to (x1, y1). Unlike Bresenham, this
+// is symmetric and includes cells clipped by the line's corner: a ray from
+// (2, 4) to (0, 0) also crosses (1, 1). Exact corner crossings skip the two
+// side cells that are touched only at a point, so diagonal shots between
+// adjacent side actors are not blocked by a mere grazing corner.
+export function cellsAlongLine(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number
+): Array<[number, number]> {
+  const cells: Array<[number, number]> = [[x0, y0]];
+  if (x0 === x1 && y0 === y1) return cells;
+
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const adx = Math.abs(dx);
+  const ady = Math.abs(dy);
+  const stepX = Math.sign(dx);
+  const stepY = Math.sign(dy);
+  const tDeltaX = adx === 0 ? Infinity : 1 / adx;
+  const tDeltaY = ady === 0 ? Infinity : 1 / ady;
+  let tMaxX = adx === 0 ? Infinity : 0.5 / adx;
+  let tMaxY = ady === 0 ? Infinity : 0.5 / ady;
+  let x = x0;
+  let y = y0;
+  const tieEpsilon = 1e-9;
+
+  while (x !== x1 || y !== y1) {
+    if (Math.abs(tMaxX - tMaxY) <= tieEpsilon) {
+      x += stepX;
+      y += stepY;
+      tMaxX += tDeltaX;
+      tMaxY += tDeltaY;
+    } else if (tMaxX < tMaxY) {
+      x += stepX;
+      tMaxX += tDeltaX;
+    } else {
+      y += stepY;
+      tMaxY += tDeltaY;
+    }
+    cells.push([x, y]);
+  }
+
+  return cells;
+}
+
 export type ProjectileTerrain = Pick<Terrain, 'getDoorState' | 'getTileState'>;
 
 // Physical blocking for a projectile is stricter than sight: a closed door or
