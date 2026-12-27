@@ -3,7 +3,7 @@ recordTestRun('store-glyph');
 import assert from 'node:assert/strict';
 import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 import { createShopState, buyShopItem } from '../src/games/rogue0/store/shopModel.ts';
-import { isShopFloor, planShopStock } from '../src/games/rogue0/store/shopStock.ts';
+import { isShopFloor, planShopStock, SHOP_POOLS } from '../src/games/rogue0/store/shopStock.ts';
 import { buyPrice } from '../src/games/rogue0/store/shopPricing.ts';
 import { createInventoryActions } from '../src/games/rogue0/inventory.ts';
 import { STORE_SLOTS } from '../src/games/rogue0/store/storeLayout.ts';
@@ -36,6 +36,13 @@ assert.equal(SHOP_ITEM_IDS['stone-infuse'], 'item:stone-of-infusion');
 // Strength potions are never stocked for sale, so they have no shop factory
 // entry and an injected strength plan cannot be shelved.
 assert.equal(SHOP_ITEM_IDS['potion-strength'], undefined, 'no shop factory entry for Strength potions');
+// Every kind a store can roll needs a factory binding, or opening that store
+// throws and leaves the scene stranded at the portal.
+for (const pool of SHOP_POOLS) {
+  for (const { kind } of pool) {
+    assert.ok(SHOP_ITEM_IDS[kind], `shop pool kind ${kind} has a factory entry`);
+  }
+}
 const strengthPlan = Array.from({ length: STORE_SLOTS }, () => ({ kind: 'antidote', tier: 1, level: 0, count: 1 }));
 strengthPlan[0] = { kind: 'potion-strength', tier: 1, level: 0, count: 1 };
 assert.throws(() => ensureShopState({ floor: 6, messages: [], entities: [] }, strengthPlan),
