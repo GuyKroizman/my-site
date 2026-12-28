@@ -6,6 +6,7 @@ import { applyInspectChoice, createGameContext, forgetInspectedEntity, isModalOp
 import { actionCost, suppressionDamageDuring } from '../src/games/rogue0/timing.ts';
 import { createHeroNavigation } from '../src/games/rogue0/heroNavigation.ts';
 import { createHeroTargeting } from '../src/games/rogue0/heroTargeting.ts';
+import { describeTile, describeTileLabel, isBackgroundTerrain } from '../src/games/rogue0/tiles.ts';
 import { createHeroInput } from '../src/games/rogue0/heroInput.ts';
 import { cursorDirection } from '../src/games/rogue0/heroControlRules.ts';
 import { createInventoryActions } from '../src/games/rogue0/inventory.ts';
@@ -525,36 +526,32 @@ for (const stale of ['floor', 'position', 'death', 'readiness', 'modal', 'none']
   assert.equal(f.context.inspectChoices.length, 1, 'unrelated entities leave the list alone');
 }
 
-// Grass and water are scenery, not interesting inspect targets when a chest or
-// mimic stands on them: the occupant is inspected directly with no picker.
+// Scenery never competes with an occupant, but remains inspectable on its own.
 {
   const f = fixture();
   const chest = { type: 'item', x: 3, y: 3, sprite: {}, displayName: 'Treasure Chest' };
   const mimic = { type: 'enemy', name: 'Mimic', x: 4, y: 3, sprite: {}, displayName: 'Mimic' };
-  f.context.entities.push(chest, mimic);
-  for (const [label, description] of [
-    ['Tall grass', 'Tall grass. Blocks sight in both directions.'],
-    ['Water', 'Water. Douses fire.']
+  const flies = { type: 'enemy', x: 5, y: 3, sprite: {}, displayName: 'Swarm of Flies' };
+  f.context.entities.push(chest, mimic, flies);
+  for (const state of [
+    { feature: 'grass' }, { feature: 'water' }, { feature: 'chasm' }, { feature: 'door', door: 'open' }
   ]) {
-    f.dungeon.inspectTileInfo = () => ({ label, description, background: true });
-    for (const [x, entity] of [[3, chest], [4, mimic]]) {
-      f.hero.inspectTile(x, 3);
+    const label = describeTileLabel(state, false);
+    const description = describeTile(state, false);
+    f.dungeon.inspectTileInfo = () => ({ label, description, background: isBackgroundTerrain(state) });
+    for (const entity of [chest, mimic, flies]) {
+      f.hero.inspectTile(entity.x, entity.y);
       assert.equal(f.context.inspectChoices, undefined,
         `${label} must not open a picker for ${entity.displayName}`);
       assert.equal(f.context.inspectedEntity, entity);
       assert.equal(f.context.inspectedTerrain, undefined);
     }
+    f.hero.inspectTile(6, 3);
+    assert.equal(f.context.inspectChoices, undefined);
+    assert.equal(f.context.inspectedTerrain, description);
   }
-  // A notable terrain feature still gets its own row beside the occupant.
-  f.dungeon.inspectTileInfo = () => ({ label: 'Dart trap', description: 'A dart trap.', background: false });
-  f.hero.inspectTile(3, 3);
-  assert.deepEqual(f.context.inspectChoices.map(choice => choice.kind), ['entity', 'terrain']);
-  // Scenery still describes itself when nothing else is on the tile.
-  f.context.entities = [f.hero];
-  f.dungeon.inspectTileInfo = () => ({ label: 'Tall grass', description: 'Tall grass.', background: true });
-  f.hero.inspectTile(3, 3);
-  assert.equal(f.context.inspectChoices, undefined);
-  assert.equal(f.context.inspectedTerrain, 'Tall grass.');
+  assert.equal(isBackgroundTerrain({ feature: 'door', door: 'closed' }), false);
+  assert.equal(isBackgroundTerrain({ feature: 'trap', trap: 'visible' }), false);
 }
 
 // Pinch/pan/modal taps never become walk commands; stairs dispatch only while

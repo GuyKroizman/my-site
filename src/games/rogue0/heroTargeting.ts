@@ -114,10 +114,8 @@ export function createHeroTargeting(services: HeroControlServices) {
       // Never reveal terrain the hero cannot see, even when a wide body is
       // visible through a different cell.
       const info = tileVisible ? dungeon.inspectTileInfo?.(x, y) : undefined;
-      // Terrain is its own entry whenever it says more than plain floor, so an
-      // item on a trap never hides the trap (and vice versa). Grass and water
-      // are only scenery: when an occupant shares the tile they are ignored so
-      // the picker offers just the non-terrain things worth inspecting.
+      // Occupants take priority over scenery, but an item on a trap must
+      // still let the player inspect either one.
       const choices: InspectChoice[] = entities.map(entity => ({ kind: 'entity', entity }));
       const terrainIsScenery = entities.length > 0 && info?.background === true;
       if (info?.label && !terrainIsScenery) {

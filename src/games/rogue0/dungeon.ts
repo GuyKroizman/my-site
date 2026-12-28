@@ -429,8 +429,7 @@ const dungeon = {
   // not reveal hidden traps (those stay invisible until stepped on).
   // `label` is a short name for the shared-tile choice list; it is undefined
   // when the terrain is ordinary, so item-only tiles need no extra step.
-  // `background` marks scenery (grass/water) that the picker skips when a
-  // creature or item already occupies the tile.
+  // `background` marks scenery the picker skips when inspecting an occupant.
   inspectTileInfo: function (x: number, y: number): { label?: string; description: string; illustration?: string; background?: boolean } {
     const tiles = terrainFor(this.context!);
     const state = tiles.getTileState(x, y);
