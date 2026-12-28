@@ -398,7 +398,9 @@ export function playSfxBuffer(key: string, volume = 0.64, delay = 0): boolean {
   const source = c.createBufferSource();
   source.buffer = buffer;
   const gain = c.createGain();
-  gain.gain.setValueAtTime(volume, c.currentTime + delay);
+  // The flask's sharp opening pop needs less gain than the skeleton's rattle.
+  const clipVolume = key === 'flask-burst' ? volume * 0.65 : volume;
+  gain.gain.setValueAtTime(clipVolume, c.currentTime + delay);
   source.connect(gain);
   gain.connect(c.destination);
   source.start(c.currentTime + delay);
