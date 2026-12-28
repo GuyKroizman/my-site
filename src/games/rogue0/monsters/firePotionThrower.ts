@@ -57,6 +57,12 @@ export default class FirePotionThrower extends Monster {
     }, x, y);
   }
 
+  init(context: GameContext, x?: number, y?: number) {
+    super.init(context, x, y);
+    // Restored throwers also run init, even in saves that predate this clip.
+    this.deathSfxKey = 'flask-burst';
+  }
+
   turn(): void {
     if (this.waitWhileSleeping()) return;
     if (this.abilityCooldown > 0) this.abilityCooldown--;

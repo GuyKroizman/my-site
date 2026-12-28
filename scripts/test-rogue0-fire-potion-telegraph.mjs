@@ -8,7 +8,10 @@ import { encodeGraph, decodeGraph } from '../src/games/rogue0/saveCodec.ts';
 import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 
 const { actionCost } = load('src/games/rogue0/timing.ts');
-const { Entity } = load('src/games/rogue0/entity.ts', { actionCost });
+const deathClips = [];
+const { Entity, removeEntity } = load('src/games/rogue0/entity.ts', {
+  actionCost, playSfxBuffer(key) { deathClips.push(key); return true; }
+});
 Entity.prototype.init = function (context, x, y) {
   Object.assign(this, { context, x, y, effects: [], nextActionTime: 0, actionReady: false });
 };
@@ -83,6 +86,14 @@ function setup() {
   const update = manager.update.bind(manager);
   manager.update = () => update(context.entities);
   return { context, player, thrower, manager, turns: () => turns };
+}
+
+{
+  const { context, thrower } = setup();
+  thrower.onDestroy = () => {};
+  removeEntity(context, thrower);
+  removeEntity(context, thrower);
+  assert.deepEqual(deathClips, ['flask-burst'], 'one flask pop per kill, without the generic death sound');
 }
 
 // --- Three own turns, not world-time ticks ----------------------------------
@@ -271,6 +282,9 @@ function setup() {
   assert.equal(decoded.thrower.targetX, 5);
   assert.equal(decoded.thrower.targetY, 7);
   assert.equal(decoded.thrower.abilityCooldown, 1);
+  delete decoded.thrower.deathSfxKey;
+  decoded.thrower.init(thrower.context, 13, 10);
+  assert.equal(decoded.thrower.deathSfxKey, 'flask-burst', 'old saves get the death clip on restore');
 }
 
 // --- The burst can fuse floor wands to the right -------------------------------

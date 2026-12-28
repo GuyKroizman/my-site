@@ -46,7 +46,7 @@ function fixture({ width = 16, height = 16, scale = 1, flipX = false } = {}) {
 assert.equal(monsterDeathStyle('Skeleton'), undefined, 'skeleton keeps its own animation');
 assert.equal(monsterDeathStyle('Unknown'), undefined);
 assert.equal(monsterDeathStyle('toString'), undefined, 'only registered identities match');
-assert.equal(new Set(Object.values(MONSTER_DEATH_STYLES)).size, 14, 'each supported identity has its own style');
+assert.equal(new Set(Object.values(MONSTER_DEATH_STYLES)).size, 15, 'each supported identity has its own style');
 for (const [name, style] of Object.entries(MONSTER_DEATH_STYLES)) {
   const width = ['The Writhing Maw', 'Bone Lord'].includes(name) ? 24 : 16;
   const height = ['Ghoul', 'Brute', 'Quloptsh'].includes(name) ? 22 : name === 'Cultist' ? 24 : width;
@@ -116,6 +116,27 @@ assert.ok(pose('illusion', 0.5, 0).x < 0 && pose('illusion', 0.5, 1).x > 0);
 assert.ok(monsterDeathMotes('slam', DEATH_DURATIONS.slam / 2).length > 0);
 assert.ok(monsterDeathMotes('robe', DEATH_DURATIONS.robe / 2).every(mote => mote.y < -4));
 
+{
+  const f = fixture({ scale: 1.2 });
+  f.sprite.x -= 5; // A movement tween was interrupted by the fatal hit.
+  f.context.visibleTiles = new Set(['1,3', '2,3', '3,3', '2,2', '2,4']);
+  playMonsterDeath(f.context, f.sprite, 'Fire Potion Thrower', 2, 3);
+  const pixelsAt = elapsed => { f.tick(elapsed); return f.graphics.quads.length; };
+  const flash = pixelsAt(0);
+  const peak = pixelsAt(110);
+  assert.ok(peak > flash && f.graphics.quads.some(q => q.color === 0xfffee1));
+  assert.equal(f.images[0].alpha, 0, 'the flash consumes the thrower');
+  const sparks = pixelsAt(340);
+  assert.ok(sparks > 0 && sparks < peak, 'only scattered embers remain');
+  for (let ms = 0; ms <= DEATH_DURATIONS['flask-burst']; ms += 5) {
+    f.tick(ms);
+    for (const { rect: [x, y, w, h] } of f.graphics.quads) {
+      assert.ok(x >= 32 && y >= 48 && x + w <= 48 && y + h <= 64, 'burst stays inside the death tile');
+    }
+  }
+  assert.equal(pixelsAt(DEATH_DURATIONS['flask-burst']), 0);
+}
+
 for (const action of ['shutdown', 'floor', 'level']) {
   const f = fixture(); playMonsterDeath(f.context, f.sprite, 'Wraith');
   if (action === 'shutdown') f.events.emit('shutdown');
@@ -172,7 +193,7 @@ for (const hidden of [{ visible: false }, { alpha: 0 }]) {
     ['quloptsh', 'Quloptsh'], ['deadlyFrog', 'Deadly Frog'], ['mimic', 'Mimic'],
     ['wraith', 'Wraith'], ['swarmOfFlies', 'Swarm of Flies'], ['boss', 'The Writhing Maw'],
     ['elemental', 'Fire Elemental', 'FireElemental'], ['elemental', 'Ice Elemental', 'IceElemental'],
-    ['elemental', 'Lightning Elemental', 'ShockElemental'],
+    ['elemental', 'Lightning Elemental', 'ShockElemental'], ['firePotionThrower', 'Fire Potion Thrower'],
   ];
   for (const [file, name, exportName = 'default'] of roster) {
     const Type = loadLogic(`src/games/rogue0/monsters/${file}.ts`, { Monster })[exportName];
@@ -194,4 +215,4 @@ for (const hidden of [{ visible: false }, { alpha: 0 }]) {
   assert.equal(f.images.length, 4);
   assert.equal(sounds, roster.length, 'illusion expiry never becomes a real monster death');
 }
-console.log('Monster deaths: 14 distinct styles, atlas cuts, motion, visibility, scaling, cleanup and removal integration passed.');
+console.log('Monster deaths: 15 distinct styles, atlas cuts, motion, visibility, scaling, cleanup and removal integration passed.');

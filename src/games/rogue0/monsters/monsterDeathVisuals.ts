@@ -9,7 +9,7 @@ export const MONSTER_DEATH_STYLES = {
   Goblin: 'topple', Ghoul: 'crumple', Brute: 'slam', Cultist: 'robe',
   Quloptsh: 'melt', 'Deadly Frog': 'belly-flop', Mimic: 'splinter',
   Wraith: 'dissolve', 'Swarm of Flies': 'scatter',
-  'Fire Elemental': 'embers', 'Ice Elemental': 'shatter',
+  'Fire Elemental': 'embers', 'Ice Elemental': 'shatter', 'Fire Potion Thrower': 'flask-burst',
   'Lightning Elemental': 'discharge', 'The Writhing Maw': 'deflate',
   'Bone Lord': 'deflate', // legacy name: old saves keep their death animation
   'Mirror Image': 'illusion',
@@ -18,11 +18,11 @@ export type MonsterDeathStyle = typeof MONSTER_DEATH_STYLES[keyof typeof MONSTER
 export const DEATH_DURATIONS: Record<MonsterDeathStyle, number> = {
   topple: 800, crumple: 900, slam: 950, robe: 1000, melt: 900,
   'belly-flop': 850, splinter: 850, dissolve: 1000, scatter: 700,
-  embers: 900, shatter: 850, discharge: 550, deflate: 1200, illusion: 650,
+  embers: 900, shatter: 850, discharge: 550, deflate: 1200, illusion: 650, 'flask-burst': 460,
 };
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const ease = (n: number) => { const t = clamp(n); return t * t * (3 - 2 * t); };
-const BODY_STYLES = new Set<MonsterDeathStyle>(['topple', 'crumple', 'slam', 'robe', 'melt', 'belly-flop', 'deflate']);
+const BODY_STYLES = new Set<MonsterDeathStyle>(['topple', 'crumple', 'slam', 'robe', 'melt', 'belly-flop', 'deflate', 'flask-burst']);
 export type DeathPart = { x: number; y: number; width: number; height: number };
 
 export function monsterDeathStyle(name: string): MonsterDeathStyle | undefined {
@@ -105,6 +105,8 @@ export function monsterDeathPose(style: MonsterDeathStyle, part: DeathPart, inde
       pose.angle = (index % 2 ? 1 : -1) * 150 * t;
       pose.alpha = 1 - t; break;
     }
+    case 'flask-burst':
+      pose.alpha = 1 - ease(t / 0.22); break;
     case 'embers':
       pose.x = Math.sin(index * 2.4) * 7 * t;
       pose.y = -(9 + index % 4 * 3) * t;
@@ -138,9 +140,41 @@ export function monsterDeathPose(style: MonsterDeathStyle, part: DeathPart, inde
   return pose;
 }
 
+/** A hot flash that burns out from the centre, leaving a few rising sparks.
+ * Motes are relative to the bottom centre of the thrower's 16px tile. */
+function flaskBurst(t: number) {
+  const pixels = [];
+  const spread = 1 - (1 - clamp(t / 0.32)) ** 2;
+  const burn = ease((t - 0.22) / 0.48);
+  if (burn < 1) {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x - 7.5, dy = y - 8.5 + 2 * t;
+      const angle = Math.atan2(dy, dx);
+      const edge = 2 + spread * (4 + Math.sin(5 * angle) + 0.6 * Math.cos(8 * angle));
+      const depth = edge - Math.hypot(dx, dy);
+      if (depth < 0 || depth > 8 * (1 - burn)) continue;
+      const heat = depth + 1.5 - 5 * t;
+      const color = heat > 3 ? 0xfffee1 : heat > 1.5 ? 0xffdf55 : heat > 0 ? 0xff8124 : 0xe43c19;
+      pixels.push({ x: x - 8, y: y - 16, size: 1, color, alpha: 1 - burn });
+    }
+  }
+  const alpha = spread * (1 - ease((t - 0.5) / 0.5));
+  if (alpha === 0) return pixels;
+  for (let i = 0; i < 9; i++) {
+    const angle = i * 2.4;
+    const radius = spread * (5 + i % 3);
+    const x = Math.round(7.5 + radius * Math.cos(angle));
+    const y = Math.round(8 + radius * Math.sin(angle) - 4 * t * t);
+    if (y < 0) continue;
+    pixels.push({ x: x - 8, y: y - 16, size: 1, color: i % 2 ? 0xffdc57 : 0xff7925, alpha });
+  }
+  return pixels;
+}
+
 /** Cosmetic dust, soul motes and droplets. Never create damage or poison here. */
 export function monsterDeathMotes(style: MonsterDeathStyle, elapsed: number) {
   const t = clamp(elapsed / DEATH_DURATIONS[style]);
+  if (style === 'flask-burst') return flaskBurst(t);
   const palette: Partial<Record<MonsterDeathStyle, number>> = {
     slam: 0xa68c71, robe: 0xb88cff, melt: 0x8ca648, 'belly-flop': 0x95b84b, deflate: 0xb8ae65,
   };
@@ -168,8 +202,11 @@ export function playMonsterDeath(context: GameContext, sprite: Phaser.GameObject
   const cells = [...footprintTiles(footprint, x, y)].map(([cx, cy]) => `${cx},${cy}`);
   const flipX = sprite.flipX, flipY = sprite.flipY;
   const width = sprite.frame.width, height = sprite.frame.height;
-  const sx = Math.abs(sprite.scaleX), sy = Math.abs(sprite.scaleY);
-  const left = sprite.x - sprite.displayOriginX * sx, top = sprite.y - sprite.displayOriginY * sy;
+  // A fatal hit can interrupt a tween. Keep the flask burst fixed to the death tile.
+  const tileBound = style === 'flask-burst';
+  const sx = tileBound ? 1 : Math.abs(sprite.scaleX), sy = tileBound ? 1 : Math.abs(sprite.scaleY);
+  const left = tileBound ? x * 16 : sprite.x - sprite.displayOriginX * sx;
+  const top = tileBound ? y * 16 : sprite.y - sprite.displayOriginY * sy;
   const alpha = sprite.alpha, depth = Math.min(99, sprite.depth);
   const parts = monsterDeathParts(style, width, height);
   const images = parts.map((part, index) => {
