@@ -14,17 +14,13 @@ import type BasicHero from "./classes/basicHero";
 import Wand from "./items/wand";
 import { cursorDirection } from "./heroControlRules";
 import { attachTooltip } from "./tooltip";
-import { addFireGlyphFlames, isFireGlyph, isBladeFire } from "./fireGlyphVisuals";
+import { addItemIcon } from "./itemIcon";
 
 type Action = "use" | "equip" | "unequip" | "drop" | "throw";
 
 const PAD = 16;
 const CELL = 38;
 const GAP = 6;
-// Item artwork is 16px and the UI scene draws at 1:1. Scale it up to fill the
-// cell so the icons read as big as they do in the dungeon (an even factor keeps
-// the pixel art crisp under pixelArt rendering).
-const ICON_SCALE = 2;
 const EQUIP_COLS = 5;
 const BACKPACK_COLS = 4;
 const TITLE_BAR_H = 34;
@@ -652,25 +648,7 @@ export class InventoryWindow {
 
     if (item) {
       const disabled = !this.cellEligible(item);
-      // A fire glyph is visible before identification, like its [Fire] name
-      // suffix, so its flames show on unknown gear too.
-      const fireGlyph = isFireGlyph(item);
-      const blade = isBladeFire(item);
-      if (fireGlyph) {
-        addFireGlyphFlames(this.scene, this.winRoot!, x + CELL / 2, y + CELL / 2, false, blade);
-      }
-      // Identification hides properties, not the artwork already visible on the floor.
-      // Icons draw at ICON_SCALE (not the half-size, centred floor presentation
-      // in rendering.presentFloorItem, which applies to the dungeon only).
-      const icon = this.scene.add
-        .sprite(x + CELL / 2, y + CELL / 2, item.spriteTextureKey, item.spriteFrame)
-        .setOrigin(0.5)
-        .setScale(ICON_SCALE);
-      if (item.tint) icon.tint = item.tint;
-      this.winRoot!.add(icon);
-      if (fireGlyph) {
-        addFireGlyphFlames(this.scene, this.winRoot!, x + CELL / 2, y + CELL / 2, true, blade);
-      }
+      addItemIcon(this.scene, this.winRoot, item, x + CELL / 2, y + CELL / 2);
 
       // Stack count in the bottom-right corner.
       if (item.count > 1) {
@@ -749,24 +727,7 @@ export class InventoryWindow {
     this.menuRoot.add(panel);
 
     // Use the same artwork as the floor and inventory, even before identification.
-    const iconCenterX = iconX + iconSize / 2;
-    const iconCenterY = ay + iconSize / 2;
-    const fireGlyph = isFireGlyph(item);
-    const blade = isBladeFire(item);
-    if (fireGlyph) {
-      addFireGlyphFlames(this.scene, this.menuRoot, iconCenterX, iconCenterY, false, blade);
-    }
-    const icon = this.scene.add.sprite(
-      iconCenterX,
-      iconCenterY,
-      item.spriteTextureKey,
-      item.spriteFrame
-    ).setScale(ICON_SCALE);
-    if (item.tint) icon.tint = item.tint;
-    this.menuRoot.add(icon);
-    if (fireGlyph) {
-      addFireGlyphFlames(this.scene, this.menuRoot, iconCenterX, iconCenterY, true, blade);
-    }
+    addItemIcon(this.scene, this.menuRoot, item, iconX + iconSize / 2, ay + iconSize / 2);
 
     const name = this.scene.add.text(iconX + iconSize + 12, ay, item.displayName, {
       fontFamily: `${FONT_MONO}, monospace`, fontSize: 18,

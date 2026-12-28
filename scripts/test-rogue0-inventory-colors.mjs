@@ -76,14 +76,39 @@ for (const identified of [false, true]) {
     assert.deepEqual([icons[0].key, icons[0].frame, icons[0].tint], [key, frame, item.tint]);
   }
 }
-// A fire glyph (visible even before identification) gets small flickering
-// flames along one side of the sword's diagonal blade: a slim halo/tongues
-// layer behind the icon and shorter licks over that edge in front.
-for (const glyph of ['', 'frost']) {
-  const plain = render({ ...item, glyph });
-  assert.equal(plain.tweens.length, 0, `a ${glyph || 'plain'} glyph animates nothing`);
-  assert.ok(!plain.children.some(child => child.rects), `a ${glyph || 'plain'} glyph draws no flames`);
+// New cues belong to blades only, even for glyphs shared with armor.
+for (const [spriteTextureKey, glyph] of [['weapon-shortsword', ''], ['weapon-greataxe', 'frost'], ['armor-mail', 'push']]) {
+  const plain = render({ ...item, spriteTextureKey, glyph });
+  assert.equal(plain.tweens.length, 0);
+  assert.ok(!plain.children.some(child => child.rects));
 }
+for (const key of ['weapon-dagger', 'weapon-shortsword', 'weapon-falchion', 'weapon-greatsword']) {
+  const shapes = new Set();
+  for (const glyph of ['frost', 'luck', 'range', 'push']) {
+    const sword = { ...item, spriteTextureKey: key, glyph };
+    const { children, icons, tweens } = render(sword);
+    const layers = children.filter(child => child.rects);
+    assert.equal(layers.length, 2, `${key} shows ${glyph} before identification`);
+    assert.deepEqual(children.slice(1), [layers[0], icons[0], layers[1]]);
+    assert.deepEqual(render({ ...sword, identified: true }).children.filter(c => c.rects).map(c => c.rects),
+      layers.map(c => c.rects), 'identifying does not change the glyph');
+    shapes.add(JSON.stringify(layers.flatMap(layer => layer.rects.map(rect => rect.slice(0, 4)))));
+    assert.deepEqual(tweens.map(t => t.targets), layers);
+    for (const tween of tweens) {
+      const layer = tween.targets;
+      assert.deepEqual(layer.position, [19, 19]);
+      assert.ok(layer.rects.length);
+      for (const [x, y, w, h] of layer.rects) {
+        assert.ok(Math.max(-x, x + w) * tween.scaleX < 19 && Math.max(-y, y + h) * tween.scaleY < 19,
+          `${glyph} fits the cell at full pulse`);
+      }
+      layer.emit('destroy');
+      assert.equal(tween.removed, true);
+    }
+  }
+  assert.equal(shapes.size, 4, 'the glyphs differ by shape, not just color');
+}
+// Fire keeps its flickering tongues along the cutting edge.
 {
   const fired = render({ ...item, glyph: 'fire', spriteTextureKey: 'weapon-dagger', spriteFrame: 0 });
   const flames = fired.children.filter(child => child.rects);
@@ -244,4 +269,4 @@ for (const glyph of ['', 'frost']) {
       'no Sort button while choosing an item target');
   }
 }
-console.log('Rogue0 inventory curse colors, hidden status, selection, pulse cleanup, fire glyph flames, item artwork and Sort button passed');
+console.log('Rogue0 inventory curse colors, hidden status, selection, pulse cleanup, blade glyphs, item artwork and Sort button passed');

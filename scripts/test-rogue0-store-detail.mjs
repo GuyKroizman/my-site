@@ -45,9 +45,9 @@ let drawn = [];
 function object(kind, x, y, width, height, value) {
   const result = { kind, x, y, width, height, value, handlers: {},
     setOrigin() { return this; }, setStrokeStyle() { return this; },
-    setInteractive() { return this; }, setScale() { return this; },
+    setInteractive() { return this; }, setScale(scale) { this.scale = scale; return this; },
     setColor() { return this; }, setCrop() { return this; },
-    setX(x) { this.x = x; return this; }, add() { return this; },
+    setX(x) { this.x = x; return this; }, add(child) { child.parent = this; return this; },
     on(name, action) { this.handlers[name] = action; return this; },
   };
   drawn.push(result);
@@ -57,9 +57,14 @@ scene.add = {
   rectangle: (x, y, w, h, color) => object('rect', x, y, w, h, color),
   image: (x, y) => object('image', x, y),
   container: (x, y) => object('container', x, y),
+  sprite: (x, y, key) => object('icon', x, y, 16, 16, key),
+  graphics: () => Object.assign(object('glyph'), {
+    setPosition(x, y) { Object.assign(this, { x, y }); },
+    setAlpha() {}, fillStyle() { return this; }, fillRect() {}, once() {},
+  }),
 };
+scene.tweens = { add: () => ({ remove() {} }) };
 scene.text = (x, y, value) => object('text', x, y, 0, 0, value);
-scene.icon = (_item, x, y, size) => object('icon', x, y, size, size);
 scene.children = { removeAll() { drawn = []; } };
 scene.cameras = { main: {
   width: 1280, height: 800,
@@ -118,4 +123,27 @@ scene.renderStore();
 assert.equal(scene.sellSelected, 0);
 assert.ok(drawn.some(o => o.value === 'You have nothing to sell.'));
 
-console.log('Store detail: stack counts, full sell-grid bounds, camera resizing, bottom-row taps and keyboard navigation passed');
+// A shelf icon moves with the panorama; its larger detail and sell icons do not.
+const blade = { ...items[0], spriteTextureKey: 'weapon-falchion', glyph: 'frost' };
+scene.scale = { width: 360, height: 640 };
+context.shop.stock[0] = { item: blade, price: 10 };
+context.player.backpack = [blade];
+scene.selected = 0;
+scene.detail = blade;
+for (const mode of ['shelves', 'sell', 'sell-detail']) {
+  scene.mode = mode;
+  scene.renderStore();
+  const icons = drawn.filter(o => o.kind === 'icon');
+  assert.equal(icons.length, mode === 'shelves' ? 1 : 2);
+  assert.ok(scene.artLayer, 'portrait shelves use panorama');
+  for (const [i, icon] of icons.entries()) {
+    const index = drawn.indexOf(icon);
+    for (const layer of [drawn[index - 1], drawn[index + 1]]) {
+      assert.equal(layer.kind, 'glyph');
+      assert.equal(layer.parent, i === 0 ? scene.artLayer : undefined);
+      assert.deepEqual([layer.x, layer.y], [icon.x, icon.y]);
+      assert.equal(layer.scale, 0.98 * icon.scale / 2, 'effect follows the rendered icon size');
+    }
+  }
+}
+console.log('Store detail: stack counts, full sell-grid bounds, camera resizing, bottom-row taps, keyboard navigation and glyph icons passed');
