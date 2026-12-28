@@ -18,7 +18,7 @@ const CENTRED_HALF_VIEW: FloorItemView = { scale: 0.5, centred: true };
 /** Artwork size and position for an item's floor texture. Glyph-stone keys are
  * GLYPH_STONE_TEXTURES ("glyph-stone-…"), potion appearances are "potion-N". */
 export function floorItemView(textureKey?: string): FloorItemView {
-  if (textureKey?.startsWith('glyph-stone-') || textureKey?.startsWith('potion-')) {
+  if (textureKey === 'antidote' || textureKey?.startsWith('potion-') || textureKey?.startsWith('glyph-stone-')) {
     return CENTRED_HALF_VIEW;
   }
   return FILLED_CELL_VIEW;

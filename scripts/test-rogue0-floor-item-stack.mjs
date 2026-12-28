@@ -16,7 +16,7 @@ assert.deepEqual(floorItemFanOffset(4), floorItemFanOffset(0), 'the fan pattern 
 
 // The fan is applied on top of the existing half-size artwork inset.
 assert.equal(floorItemInset(undefined), 0);
-assert.equal(floorItemInset('antidote'), 0);
+assert.equal(floorItemInset('antidote'), 4);
 assert.equal(floorItemInset('potion-3'), 4);
 assert.equal(floorItemInset('glyph-stone-blink'), 4);
 const tiny = { x: 100, y: 200, scale: 1, setScale(value) { this.scale = value; },
