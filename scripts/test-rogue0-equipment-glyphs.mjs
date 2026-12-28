@@ -180,12 +180,21 @@ assert.equal(glyphs.rollRandomGlyph(armorLike, seq([0.999])), 'push');
   assert.deepEqual(pushed, [[attacker, 1, 0]],
     'armor push knocks the attacker directly away');
 
-  armor.glyph = 'thorns';
-  taken = 0;
+  for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    attacker.x = victim.x + dx;
+    attacker.y = victim.y + dy;
+    dungeon.procArmorGlyph.call(fakeDungeon, ctx, victim, attacker, 5, 0);
+    assert.deepEqual(pushed.at(-1), [attacker, dx, dy], 'armor pushes back along the attack diagonal');
+  }
+
   pushed.length = 0;
   dungeon.procArmorGlyph.call(fakeDungeon, ctx, victim, attacker, 8, 1);
-  assert.equal(taken, 0, 'ranged attacks never trigger thorns');
   assert.equal(pushed.length, 0, 'ranged attacks never trigger armor push');
+
+  armor.glyph = 'thorns';
+  taken = 0;
+  dungeon.procArmorGlyph.call(fakeDungeon, ctx, victim, attacker, 8, 1);
+  assert.equal(taken, 0, 'ranged attacks never trigger thorns');
 }
 
 // --- Luck glyph improves monster drops ------------------------------------

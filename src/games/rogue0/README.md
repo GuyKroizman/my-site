@@ -589,8 +589,9 @@ monster killed by the fall all land at a random walkable spot on the next floor
 down instead of being destroyed. Falls on the final floor are still permanent.
 
 There is **no player shove ability**. `dungeon.knockback(context, target, dx, dy)`
-is an effect-level primitive for one cardinal tile of forced movement, with no
-extra victim action cost. Grounded actors pushed into chasms fall; levitating
+moves a target one tile in any of eight directions at no extra action cost to
+the target. Push armor knocks melee attackers directly away from the hero,
+including diagonally. Grounded actors pushed into chasms fall; levitating
 actors remain aloft. The existing floor-fall path handles player transitions
 outside the scheduler; monster falls use normal death removal. Forced collisions
 with walls, closed doors or map edges deal the scaled impact damage (see

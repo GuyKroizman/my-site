@@ -929,7 +929,8 @@ for (const flying of [false, true]) {
   ctx.entities.push(actor('enemy', 3, 2));
   assert.equal(flightDungeon.knockback(ctx, victim, 1, 0), false, 'no actor stacking');
   ctx.entities.pop();
-  assert.equal(flightDungeon.knockback(ctx, victim, 1, 1), false, 'cardinal vectors only');
+  assert.equal(flightDungeon.knockback(ctx, victim, 0, 0), false, 'no zero-length push');
+  assert.equal(flightDungeon.knockback(ctx, victim, 2, 1), false, 'no multi-tile push');
   assert.equal(flightDungeon.knockback(ctx, victim, 0.5, 0.5), false, 'no fractional tiles');
   assert.equal(victim.healthPoints, 79, 'roots, bodies and invalid directions cause no damage');
   tiles.setFeature(3, 2, 'ice');

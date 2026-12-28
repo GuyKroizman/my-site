@@ -825,14 +825,14 @@ const dungeon = {
   },
 
   // Effect-level forced movement, NOT a player ability. A trap or other effect
-  // supplies a cardinal unit vector; it owns its action cost. The victim gets
+  // supplies a one-tile direction; it owns its action cost. The victim gets
   // no free action and loses no scheduled action. Shared path grids stay intact.
   knockback: function (context: GameContext, target: Entity, dx: number, dy: number): boolean {
     const tiles = terrainFor(context);
     if (target.healthPoints <= 0 || (target.type !== "enemy" && target.type !== "player") ||
         !context.entities.includes(target) || target.x === undefined || target.y === undefined ||
         target.moving || target.pushImmune || hasEffect(target, "rooted")) return false;
-    if (!Number.isInteger(dx) || !Number.isInteger(dy) || Math.abs(dx) + Math.abs(dy) !== 1) return false;
+    if (!Number.isInteger(dx) || !Number.isInteger(dy) || Math.max(Math.abs(dx), Math.abs(dy)) !== 1) return false;
     const x = target.x + dx;
     const y = target.y + dy;
     const options = { swept: true, allowChasm: true };
@@ -1512,7 +1512,7 @@ const dungeon = {
       if (attacker.x === undefined || attacker.y === undefined ||
           victim.x === undefined || victim.y === undefined) return;
       const dx = Math.sign(attacker.x - victim.x);
-      const dy = dx ? 0 : Math.sign(attacker.y - victim.y);
+      const dy = Math.sign(attacker.y - victim.y);
       if (!dx && !dy) return;
       this.knockback(context, attacker, dx, dy);
     }
