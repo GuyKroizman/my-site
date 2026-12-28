@@ -66,6 +66,10 @@ export function arrowTrapDamageForFloor(floor: number): number {
   return 10 + (floor - 1);
 }
 
+// A geyser shoves its grounded victim this many tiles (stopping early at
+// walls, bodies and chasms), resolved tile by tile like a blast push.
+const GEYSER_PUSH_DISTANCE = 3;
+
 // Forced displacement into a chasm reserves the victim's logical tile
 // synchronously (occupancy, traps and the path grid must never wait on a
 // tween), but the sprite still has to be seen travelling there: slide it
@@ -687,7 +691,7 @@ const dungeon = {
         const dx = Math.sign(dirX);
         const dy = dx === 0 ? Math.sign(dirY) : 0;
         if (dx !== 0 || dy !== 0) {
-          for (const occupant of occupants) this.knockback(context, occupant, dx, dy);
+          for (const occupant of occupants) this.geyserPush(context, occupant, dx, dy);
         }
         break;
       }
@@ -867,7 +871,7 @@ const dungeon = {
 
   // Resolve each tile synchronously so walls, bodies, traps and the first
   // chasm stop the blast; never leap over hazards to the final destination.
-  blastPush: function (context: GameContext, target: Entity, dx: number, dy: number, distance: number): void {
+  blastPush: function (context: GameContext, target: Entity, dx: number, dy: number, distance: number, stunOnWallImpact = true): void {
     if (target.healthPoints <= 0 || target.moving || target.pushImmune || hasEffect(target, "rooted") ||
         !context.entities.includes(target) || target.x === undefined || target.y === undefined ||
         !Number.isInteger(dx) || !Number.isInteger(dy) || Math.max(Math.abs(dx), Math.abs(dy)) !== 1) return;
@@ -894,7 +898,7 @@ const dungeon = {
         // Bodies and roots stop the push without impact damage or stun.
         // Closed doors and the map boundary count as solid walls.
         if (!this.canFootprintOccupy(context, target, x, y, { ...options, ignoreActors: true })) {
-          applyEffect(target, createStunnedEffect(3));
+          if (stunOnWallImpact) applyEffect(target, createStunnedEffect(3));
           // Gap at push start: tiles moved before the blocked step, plus that step.
           this.wallImpact(context, target, movedTiles + 1);
         }
@@ -940,6 +944,34 @@ const dungeon = {
         });
       }
     }
+  },
+
+  // A geyser's three-tile shove. Keeps the one-tile knockback's refusal and
+  // logging rules (an immediately blocked victim is slammed for gap-1
+  // damage or stopped by a body, with no "knocked back" line), but travels
+  // tile by tile via blastPush — walls, bodies, chasms, terrain contacts and
+  // chained geysers all stop or redirect it exactly as they do a blast.
+  // Geyser slams never stun. Returns true only when the victim displaced.
+  geyserPush: function (context: GameContext, target: Entity, dx: number, dy: number): boolean {
+    if (target.healthPoints <= 0 || (target.type !== "enemy" && target.type !== "player") ||
+        !context.entities.includes(target) || target.x === undefined || target.y === undefined ||
+        target.moving || target.pushImmune || hasEffect(target, "rooted")) return false;
+    if (!Number.isInteger(dx) || !Number.isInteger(dy) || Math.abs(dx) + Math.abs(dy) !== 1) return false;
+    const x = target.x + dx;
+    const y = target.y + dy;
+    const options = { swept: true, allowChasm: true };
+    if (!this.canFootprintOccupy(context, target, x, y, options)) {
+      if (!this.canFootprintOccupy(context, target, x, y, { ...options, ignoreActors: true })) {
+        this.wallImpact(context, target, 1);
+      }
+      return false;
+    }
+    const startX = target.x;
+    const startY = target.y;
+    target.hearNoise(startX, startY);
+    this.log(context, `${target.type === "player" ? "You are" : `${target.name} is`} knocked back!`);
+    this.blastPush(context, target, dx, dy, GEYSER_PUSH_DISTANCE, false);
+    return target.x !== startX || target.y !== startY;
   },
 
   canEnterChasm: function (context: GameContext, actor: Entity, x: number, y: number): boolean {
@@ -1101,7 +1133,7 @@ const dungeon = {
       // a predictable cardinal direction and never cuts a wall corner.
       const dx = Math.sign(destX - oldX);
       const dy = dx === 0 ? Math.sign(destY - oldY) : 0;
-      if (!this.knockback(context, entity, dx, dy)) {
+      if (!this.geyserPush(context, entity, dx, dy)) {
         this.log(context, `${entity.type === "player" ? "You" : entity.name} cannot be displaced by the geyser.`);
       }
       return;

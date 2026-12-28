@@ -1028,11 +1028,32 @@ for (const obstruction of ['wall', 'door', 'actor', 'rooted']) {
   assert.equal(ctx.pendingFall, true, 'revealed geyser remains dangerous');
 }
 {
+  // A single geyser shoves exactly three tiles across open ground.
   const { ctx, victim } = geyserSetup();
+  tiles.clearAllFeatures();
+  flightDungeon.currentLevel = Array.from({ length: 9 }, () => Array(11).fill(0));
+  flightDungeon.pathGrid = new PF.Grid(flightDungeon.currentLevel);
+  tiles.setFeature(2, 2, 'trap', { trapKind: 'geyser' });
+  victim.x = 1;
+  flightDungeon.moveEntityTo(ctx, victim, 2, 2);
+  assert.deepEqual([victim.x, victim.y], [5, 2], 'geyser pushes exactly three tiles');
+  assert.equal(tiles.getTrapState(2, 2), 'triggered');
+  assert.equal(victim.nextActionTime, 2.75, 'push costs no extra action time');
+  assert.equal(victim.healthPoints, 10, 'open-ground push deals no damage');
+}
+{
+  // Chained geysers resolve in entry direction: the first push lands on a
+  // second geyser, which shoves a further three tiles through the ice.
+  const { ctx, victim } = geyserSetup();
+  tiles.clearAllFeatures();
+  flightDungeon.currentLevel = Array.from({ length: 9 }, () => Array(11).fill(0));
+  flightDungeon.pathGrid = new PF.Grid(flightDungeon.currentLevel);
+  tiles.setFeature(2, 2, 'trap', { trapKind: 'geyser' });
   tiles.setFeature(3, 2, 'trap', { trapKind: 'geyser' });
   tiles.setFeature(4, 2, 'ice');
+  victim.x = 1;
   flightDungeon.moveEntityTo(ctx, victim, 2, 2);
-  assert.deepEqual([victim.x, victim.y], [4, 2], 'chained geysers resolve in entry direction');
+  assert.deepEqual([victim.x, victim.y], [6, 2], 'chained geysers resolve in entry direction');
   assert.equal(tiles.getTrapState(2, 2), 'triggered');
   assert.equal(tiles.getTrapState(3, 2), 'triggered');
   assert.ok(flightEffects.hasEffect(victim, 'crippled'), 'landing retains terrain contact');
@@ -1042,12 +1063,16 @@ for (const obstruction of ['wall', 'door', 'actor', 'rooted']) {
   flightDungeon.moveEntityTo(ctx, victim, 2, 2);
   assert.deepEqual([victim.x, victim.y], [2, 2]);
 }
+// Predictable cardinal/diagonal entry: a three-tile push in the entry
+// direction (horizontal for diagonal entry), never cutting a wall corner.
 for (const [fromX, fromY, trapX, trapY, toX, toY] of [
-  [2, 1, 2, 2, 2, 3], [2, 3, 2, 2, 2, 1], [3, 2, 2, 2, 1, 2], [1, 1, 2, 2, 3, 2]
+  [3, 2, 3, 3, 3, 6], [3, 4, 3, 3, 3, 0], [4, 3, 3, 3, 0, 3], [2, 2, 3, 3, 6, 3]
 ]) {
   const { ctx, victim } = geyserSetup();
-  tiles.clearFeature(3, 2);
-  flightDungeon.currentLevel = Array.from({ length: 5 }, () => Array(7).fill(0));
+  tiles.clearAllFeatures();
+  flightDungeon.currentLevel = Array.from({ length: 9 }, () => Array(9).fill(0));
+  flightDungeon.pathGrid = new PF.Grid(flightDungeon.currentLevel);
+  tiles.setFeature(trapX, trapY, 'trap', { trapKind: 'geyser' });
   victim.x = fromX; victim.y = fromY;
   flightDungeon.moveEntityTo(ctx, victim, trapX, trapY);
   assert.deepEqual([victim.x, victim.y], [toX, toY], 'predictable cardinal/diagonal entry direction');

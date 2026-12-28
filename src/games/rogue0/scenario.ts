@@ -51,8 +51,22 @@ export type ScenarioMonsterSpec = {
   awake?: boolean;
 };
 
+// A premade setup is a small authored arrangement applied by the scene on
+// top of the generated starting floor (for the geyser test: hero, visible
+// geyser and chasm in one row at the spawn). Ids are stable strings so a
+// saved draft or pasted JSON keeps working as the catalog grows.
+export type ScenarioSetupId = 'geyser-chasm';
+
+export const SCENARIO_SETUPS: Record<ScenarioSetupId, { label: string; description: string }> = {
+  'geyser-chasm': {
+    label: 'Geyser pushes hero into chasm',
+    description: 'Starts the hero west of a visible geyser, with two empty tiles and then a chasm to its east. Walk east onto the geyser.',
+  },
+};
+
 export type Scenario = {
   floor: number;
+  setup?: ScenarioSetupId;
   hero?: {
     class?: string;
     level?: number;
@@ -179,6 +193,21 @@ export function normalizeScenario(input: unknown, maxFloor = 25): {
   const floor = Number.isInteger(raw.floor) ? Number(raw.floor) : 1;
   if (floor < 1 || floor > maxFloor) errors.push(`Floor must be between 1 and ${maxFloor}.`);
 
+  let setup: ScenarioSetupId | undefined;
+  if (raw.setup !== undefined) {
+    if (typeof raw.setup !== 'string' || !(raw.setup in SCENARIO_SETUPS)) {
+      errors.push(`Unknown premade setup "${String(raw.setup)}".`);
+    } else {
+      setup = raw.setup as ScenarioSetupId;
+      // Mirrors progression.isBossFloor without another loader binding: a
+      // boss floor seals its chasm fall (or is the factory hall), so a
+      // terrain arrangement built around falling cannot work there.
+      if (floor > 0 && floor % 5 === 0) {
+        errors.push(`Premade setup "${SCENARIO_SETUPS[setup].label}" cannot be used on a boss floor.`);
+      }
+    }
+  }
+
   const heroRaw = isObject(raw.hero) ? raw.hero : {};
   const hero: NonNullable<Scenario['hero']> = {};
   if (heroRaw.class !== undefined) {
@@ -301,6 +330,7 @@ export function normalizeScenario(input: unknown, maxFloor = 25): {
   return {
     scenario: {
       floor: clampInt(floor, 1, maxFloor),
+      ...(setup ? { setup } : {}),
       ...(Object.keys(hero).length ? { hero } : {}),
       ...(inventory ? { inventory } : {}),
       ...(monsters ? { monsters } : {}),
@@ -345,6 +375,7 @@ export function scenarioSummary(scenario: Scenario, monsters = 0): string {
     const kinds = scenario.inventory.length;
     parts.push(`${kinds} item${kinds === 1 ? '' : 's'}`);
   }
+  if (scenario.setup) parts.push(SCENARIO_SETUPS[scenario.setup].label);
   parts.push(`${monsters} monster${monsters === 1 ? '' : 's'}`);
   return `Scenario starting: ${parts.join(' · ')}.`;
 }

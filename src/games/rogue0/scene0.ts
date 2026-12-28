@@ -90,7 +90,7 @@ import { updateGasVisuals, clearGasVisuals } from './gasVisuals';
 import { removeEntity } from './entity';
 import { decodeRunSave, restoreRunState, type RunState, type SavedFloor } from './runPersistence';
 import { foregroundEntities, UPRIGHT_LIFT, worldDepth, doorPassage, wallOverhang, actorOriginY, fogFeatherRects, floorItemFanOffset, floorItemInset } from './rendering';
-import dungeon from "./dungeon";
+import dungeon, { Sprites } from "./dungeon";
 // Keep this after `dungeon`: saveRegistry loads the whole entity/item graph and
 // must not be the first entry into the entity → effects → dungeon cycle.
 import { ensureShopState } from './store/shopItems';
@@ -1206,6 +1206,7 @@ export class Scene0 extends Phaser.Scene {
       if (this.context.scenario) this.spawnScenarioContent(floor, levelArray, spawn);
       else this.spawnFloorContent(floor, levelArray, spawn);
     }
+    if (!restored && this.context.scenario) this.applyScenarioSetup(levelArray, spawn);
 
     // A chasm is a chute: anything that fell in on the floor above lands at a
     // random walkable spot here, clear of the stairs and generated content.
@@ -2758,6 +2759,104 @@ export class Scene0 extends Phaser.Scene {
     up.fillRect(ux + 3, uy + 8, 8, 2);
     up.fillRect(ux + 3, uy + 11, 10, 2);
     this.upstairsLabel = up;
+  }
+
+  // Premade scenario setups: a named arrangement layered onto the generated
+  // starting floor after its normal/scenario content exists, so placement
+  // can avoid whatever actually spawned. Only 'geyser-chasm' exists for now:
+  // the hero starts one tile west of a visible geyser, with two empty tiles
+  // and then a chasm to its east, so a single eastward step demonstrates the
+  // full three-tile push and the fall.
+  private applyScenarioSetup(levelArray: number[][], spawn: { x: number; y: number }) {
+    const scenario = this.context.scenario;
+    if (!scenario || scenario.setup !== 'geyser-chasm') return;
+    if (isBossFloor(this.context.floor)) {
+      dungeon.log(this.context, 'Scenario setup: a geyser-and-chasm arrangement cannot be used on a boss floor.');
+      return;
+    }
+    const tiles = terrainFor(this.context);
+    const player = this.context.player!;
+    const carried = new Set(player.getAllItems());
+    // The hero's start tile is the upstairs tile on a fresh floor, so the
+    // upstairs cell is only protected from the geyser/chasm cells — the
+    // hero anchor may (and preferably does) sit exactly there. Stairs and
+    // the store portal are protected on all five cells.
+    const reserved = new Set<string>();
+    for (const spot of [
+      { x: this.context.stairsX, y: this.context.stairsY },
+      this.context.portal,
+    ]) {
+      if (spot?.x !== undefined && spot.y !== undefined) reserved.add(`${spot.x},${spot.y}`);
+    }
+    const upstairsKey = this.context.upstairsX !== undefined && this.context.upstairsY !== undefined
+      ? `${this.context.upstairsX},${this.context.upstairsY}` : undefined;
+    const occupied = (x: number, y: number) => this.context.entities.some(entity =>
+      entity !== player && !carried.has(entity) && entity.sprite &&
+      entity.x !== undefined && entity.y !== undefined &&
+      footprintContains(actorFootprint(entity), entity.x, entity.y, x, y));
+
+    // Prefer a row of already-carved floor tiles nearest the spawn; only
+    // carve solid tiles when no such row exists on the whole floor.
+    type Candidate = { x: number; y: number; carve: boolean; distance: number };
+    const candidates: Candidate[] = [];
+    for (let y = 0; y < levelArray.length; y++) {
+      for (let x = 0; x < levelArray[y].length; x++) {
+        const gx = x + 1;
+        const cx = x + 4;
+        if (cx >= MAX_VISIBLE_X || cx >= levelArray[y].length) continue;
+        if (tiles.getFeature(x, y) === 'chasm' || tiles.getFeature(x, y) === 'secretDoor') continue;
+        const cells = [[x, y], [gx, y], [x + 2, y], [x + 3, y], [cx, y]] as const;
+        if (cells.some(([tx, ty], i) => reserved.has(`${tx},${ty}`) || occupied(tx, ty) ||
+            (i > 0 && upstairsKey !== undefined && `${tx},${ty}` === upstairsKey))) continue;
+        const carve = cells.some(([tx, ty]) => levelArray[ty][tx] !== 0);
+        const dx = Math.abs(x - spawn.x);
+        const dy = Math.abs(y - spawn.y);
+        candidates.push({ x, y, carve, distance: Math.max(dx, dy) * 10 + dx + dy });
+      }
+    }
+    candidates.sort((a, b) =>
+      Number(a.carve) - Number(b.carve) || a.distance - b.distance || a.y - b.y || a.x - b.x);
+    const anchor = candidates[0];
+    if (!anchor) {
+      dungeon.log(this.context, 'Scenario setup: no room for the geyser-and-chasm arrangement on this floor.');
+      return;
+    }
+
+    const gy = anchor.y;
+    const gx = anchor.x + 1;
+    const m1 = anchor.x + 2;
+    const m2 = anchor.x + 3;
+    const cx = anchor.x + 4;
+    if (anchor.carve) {
+      for (const tx of [anchor.x, gx, m1, m2, cx]) {
+        if (levelArray[gy][tx] !== 0) {
+          levelArray[gy][tx] = 0;
+          dungeon.layer?.putTileAt(Sprites.floor, tx, gy);
+        }
+      }
+    }
+    tiles.clearFeature(anchor.x, gy);
+    tiles.clearFeature(gx, gy);
+    tiles.setFeature(gx, gy, 'trap', { trapKind: 'geyser', trap: 'visible' });
+    // The two tiles between geyser and chasm are the push's travel: plain
+    // floor, whatever the generator put there.
+    tiles.clearFeature(m1, gy);
+    tiles.clearFeature(m2, gy);
+    tiles.clearFeature(cx, gy);
+    tiles.setFeature(cx, gy, 'chasm');
+    const grid = dungeon.getPathGrid?.();
+    grid?.setWalkableAt(anchor.x, gy, true);
+    grid?.setWalkableAt(gx, gy, true);
+    grid?.setWalkableAt(m1, gy, true);
+    grid?.setWalkableAt(m2, gy, true);
+    grid?.setWalkableAt(cx, gy, false);
+
+    if (player.x !== anchor.x || player.y !== gy) this.placePlayer(anchor.x, gy);
+    player.walkPath = [];
+    player.inputBuffer = [];
+    this.syncFeatures();
+    dungeon.log(this.context,
+      'Scenario setup: walk east onto the visible geyser to be pushed into the chasm.');
   }
 
   // Phase 17 dev tooling. "replace" skips the default spawner entirely rather

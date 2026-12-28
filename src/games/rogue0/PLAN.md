@@ -710,8 +710,9 @@ guards, and `scripts/test-rogue0-cursed-items.mjs`.
 - [x] Geyser traps provide an actual involuntary push source. They join the
       existing two-hidden-traps generation pool (no density increase), single-use
       by default. Entry by a grounded player or monster reveals/spends the trap
-      and pushes that actor one tile in the entry direction; diagonal entry uses
-      the horizontal component. Walls, closed doors, occupied destinations and
+      and pushes that actor up to three tiles in the entry direction, resolved
+      tile by tile; diagonal entry uses the horizontal component. Walls, closed
+      doors, occupied destinations and
       roots stop displacement, but still spend the trap. No direct damage or
       extra victim action cost. Levitation/items bypass activation; standing still
       never triggers it. Landings retain terrain contacts and can chain geysers

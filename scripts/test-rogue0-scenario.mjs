@@ -283,6 +283,21 @@ const {
   assert.equal(scenario.monsters, undefined);
 }
 
+// Premade setups validate and survive normalization.
+{
+  const { scenario, errors } = normalizeScenario({ floor: 2, setup: 'geyser-chasm' }, 25);
+  assert.deepEqual(errors, []);
+  assert.equal(scenario.setup, 'geyser-chasm');
+}
+{
+  const { errors } = normalizeScenario({ floor: 2, setup: 'bogus' }, 25);
+  assert.ok(errors.some(error => /Unknown premade setup "bogus"/.test(error)), 'unknown setup id');
+}
+{
+  const { errors } = normalizeScenario({ floor: 5, setup: 'geyser-chasm' }, 25);
+  assert.ok(errors.some(error => /cannot be used on a boss floor/.test(error)), 'setups are barred from boss floors');
+}
+
 // Monster expansion.
 {
   const { scenario } = normalizeScenario({

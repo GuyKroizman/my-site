@@ -6,9 +6,11 @@ import {
   MAX_SCENARIO_ITEM_COUNT,
   MAX_SCENARIO_LEVEL,
   MAX_SCENARIO_MONSTERS,
+  SCENARIO_SETUPS,
   normalizeScenario,
   scenarioCatalog,
   type Scenario,
+  type ScenarioSetupId,
 } from '../../games/rogue0/scenario'
 import { CLASS_TALENTS } from '../../games/rogue0/classes/basicHero'
 import { floorProgression, isBossFloor } from '../../games/rogue0/progression'
@@ -33,6 +35,7 @@ type MonsterRow = {
 
 type Form = {
   floor: number
+  setup: ScenarioSetupId | ''
   heroClass: string
   level: number
   healthPoints?: number
@@ -48,6 +51,7 @@ type Form = {
 function defaultForm(): Form {
   return {
     floor: 1,
+    setup: '',
     heroClass: DEFAULT_HERO_CLASS,
     level: 1,
     talents: {},
@@ -62,6 +66,7 @@ function formFromScenario(scenario: Scenario): Form {
   const hero = scenario.hero ?? {}
   return {
     floor: scenario.floor,
+    setup: scenario.setup ?? '',
     heroClass: hero.class ?? DEFAULT_HERO_CLASS,
     level: hero.level ?? 1,
     healthPoints: hero.healthPoints,
@@ -93,6 +98,7 @@ function toScenario(form: Form): Scenario {
   )
   const scenario: Scenario = {
     floor: form.floor,
+    ...(form.setup ? { setup: form.setup } : {}),
     hero: {
       class: form.heroClass,
       level: form.level,
@@ -169,6 +175,13 @@ export default function ScenarioSetupPanel({
   const [jsonError, setJsonError] = useState('')
 
   const patch = (change: Partial<Form>) => setForm(current => ({ ...current, ...change }))
+
+  // A premade setup arranges terrain around a fall, which a boss floor
+  // seals off — move to floor 2 instead of letting the start be rejected.
+  const selectSetup = (setup: ScenarioSetupId | '') => patch({
+    setup,
+    ...(setup && isBossFloor(form.floor) ? { floor: 2 } : {}),
+  })
 
   const items = catalog.entries.filter(entry => entry.category !== 'hero' && entry.category !== 'monster')
   const monsters = catalog.entries.filter(entry => entry.category === 'monster')
@@ -251,6 +264,28 @@ export default function ScenarioSetupPanel({
           <span className="rogue0-dev-value">Floor {form.floor}</span>
         </div>
         <p className="rogue0-dev-hint">{floorHint(form.floor, maxFloor)}</p>
+      </section>
+
+      <section className="rogue0-dev-section">
+        <h2>Premade setup</h2>
+        <div className="rogue0-dev-row">
+          <label>Setup
+            <select value={form.setup} onChange={event => selectSetup(event.target.value as ScenarioSetupId | '')}>
+              <option value="">None</option>
+              {Object.entries(SCENARIO_SETUPS).map(([id, setup]) => (
+                <option key={id} value={id}>{setup.label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {form.setup ? (
+          <p className="rogue0-dev-hint">
+            {SCENARIO_SETUPS[form.setup].description}
+            {isBossFloor(form.floor) ? ' Premade setups cannot be used on a boss floor.' : ''}
+          </p>
+        ) : (
+          <p className="rogue0-dev-hint">Optional authored terrain arrangement at the hero&apos;s starting position.</p>
+        )}
       </section>
 
       <section className="rogue0-dev-section">

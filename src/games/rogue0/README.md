@@ -601,12 +601,13 @@ blockers and roots cause no damage.
 
 **Geyser traps** are the first push-producing effect. Grounded players and
 monsters activate them on entry; items and levitating actors do not. The blast
-pushes one tile in the direction of entry (horizontal for diagonal entry), can
-chain into another geyser, and preserves landing-terrain contacts. Blocked or
+pushes up to three tiles in the direction of entry (horizontal for diagonal
+entry), resolving each tile in turn: it can chain into another geyser, and
+preserves landing-terrain contacts. Blocked or
 rooted victims stay on the plate, but the trap is still spent. Geysers deal no
 direct damage and cost no extra action time; wall collisions deal the same
-scaled impact damage (victim starts next to the wall, so a third — 7, doubled
-for skeletons; without a stun), and chasm landings use normal fall rules. Generated geysers are single-use and share the existing hidden-trap
+scaled impact damage as a blast of the distance travelled (an immediate wall
+is a third — 7, doubled for skeletons; without a stun), and chasm landings use normal fall rules. Generated geysers are single-use and share the existing hidden-trap
 budget. Search only reveals them, and floor snapshots preserve spent state.
 **Confused** lasts four elapsed world-time units. Movement attempts choose a
 random cardinal neighbor without rerolling unsafe choices. Walls, closed doors

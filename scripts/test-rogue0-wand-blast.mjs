@@ -167,7 +167,7 @@ function fixture(enemyX = 5, enemyY = 5, width = 14, height = 12) {
 
 // The visibility fix is shared, not boss-specific. Exercise real grounded,
 // flying and tall/disguised monsters in every blast direction, plus the
-// cardinal one-tile knockback used by geysers and equipment push glyphs.
+// cardinal one-tile knockback used by equipment push glyphs (geysers use their own three-tile shove).
 const pushMonsters = [
   load('monsters/goblin', { Monster, generateGoblinArrowTexture() {} }).default,
   load('monsters/swarmOfFlies', { Monster, FLY_SWARM_TEXTURE: 'flies',

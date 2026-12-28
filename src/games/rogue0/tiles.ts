@@ -81,7 +81,7 @@ const TRAP_LABELS: Record<TrapKind, string> = {
   teleport: "teleport trap",
   summon: "summoning trap (calls one Skeleton into an empty adjacent tile)",
   alarm: "alarm trap (wakes enemies within 8 tiles, even through walls)",
-  geyser: "geyser trap (pushes grounded actors one tile in their entry direction; diagonal entry pushes horizontally; can cause a chasm fall)",
+  geyser: "geyser trap (pushes grounded actors up to three tiles in their entry direction; diagonal entry pushes horizontally; can cause a chasm fall)",
   confusion: "confusion trap (confuses grounded actors for 4 time units; movement becomes random and can enter chasms)"
 };
 
