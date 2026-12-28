@@ -3,6 +3,8 @@ import type { EntityType } from "../entity";
 import { Entity, removeEntity } from "../entity";
 import { applyEffect, createStrengthenedEffect } from "../effects";
 
+const RAGE_DURATION = 50;
+
 export default class ScrollOfRage extends Entity {
   textureKey = "scroll";
   type: EntityType = "item";
@@ -13,7 +15,7 @@ export default class ScrollOfRage extends Entity {
   constructor(context: GameContext, x?: number, y?: number) {
     super();
     this.name = "Scroll of Rage";
-    this.description = "Fills you with rage, strengthening your attacks.";
+    this.description = `Fills you with rage, strengthening your attacks for ${RAGE_DURATION} turns.`;
     this.consumable = true;
 
     this.init(context, x, y);
@@ -23,7 +25,7 @@ export default class ScrollOfRage extends Entity {
     const player = this.context.player;
     if (!player) return;
 
-    applyEffect(player, createStrengthenedEffect(10));
+    applyEffect(player, createStrengthenedEffect(RAGE_DURATION));
 
     player.removeItem(this);
     removeEntity(this.context, this);

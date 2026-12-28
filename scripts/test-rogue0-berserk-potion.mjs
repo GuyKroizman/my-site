@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
 import { SHOP_POOLS } from '../src/games/rogue0/store/shopStock.ts';
+import { updateHeroBerserk } from '../src/games/rogue0/heroBerserkVisuals.ts';
 
 const effects = loadLogic('src/games/rogue0/effects.ts', {
   spawnEntityFloatingText() {},
@@ -97,6 +98,43 @@ assert.match(new BerserkPotion({}).description, /25 turns/, 'the description sta
   effects.applyEffect(player, createStrengthenedEffect(25, 2, 0.15));
   assert.equal(player.effects[0].damageBonus, 11, 'a weaker flask never dilutes the buff');
   assert.equal(player.effects[0].critBonus, 0.15);
+}
+
+// The Scroll of Rage and the stronger potion have distinct halos.
+{
+  const { player, potion } = setup(5);
+  const ScrollOfRage = loadLogic('src/games/rogue0/items/ScrollOfRage.ts', {
+    Entity: EntityStub, removeEntity() {}, applyEffect: effects.applyEffect, createStrengthenedEffect,
+  }).default;
+  player.healthPoints = 10;
+  player.sprite = { x: 8, y: 8, width: 16, height: 16, displayOriginX: 8, displayOriginY: 8,
+    scaleX: 1, scaleY: 1, visible: true, alpha: 1, depth: 1 };
+  const colors = [];
+  let destroyed = false;
+  const scene = { add: { graphics: () => ({
+    clear() { colors.length = 0; return this; }, setVisible() { return this; }, setAlpha() {}, setDepth() {},
+    lineStyle(_width, color) { colors.push(color); }, strokeEllipse() {},
+    beginPath() {}, moveTo() {}, lineTo() {}, strokePath() {}, destroy() { destroyed = true; },
+  }) } };
+  const scroll = new ScrollOfRage(player.context);
+  assert.match(scroll.description, /50 turns/);
+  scroll.equip();
+  assert.equal(player.effects[0].duration, 50);
+  assert.equal(player.effects[0].critBonus, 0);
+  updateHeroBerserk(scene, player, 0);
+  assert.ok(colors.length > 0, 'the scroll alone draws a halo');
+  const rageColors = [...colors];
+  potion.equip();
+  updateHeroBerserk(scene, player, 100);
+  assert.ok(colors.length > 0);
+  assert.notDeepEqual(colors, rageColors, 'the potion changes the halo color');
+  const potionColors = [...colors];
+  new ScrollOfRage(player.context).equip();
+  updateHeroBerserk(scene, player, 200);
+  assert.deepEqual(colors, potionColors, 'the stronger active bonus keeps its halo');
+  effects.removeEffect(player, 'strengthened');
+  updateHeroBerserk(scene, player, 300);
+  assert.ok(destroyed, 'the halo disappears with the buff');
 }
 
 // The factory defaults are unchanged for other sources (the Brute's enrage):
