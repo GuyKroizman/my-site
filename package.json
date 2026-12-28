@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/patch-rogue0-sample-player.mjs",
     "test:rogue0": "node scripts/run-rogue0-tests.mjs",
     "test:rogue0:store": "node scripts/run-rogue0-tests.mjs @store",
     "test:rogue0:store-detail": "node scripts/test-rogue0-store-detail.mjs",

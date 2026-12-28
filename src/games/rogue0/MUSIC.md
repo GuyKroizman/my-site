@@ -69,6 +69,16 @@ The five original instruments are preloaded when a run starts. Later instruments
 are downloaded on the first note that needs them, so the 16-file library (~38 MB
 in `dist/`) does not cost bandwidth up front.
 
+### Playback cleanup
+
+`sample-player` 0.5.5 (used by `soundfont-player`) disconnects finished notes
+but retains them in its private tracking table. The npm `postinstall` script
+removes each entry on the source's `ended` event. Samples stay loaded, and
+active notes, release times and reverb are unchanged. If installing with
+`--ignore-scripts`, run `npm run postinstall` before starting Vite. When
+upgrading the player, check whether the patch is still needed with
+`npm run test:rogue0 -- music-playback`.
+
 ## Controls
 
 The in-game menu has **Music: ON/OFF** and a volume slider, independent of the
