@@ -12,15 +12,13 @@ import { sellableItems } from '../src/games/rogue0/store/shopModel.ts';
 const source = fs.readFileSync(new URL('../src/games/rogue0/store/StoreScene.ts', import.meta.url), 'utf8');
 
 // The item-detail panel is shared: buy opens it from a shelf, sell-detail from
-// the sell grid. Both must state how many of the item are on the stack.
+// the sell grid.
 const detailStart = source.indexOf('const item = this.detail!;');
 assert.ok(detailStart !== -1, 'the shared item-detail block still exists');
 const detailBlock = source.slice(detailStart);
 
-assert.match(detailBlock, /`\$\{item\.displayName\} ×\$\{item\.count\}`/,
-  'the item-detail header states the stack count');
 assert.match(detailBlock, /buying \? 'Buy \[Enter\]' : 'Sell 1 \[Enter\]'/,
-  'the counted header belongs to the same block as the buy / sell-one buttons');
+  'the detail panel has buy / sell-one buttons');
 assert.match(detailBlock, /'Sell all \[A\]'[^\n]*this\.trade\(item\.count\)/,
   'sell-all still trades that same count');
 
@@ -33,7 +31,8 @@ assert.match(source, /String\(item\.count\), 16\)\.setOrigin\(1\)/, 'sell grid k
 // by the footer, and a stale camera viewport after an orientation change.
 const { StoreScene } = loadLogic('src/games/rogue0/store/StoreScene.ts', {
   Phaser: { Scene: class {} }, ...layout, ...gestures, sellableItems,
-  sellPrice: () => 5, buttonLabel: label => label, isTouchFirstDevice: () => true,
+  sellPrice: () => 5, purchaseFailure: () => undefined,
+  buttonLabel: label => label, isTouchFirstDevice: () => true,
 });
 const items = Array.from({ length: 20 }, (_, i) => ({
   type: 'item', count: 2, displayName: `Item ${i}`, spriteTextureKey: 'item',
@@ -122,6 +121,21 @@ context.player.backpack = [];
 scene.renderStore();
 assert.equal(scene.sellSelected, 0);
 assert.ok(drawn.some(o => o.value === 'You have nothing to sell.'));
+
+// Only stacks of multiple items need a count in the shared detail title.
+scene.selected = 0;
+for (const mode of ['buy', 'sell-detail']) {
+  scene.mode = mode;
+  for (const [displayName, count, title] of [
+    ['Leather armor', 1, 'Leather armor'], ['Potion', 1, 'Potion'], ['Potion', 3, 'Potion ×3'],
+  ]) {
+    scene.detail = { ...items[0], displayName, count };
+    context.shop.stock[0] = { item: scene.detail, price: 10 };
+    scene.renderStore();
+    assert.equal(drawn.find(o => o.kind === 'text' && o.value.startsWith(displayName))?.value,
+      title, `${mode} title for ${count} × ${displayName}`);
+  }
+}
 
 // A shelf icon moves with the panorama; its larger detail and sell icons do not.
 const blade = { ...items[0], spriteTextureKey: 'weapon-falchion', glyph: 'frost' };
