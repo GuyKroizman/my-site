@@ -3161,7 +3161,7 @@ export class Scene0 extends Phaser.Scene {
     context.pinching = false;
     context.mapGesture = false;
     this.tweens.timeScale = 1;
-    dungeon.log(context, 'You died.');
+    dungeon.log(context, 'You died. Everything you carried is now identified.');
     const sprite = player?.sprite;
     if (sprite) {
       const center = typeof sprite.getCenter === 'function' ? sprite.getCenter() : undefined;

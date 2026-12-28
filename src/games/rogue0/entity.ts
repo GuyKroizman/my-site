@@ -840,6 +840,15 @@ export function removeEntity(context: GameContext, entity: Entity) {
     }
   }
 
+  // Final player death (the revival intercept above already returned when a
+  // shoe saves the hero): lay the hero's belongings bare so the death-view
+  // inventory shows what was actually carried, upgrades and curses included.
+  // The hero owns the list of its belongings (getAllItems); the optional call
+  // matches the tryRevive duck-typing above for plain-Entity players.
+  if (entity === context.player) {
+    for (const item of (entity as any).getAllItems?.() ?? []) identify(item, false);
+  }
+
   // onDestroy may drop loot at the entity's position, so keep x/y intact
   // until after it has run.
   entity.onDestroy();
@@ -869,7 +878,9 @@ function logMessage(context: GameContext, text: string): void {
 }
 
 // Reveals an item's real name and description (the G3 identify loop).
-export function identify(item: Entity): void {
+// `announce` is false for the mass reveal at death, where one summary line
+// replaces a log full of per-item "Identified:" entries.
+export function identify(item: Entity, announce = true): void {
   const kind = consumableKind(item);
   if (kind && item.context) {
     let known = knownConsumables.get(item.context);
@@ -877,7 +888,7 @@ export function identify(item: Entity): void {
     known.add(kind);
   }
   item.identified = true;
-  logMessage(item.context, `Identified: ${item.name}`);
+  if (announce) logMessage(item.context, `Identified: ${item.name}`);
 }
 
 // Upgrade rule: +1 `level`, never +1 tier. Physical weapons gain +1 minimum
