@@ -1292,11 +1292,15 @@ export class Scene0 extends Phaser.Scene {
       this.context.pendingBlinkFall = false;
       return;
     }
+    const player = this.context.player;
+    // A pushed/falling hero is still travelling to (or dropping through)
+    // the chasm tile on screen. Descending now would cut straight to the
+    // floor below before the push or fall could be seen; retry next frame.
+    if (player?.moving) return;
     this.context.pendingFall = false;
     const blinkFall = this.context.pendingBlinkFall === true;
     this.context.pendingBlinkFall = false;
     this.context.terrainActionMode = false;
-    const player = this.context.player;
     if (!player || player.healthPoints <= 0 || this.ended) return;
     player.inputBuffer = [];
     player.walkPath = [];

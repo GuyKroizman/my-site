@@ -66,6 +66,38 @@ export function arrowTrapDamageForFloor(floor: number): number {
   return 10 + (floor - 1);
 }
 
+// Forced displacement into a chasm reserves the victim's logical tile
+// synchronously (occupancy, traps and the path grid must never wait on a
+// tween), but the sprite still has to be seen travelling there: slide it
+// from where it was pushed, then fall. `moving` holds the scheduler for the
+// slide, exactly as a walk or blast slide does. Returns false when there is
+// no usable sprite/scene to animate (headless test doubles, unseen
+// monsters), leaving the caller on the instant path with no wait added.
+function slideSpriteTo(context: GameContext, target: Entity, x: number, y: number,
+    duration: number, onArrive: () => void, startX?: number, startY?: number): boolean {
+  const sprite = target.sprite;
+  const scene = context.scene;
+  const fromX = startX ?? sprite?.x;
+  const fromY = startY ?? sprite?.y;
+  if (!scene?.tweens?.add || !sprite || fromX === undefined || fromY === undefined ||
+      !Number.isFinite(fromX) || !Number.isFinite(fromY)) return false;
+  const endX = context.map?.tileToWorldX(x);
+  const endY = context.map?.tileToWorldY(y);
+  if (endX === undefined || endY === undefined || (fromX === endX && fromY === endY)) return false;
+  scene.tweens.killTweensOf(sprite);
+  sprite.setPosition(fromX, fromY);
+  target.moving = true;
+  scene.tweens.add({
+    targets: sprite,
+    x: endX,
+    y: endY,
+    ease: "Linear",
+    duration,
+    onComplete: () => { target.moving = false; onArrive(); },
+  });
+  return true;
+}
+
 const dungeon = {
   currentLevel: [] as number[][],
   layer: null as Phaser.Tilemaps.TilemapLayer | Phaser.Tilemaps.TilemapGPULayer | null,
@@ -812,9 +844,21 @@ const dungeon = {
     target.hearNoise(target.x, target.y);
     this.log(context, `${target.type === "player" ? "You are" : `${target.name} is`} knocked back!`);
     if (chasm && !target.isFlying) {
-      this.moveEntityTo(context, target, x, y, true);
-      this.log(context, `${target.type === "player" ? "You fall" : `${target.name} falls`} into the chasm!`);
-      this.fallIntoChasm(context, target);
+      const fall = () => {
+        this.log(context, `${target.type === "player" ? "You fall" : `${target.name} falls`} into the chasm!`);
+        this.fallIntoChasm(context, target);
+      };
+      // Reserve the chasm tile logically at once, then slide the sprite
+      // there and fall only on arrival — snapping straight to the chasm
+      // (and, for the hero, on to the next floor the same frame) hid the
+      // whole push. Unseen monsters keep the instant path: nobody waits
+      // for an animation they cannot see.
+      const startX = target.sprite?.x;
+      const startY = target.sprite?.y;
+      const visible = isEnemyVisible(context, target) || context.visibleTiles?.has(`${x},${y}`);
+      this.moveEntityTo(context, target, x, y, true, true);
+      if (!visible || target.x !== x || target.y !== y ||
+          !slideSpriteTo(context, target, x, y, 100, fall, startX, startY)) fall();
     } else {
       this.moveEntityTo(context, target, x, y);
     }
@@ -838,6 +882,9 @@ const dungeon = {
     const sprite = target.sprite;
     const spriteStartX = sprite?.x;
     const spriteStartY = sprite?.y;
+    // Captured before the logical tiles move: once the victim stands on the
+    // chasm, only the start tile can still prove it was seen leaving.
+    const startVisible = isEnemyVisible(context, target);
     let movedTiles = 0;
     for (let step = 0; step < distance; step++) {
       const x: number = target.x! + dx;
@@ -859,8 +906,16 @@ const dungeon = {
       const falling = !target.isFlying && [...footprintTiles(actorFootprint(target), target.x!, target.y!)]
         .some(([tx, ty]) => tiles.getFeature(tx, ty) === "chasm");
       if (falling) {
-        if (isEnemyVisible(context, target)) this.log(context, `${target.type === "player" ? "You fall" : `${target.name} falls`} into the chasm!`);
-        this.fallIntoChasm(context, target);
+        const fall = () => {
+          if (isEnemyVisible(context, target)) this.log(context, `${target.type === "player" ? "You fall" : `${target.name} falls`} into the chasm!`);
+          this.fallIntoChasm(context, target);
+        };
+        // Same visible push as a blast that stops on solid ground: slide
+        // from the push's start tile to the chasm, then fall. Snapping
+        // here teleported the hero straight to the floor below.
+        const visible = startVisible || context.visibleTiles?.has(`${target.x},${target.y}`);
+        if (!visible || !slideSpriteTo(context, target, target.x!, target.y!,
+            Math.max(100, movedTiles * 60), fall, spriteStartX, spriteStartY)) fall();
         return;
       }
       // A teleport/geyser owns the rest of its displacement, not this ray.
@@ -923,8 +978,36 @@ const dungeon = {
         this.log(context, "The Writhing Maw's seal holds you above the abyss.");
         return;
       }
+      if (context.pendingFall) return;
       context.pendingFall = true;
       entity.actionReady = false;
+      const sprite = entity.sprite;
+      if (sprite && context.scene?.tweens?.add &&
+          Number.isFinite(sprite.x) && Number.isFinite(sprite.y)) {
+        // Drop into the dark like a falling monster or thrown item before
+        // the floor below is built: `pendingFall` holds the scheduler and
+        // the scene waits out `moving`, so the descent cannot jump-cut
+        // ahead of the fall the player is watching. The sprite crosses
+        // floors, so its pre-fall look is restored on landing here rather
+        // than left shrunk on the new floor.
+        const startAlpha = sprite.alpha ?? 1;
+        const startScaleX = sprite.scaleX ?? 1;
+        const startScaleY = sprite.scaleY ?? 1;
+        entity.moving = true;
+        context.scene.tweens.add({
+          targets: sprite,
+          alpha: 0,
+          scaleX: startScaleX * 0.2,
+          scaleY: startScaleY * 0.2,
+          duration: 160,
+          ease: "Sine.easeIn",
+          onComplete: () => {
+            sprite.setAlpha?.(startAlpha);
+            sprite.setScale?.(startScaleX, startScaleY);
+            entity.moving = false;
+          },
+        });
+      }
     } else if (entity.type === "enemy") {
       // Killed by the fall: loot drops into the chasm, not onto the void tile.
       entity.fellIntoChasm = true;
@@ -932,6 +1015,9 @@ const dungeon = {
       if (sprite && context.scene) {
         // Like a thrown item falling out of sight, the monster shrinks and
         // fades as it drops into the dark; death lands when it is gone.
+        // `moving` keeps the scheduler from giving it (or anyone else) a
+        // turn while it is still visibly falling.
+        entity.moving = true;
         context.scene.tweens.add({
           targets: sprite,
           alpha: 0,
@@ -940,6 +1026,7 @@ const dungeon = {
           duration: 160,
           ease: "Sine.easeIn",
           onComplete: () => {
+            entity.moving = false;
             if (!context.entities.includes(entity)) return;
             entity.takeDamage(entity.healthPoints);
             removeEntity(context, entity);
