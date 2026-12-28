@@ -437,10 +437,10 @@ Modals:
 
 ### 5.1 Slot plan (floor 6, tier 2 band)
 
-**All 15 slots are random for now.** The shelves keep their themes so the shop
-still reads as consumables / tools / gear, but no slot is guaranteed. A later
-pass can add guaranteed slots (e.g. one Healing potion and one Identify
-scroll) without changing the stock format.
+One tools slot holds a guaranteed normal Boot. Each newly generated store
+can stock **at most one artifact, one ring, and one wand**. None is guaranteed.
+A ring on the tools shelf rules out a ring on the gear shelf. Other items can
+repeat. Previously generated stores keep their saved inventory.
 
 | row | slots | pool |
 |---|---|---|
@@ -448,8 +448,8 @@ scroll) without changing the stock format.
 | 2 | 5–9 | tools: wands, rings, glyph stones (including the rare Stone of Infusion), potions/scrolls |
 | 3 | 10–14 | gear: tier-2 weapons, armor, rings, occasional artifact |
 
-- All 15 slots are filled from their row pool (weighted; cheap items more
-  likely than artifacts).
+- Once a capped category is stocked, later slots roll from the remaining
+  items in their row pool using the same relative weights.
 - Stock is **identified and uncursed**, level 0, fully charged wands. A shop
   should be trustworthy.
 - No gold, chests, remains, gems-as-junk or starting gear.
@@ -519,7 +519,7 @@ Starter table (tuned low; the economy is deliberately tight):
 | wand | 34 × tier | +3 per charge (identified only; unidentified wands are tier-only) |
 | weapon / armor | 26 × tier | +8 per upgrade (identified only; blind tier-only while unidentified) |
 | ring | 30 × tier | +8 per upgrade (identified only; blind tier-only while unidentified) |
-| artifact | 80 | keep rare; 10 % roll on slot 14 |
+| artifact | 80 | rare roll in any gear slot |
 
 Examples (tier 2): Shortsword = 52 → buy 80 / sell 20; Leather Armor = 52 →
 80 / 20; Ring = 60 → buy 90 / sell 24; Wand of Frost (3 charges, identified) =
@@ -732,10 +732,10 @@ All suites start with `recordTestRun('<name>')` and are added to
      unidentified gear (level/wand charges ignored); min sell 1; no NaN for unknown junk.
 3. **`test-rogue0-shop-stock.mjs`**
    - plan is exactly 15 slots, row-major;
-   - every slot comes from its row's legal pool; no guarantees are assumed;
-   - only valid kinds, floor-6 tier 2, artifacts only in the rare slot;
-   - counts/charges sane; repeated plans never exceed 15 and never repeat a
-     unique slot type beyond its pool allowance.
+   - one guaranteed Boot; other slots come from their row's legal pool;
+   - valid kinds, counts and floor-appropriate tiers;
+   - at most one artifact, one ring and one wand per shop across all shelves;
+     all three can appear together on any shop floor.
 4. **`test-rogue0-shop-transactions.mjs`** (stub entities)
    - buy deducts gold, adds to backpack, stacks when possible, marks sold,
      refuses with poor/backpack-full, count reaches 0 exactly once;
@@ -812,8 +812,8 @@ Decided in this design review (no longer open):
 - The store has its own UI; the level HUD (sleep/inspect/hero modal/etc.) is
   unavailable, and there is no use/equip inside.
 - Stock is for the run's lifetime; sold slots stay sold and never restock.
-- Stock contents are fully random for now (row-themed pools); guaranteed items
-  are a later addition, not part of this phase.
+- Apart from the guaranteed Boot, stock uses weighted shelf pools subject to
+  the shop-wide category caps in §5.1.
 - The door stays open after leaving; the next bump re-enters.
 - Portal placement is random on floor 6, persisted with the floor.
 - Everything pauses while shopping, including status-effect expiry.

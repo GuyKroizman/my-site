@@ -16,11 +16,8 @@ const SCROLLS = ['identify', 'upgrade', 'remove-curse', 'teleport', 'rage', 'ter
   'recharging', 'beckoning', 'mapping'].map(kind => `scroll-${kind}`);
 const WANDS = ['firebolt', 'frost', 'lightning', 'blast'].map(kind => `wand-${kind}`);
 const RINGS = ['accuracy', 'evasion', 'elements', 'haste', 'might'].map(kind => `ring-${kind}`);
-// Detect Curse is the common utility stone. Blink is now stocked at one
-// third of its former weight — the same weight as Infusion and Swap, the
-// rarer tricks — so shops offer it far less often. The other stones keep
-// their weights.
 const ARTIFACTS = ['chalice-of-nutrition', 'fang-of-the-beast'];
+const ONE_PER_SHOP = [WANDS, RINGS, ARTIFACTS];
 
 type WeightedKind = { kind: string; weight: number };
 const weighted = (kinds: string[], weight = 1): WeightedKind[] => kinds.map(kind => ({ kind, weight }));
@@ -32,6 +29,7 @@ const SHOP_POTIONS: readonly WeightedKind[] = [...weighted(POTIONS), ...weighted
 export const SHOP_POOLS: readonly (readonly WeightedKind[])[] = [
   [...SHOP_POTIONS, ...weighted(SCROLLS), ...weighted(['antidote'], 4)],
   [...weighted(WANDS, 3), ...weighted(RINGS, 2),
+    // Blink, Infusion and Swap each have one third of Detect Curse's weight.
     ...weighted(['stone-blink'], 1),
     ...weighted(['stone-detect-curse'], 3),
     ...weighted(['stone-infuse', 'stone-swap'], 1),
@@ -57,24 +55,21 @@ function choose(pool: readonly WeightedKind[], random: () => number): string {
   return pool[pool.length - 1].kind;
 }
 
-// No guaranteed slot, no retries to force a particular item, no refresh on
-// visits. Call only when creating a floor's shop. Duplicates are allowed.
-// Injected RNG keeps tests deterministic without changing the dungeon RNG.
-// The normal Boot is always stocked in every store (never the Blessed Boot).
+// Generate once per shop. Remove a capped category from all remaining rolls
+// (rings span two shelves), preserving relative weights without retries.
 export function planShopStock(floor: number = SHOP_FLOOR, random: () => number = Math.random, includeBoot = true): StockSlot[] {
   if (!Number.isInteger(floor) || floor < 1 || floor > 25) throw new RangeError('Invalid stock floor');
   const bandTier = floorProgression(floor).tier;
-  const plan = Array.from({ length: STORE_SLOTS }, (_, index) => {
-    const kind = choose(SHOP_POOLS[Math.floor(index / STORE_COLUMNS)], random);
+  const bootIndex = includeBoot ? STORE_COLUMNS + (floor % STORE_COLUMNS) : -1;
+  const excluded = new Set<string>();
+  return Array.from({ length: STORE_SLOTS }, (_, index) => {
+    const pool = SHOP_POOLS[Math.floor(index / STORE_COLUMNS)];
+    const rolled = choose(pool.filter(entry => !excluded.has(entry.kind)), random);
+    // Consume one roll per slot, but never count the item replaced by the Boot.
+    const kind = index === bootIndex ? 'boot' : rolled;
+    const group = ONE_PER_SHOP.find(kinds => kinds.includes(kind));
+    group?.forEach(member => excluded.add(member));
     const gear = kind === 'weapon' || kind === 'armor' || kind.startsWith('wand-') || kind.startsWith('ring-');
     return { kind, tier: gear ? bandTier : 1, level: 0, count: 1 };
   });
-  if (includeBoot) {
-    // Replace a tools-row slot (row 2) so the boot sits with other utility
-    // items in every store. Keep RNG consumption at one roll per slot.
-    const start = STORE_COLUMNS;
-    const index = start + (Math.max(0, floor) % STORE_COLUMNS);
-    plan[index] = { kind: 'boot', tier: 1, level: 0, count: 1 };
-  }
-  return plan;
 }
