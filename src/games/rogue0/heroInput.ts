@@ -20,7 +20,7 @@ export function createHeroInput(services: HeroControlServices) {
       if (!input || !keyboard) throw new Error('Error in PlayerCharacter context is undefined');
       bindings.get(hero)?.();
       const onKey = (event: KeyboardEvent) => {
-        if (isModalOpen(hero.context)) return;
+        if (hero.context.gameOver || isModalOpen(hero.context)) return;
         if (hero.cursorDir(event.key)) event.preventDefault();
         if (hero.canAct() || (hero.cursorActive() && hero.isCursorKey(event.key))) hero.processInput(event.key);
         else hero.bufferKey(event.key);
@@ -51,7 +51,7 @@ export function createHeroInput(services: HeroControlServices) {
 
     processInput(hero: HeroControlHost, key: string): void {
       const context = hero.context;
-      if (isModalOpen(context)) return;
+      if (context.gameOver || isModalOpen(context)) return;
       if (hero.cursorActive()) {
         if (key === 'Escape') { hero.exitCursorModes(); return; }
         if (key === 'x' || key === 'X') {
@@ -84,6 +84,7 @@ export function createHeroInput(services: HeroControlServices) {
       // destination below; the next tap, with no route running, walks again.
       // Pan/pinch releases are gestures, not taps, and leave the route alone.
       if (isMapGesture(context)) return;
+      if (context.gameOver) return;
       const wasNavigating = hero.walkPath?.length > 0;
       cancelAutoWalk(hero);
       if (isModalOpen(context)) return;

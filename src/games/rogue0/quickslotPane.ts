@@ -25,7 +25,7 @@ export class QuickslotPane {
       let held = false;
       const cancel = () => { timer?.remove(); timer = undefined; pressed = false; };
       box.on('pointerdown', () => {
-        if (isModalOpen(context)) return;
+        if (context.gameOver || isModalOpen(context)) return;
         pressed = true;
         held = false;
         timer = scene.time.delayedCall(500, () => {
@@ -37,7 +37,7 @@ export class QuickslotPane {
       });
       box.on('pointerout', () => { cancel(); box.setStrokeStyle(2, 0x5a5060); });
       box.on('pointerup', () => {
-        const activate = pressed && !isModalOpen(context);
+        const activate = pressed && !context.gameOver && !isModalOpen(context);
         cancel();
         box.setStrokeStyle(2, 0x5a5060);
         if (!activate) return;
@@ -57,7 +57,8 @@ export class QuickslotPane {
   }
 
   refresh(): void {
-    this.slots.forEach(({ icon, label }, i) => {
+    this.slots.forEach(({ root, icon, label }, i) => {
+      root?.setVisible?.(!this.context?.gameOver);
       const item = this.context.player?.quickslotItem(i);
       icon.setVisible(!!item);
       if (!item) { label.setText('+'); return; }

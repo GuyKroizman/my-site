@@ -119,6 +119,10 @@ export class InventoryWindow {
   private menuActionIndex = 0;
 
   chooseQuickslot(index: number): void {
+    if (this.context.gameOver) {
+      this.openWindow();
+      return;
+    }
     this.openWindow();
     this.quickslot = index;
     this.render();
@@ -474,7 +478,7 @@ export class InventoryWindow {
     if (this.quickslot === undefined && !this.targetedItem) {
       this.addHeaderButton(
         WINDOW_W - 8 - 62 - 6 - 62, "Sort", () => this.sortBackpack(),
-        player.backpack.length > 1 && !this.menuItem
+        player.backpack.length > 1 && !this.menuItem && !this.context.gameOver
       );
     }
 
@@ -601,7 +605,7 @@ export class InventoryWindow {
   // Free backpack organisation: no turn is spent and the modal stays open.
   private sortBackpack(): void {
     const player = this.context.player;
-    if (!player || this.quickslot !== undefined || this.targetedItem || this.menuItem) return;
+    if (!player || this.context.gameOver || this.quickslot !== undefined || this.targetedItem || this.menuItem) return;
     player.sortBackpack?.();
     this.markDirty();
     this.refresh();
@@ -707,11 +711,11 @@ export class InventoryWindow {
   }
 
   private openMenu(item: Entity): void {
-    if (this.quickslot !== undefined) {
+    if (!this.context.gameOver && this.quickslot !== undefined) {
       if (this.context.player?.assignQuickslot(this.quickslot, item)) this.close();
       return;
     }
-    if (this.targetedItem) {
+    if (!this.context.gameOver && this.targetedItem) {
       if (this.targetedItem.useOnItem(item)) this.close();
       return;
     }
@@ -868,6 +872,9 @@ export class InventoryWindow {
     player: BasicHero,
     item: Entity
   ): { action: Action; label: string; enabled: boolean }[] {
+    // After death the backpack is a souvenir to inspect, not a toolkit:
+    // no use/equip/drop/throw rows, only the item description.
+    if (this.context?.gameOver) return [];
     const actions: { action: Action; label: string; enabled: boolean }[] = [];
 
     if (item.consumable || item instanceof Wand) {
@@ -896,7 +903,7 @@ export class InventoryWindow {
 
   private doAction(action: Action, item: Entity): void {
     const player = this.context.player;
-    if (!player) return;
+    if (!player || this.context.gameOver) return;
 
     switch (action) {
       case "use":

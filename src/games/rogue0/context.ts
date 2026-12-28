@@ -196,6 +196,17 @@ export type GameContext = {
   // Wall tile carrying the floor-7 boot blessing ritual mural, when present.
   bootRitualMural?: { x: number; y: number };
   onEnd?: (result: EndResult) => void;
+  // True from the hero's death until the player dismisses the death view via
+  // onDismissGameOver. The dungeon stays rendered but frozen: hero control,
+  // camera scroll/zoom and item actions are disabled, while the read-only
+  // log, character and inventory modals remain available for review.
+  gameOver?: boolean;
+  // Fired by the scene when the death view begins, so the React shell can
+  // stop the music/play-time clock without destroying the Phaser game yet.
+  onGameOverChange?: (gameOver: boolean) => void;
+  // Set by the scene on death; the UI banner's Continue button calls it,
+  // which finishes the run through the usual onEnd -> end screen flow.
+  onDismissGameOver?: () => void;
   savedRun?: import('./saveStorage').RunSave;
   // Phase 17 local-only dev tooling: an authored start state, set by the
   // dev-gated React scenario panel. Never written by the shipped flow, and

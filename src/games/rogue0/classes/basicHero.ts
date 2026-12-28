@@ -1135,6 +1135,30 @@ export default class BasicHero extends Entity implements HeroControlHost {
     this.context.scene?.events.emit("player-died");
   }
 
+  // Shoe revival is intercepted in removeEntity before this runs, so reaching
+  // here is a final death. Keep the body on the floor (darkened, slumped over
+  // a blood pool) instead of the default fade, and keep this.sprite pointing
+  // at it so the scene can centre the frozen death view on the corpse.
+  playDeathAnimation(sprite: Phaser.GameObjects.Sprite): boolean {
+    if (!sprite || typeof sprite.setTint !== 'function') return false;
+    this.sprite = sprite;
+    sprite.setVisible(true);
+    sprite.setAlpha(0.92);
+    sprite.clearTint?.();
+    sprite.setTint(0x77675a);
+    if (typeof sprite.setScale === 'function') {
+      sprite.setScale(sprite.scaleX ?? 1, (sprite.scaleY ?? 1) * 0.55);
+    }
+    const add = sprite.scene?.add;
+    if (add && typeof add.ellipse === 'function' &&
+        this.x !== undefined && this.y !== undefined &&
+        this.context.currentLevel?.[this.y]?.[this.x] === 0) {
+      add.ellipse(sprite.x + 8, sprite.y + 13, 22, 9, 0x5f1220, 0.5)
+        .setDepth(Math.max(0, (sprite.depth ?? 0) - 0.05));
+    }
+    return true;
+  }
+
   tryRevive(): boolean {
     return tryReviveHero(this.context);
   }

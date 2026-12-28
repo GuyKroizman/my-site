@@ -758,6 +758,8 @@ export class Scene0 extends Phaser.Scene {
 
     // Pinch zoom + one-finger pan (mobile).
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
+      // Death view (and victory teardown): no pan, pinch or tap handling.
+      if (this.ended) return;
       if (this.context.dialog) {
         const bounds = this.dialogBubbleBounds;
         if (bounds && p.worldX >= bounds.x && p.worldX <= bounds.x + bounds.w &&
@@ -779,7 +781,7 @@ export class Scene0 extends Phaser.Scene {
       this.lastPinchDist = 0;
     });
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
-      if (isModalOpen(this.context) || !this.activePointers.has(p.id)) return;
+      if (this.ended || isModalOpen(this.context) || !this.activePointers.has(p.id)) return;
       if (this.activePointers.size >= 2) {
         this.updatePinch();
         return;
@@ -830,9 +832,9 @@ export class Scene0 extends Phaser.Scene {
   }
 
   private resumeFollow(): void {
-    if (!this.panning) {
-      this.cameras.main.startFollow(this.context.player!.sprite!);
-    }
+    if (this.ended || this.panning) return;
+    const sprite = this.context.player?.sprite;
+    if (sprite) this.cameras.main.startFollow(sprite);
   }
 
   private forgetFloorMemory(): void {
@@ -897,7 +899,7 @@ export class Scene0 extends Phaser.Scene {
   }
 
   private zoomBy(factor: number): void {
-    if (isModalOpen(this.context)) return;
+    if (this.ended || isModalOpen(this.context)) return;
     this.setZoom(this.zoom * factor);
   }
 
@@ -3099,18 +3101,75 @@ export class Scene0 extends Phaser.Scene {
     this.ended = true;
     if (!clearRunSave()) this.context.onSaveStatus?.('Unable to clear the completed save. Browser storage is blocked.');
 
+    this.cameras.main.stopFollow();
     if (victory) {
       sfx.victory();
-    } else {
-      sfx.playerDeath();
-      sfx.gameover();
+      this.finishGame(false);
+      return;
     }
+    sfx.playerDeath();
+    sfx.gameover();
+    // Death keeps the dungeon on screen, frozen around the corpse, until the
+    // player dismisses the death view (see enterDeathView/finishGame).
+    this.enterDeathView();
+  }
 
-    this.cameras.main.stopFollow();
+  private finishGame(victory: boolean) {
     this.context.onEnd?.({
       victory,
       floor: this.context.floor,
       kills: this.context.kills
     });
+  }
+
+  // Freeze the moment of death: the turn scheduler already halts because the
+  // hero left the entity list and update() early-returns on `ended`, so here
+  // we only cancel targeting/cursor state, clear transient hero overlays,
+  // lock the camera onto the corpse and hand control of the exit to the UI
+  // banner's Continue button (via context.onDismissGameOver).
+  private enterDeathView() {
+    const context = this.context;
+    const player = context.player;
+    if (player) {
+      player.inputBuffer = [];
+      player.walkPath = [];
+      player.zapping = false;
+    }
+    context.inspectMode = false;
+    context.throwMode = false;
+    context.terrainActionMode = false;
+    context.throwItem = undefined;
+    context.cursorX = undefined;
+    context.cursorY = undefined;
+    context.inspectChoices = undefined;
+    context.inspectedEntity = undefined;
+    context.inspectedTerrain = undefined;
+    context.inspectedTerrainIllustration = undefined;
+    context.onInspectModeChange?.(false);
+    this.cursor.clear();
+    clearSurpriseVisuals(this);
+    clearHeroBurning(this);
+    clearHeroChilled(this);
+    clearHeroLevitating(this);
+    clearHeroHaste(this);
+    clearHeroBerserk(this);
+    clearTargetTelegraphs(this);
+    this.activePointers.clear();
+    this.panning = false;
+    this.lastPinchDist = 0;
+    context.panning = false;
+    context.pinching = false;
+    context.mapGesture = false;
+    this.tweens.timeScale = 1;
+    dungeon.log(context, 'You died.');
+    const sprite = player?.sprite;
+    if (sprite) {
+      const center = typeof sprite.getCenter === 'function' ? sprite.getCenter() : undefined;
+      if (center) this.cameras.main.centerOn(center.x, center.y);
+      else this.cameras.main.centerOn(sprite.x, sprite.y);
+    }
+    context.gameOver = true;
+    context.onDismissGameOver = () => this.finishGame(false);
+    context.onGameOverChange?.(true);
   }
 }

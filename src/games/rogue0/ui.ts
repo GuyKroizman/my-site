@@ -105,6 +105,12 @@ export class UI extends Phaser.Scene {
   private openStatPopupId: StatIconId | undefined;
   private heroModalOpen = false;
   private talentButton?: Phaser.GameObjects.Text;
+  private heroTalentsBg?: Phaser.GameObjects.Rectangle;
+  // Death-view banner ("YOU DIED — GAME OVER" + Continue), shown by the scene
+  // setting context.gameOver; the log/character/backpack stay usable beneath it.
+  private gameOverBanner: Phaser.GameObjects.Container | undefined;
+  private gameOverStats: Phaser.GameObjects.Text | undefined;
+  private wasGameOver = false;
   private heroCloseBtn: Phaser.GameObjects.Text | undefined;
   private heroBackdrop: Phaser.GameObjects.Rectangle | undefined;
 
@@ -222,6 +228,7 @@ export class UI extends Phaser.Scene {
         return;
       }
       if (key === "t" || key === "T") {
+        if (this.context.gameOver) return;
         this.closeHeroModal();
         this.context.onOpenTalentTree?.();
       } else if (key === "b" || key === "B") {
@@ -276,6 +283,7 @@ export class UI extends Phaser.Scene {
     this.buildLog();
     this.buildHeroModal();
     this.buildInspectModal();
+    this.buildGameOverBanner();
     this.layout();
   }
 
@@ -298,7 +306,9 @@ export class UI extends Phaser.Scene {
     this.toolbar.push({ bg: heroBg, icon: heroIcon });
 
     // Wait.
-    this.toolbar.push(this.makeButton(() => this.context.player?.waitTurn(), (g) => {
+    this.toolbar.push(this.makeButton(() => {
+      if (!this.context.gameOver) this.context.player?.waitTurn();
+    }, (g) => {
       g.lineStyle(2, iconColor, 1);
       g.strokeCircle(0, 0, 7);
       g.lineBetween(0, 0, 0, -4);
@@ -306,7 +316,9 @@ export class UI extends Phaser.Scene {
     }, buttonLabel("Wait  [Space]")));
 
     // One tap targets inspection; a second tap on this button searches.
-    this.toolbar.push(this.makeButton(() => this.context.player?.inspectOrSearch(), (g) => {
+    this.toolbar.push(this.makeButton(() => {
+      if (!this.context.gameOver) this.context.player?.inspectOrSearch();
+    }, (g) => {
       g.lineStyle(2, iconColor, 1);
       g.strokeCircle(0, 0, 6);
       g.lineBetween(4, 4, 10, 10);
@@ -514,9 +526,11 @@ export class UI extends Phaser.Scene {
     const talentsBg = this.add.rectangle(10, h - 52, w - 20, 40, 0x302432)
       .setOrigin(0).setStrokeStyle(1, 0xb29061)
       .setInteractive({ useHandCursor: true });
+    this.heroTalentsBg = talentsBg;
     talentsBg.on("pointerover", () => talentsBg.setStrokeStyle(2, 0xf0b429));
     talentsBg.on("pointerout", () => talentsBg.setStrokeStyle(1, 0xb29061));
     talentsBg.on("pointerup", () => {
+      if (this.context.gameOver) return;
       this.closeHeroModal();
       this.context.onOpenTalentTree?.();
     });
@@ -525,6 +539,7 @@ export class UI extends Phaser.Scene {
       fontFamily: `${FONT_MONO}, monospace`, fontSize: 17, color: COL.gold
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     this.talentButton.on("pointerup", () => {
+      if (this.context.gameOver) return;
       this.closeHeroModal();
       this.context.onOpenTalentTree?.();
     });
@@ -593,6 +608,38 @@ export class UI extends Phaser.Scene {
     this.inspectCloseBtn.on("pointerover", () => this.inspectCloseBtn?.setColor(COL.text));
     this.inspectCloseBtn.on("pointerout", () => this.inspectCloseBtn?.setColor(COL.gold));
     this.inspectCloseBtn.on("pointerup", () => this.closeInspectModal());
+  }
+
+  // Death-view banner: a clear game-over statement plus the exit, without
+  // covering the corpse or blocking the review modals (depth 50 sits below
+  // the inventory/log/hero/inspect modals but above the plain HUD).
+  private buildGameOverBanner() {
+    const w = 440;
+    const h = 96;
+    const root = this.add.container(0, 0).setDepth(50).setVisible(false);
+    const bg = this.add.rectangle(0, 0, w, h, C.panel, 0.97).setOrigin(0)
+      .setStrokeStyle(2, 0xe04a3a, 1).setInteractive();
+    root.add(bg);
+    root.add(this.add.text(14, 10, 'YOU DIED — GAME OVER', {
+      fontFamily: `"${FONT_PIXEL}", monospace`, fontSize: 13, color: '#e04a3a'
+    }));
+    this.gameOverStats = this.add.text(14, 36, '', {
+      fontFamily: `${FONT_MONO}, monospace`, fontSize: 17, color: COL.gold
+    });
+    root.add(this.gameOverStats);
+    root.add(this.add.text(14, 60, 'Review your log, character and backpack, then continue.', {
+      fontFamily: `${FONT_MONO}, monospace`, fontSize: 15, color: COL.muted
+    }));
+    const btnBg = this.add.rectangle(w - 14 - 118, 8, 118, 24, 0x302432, 1).setOrigin(0)
+      .setStrokeStyle(1, 0xe04a3a, 1).setInteractive({ useHandCursor: true });
+    const btnText = this.add.text(w - 14 - 59, 20, 'Continue →', {
+      fontFamily: `${FONT_MONO}, monospace`, fontSize: 16, color: COL.gold
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    const dismiss = () => this.context.onDismissGameOver?.();
+    btnBg.on('pointerup', dismiss);
+    btnText.on('pointerup', dismiss);
+    root.add([btnBg, btnText]);
+    this.gameOverBanner = root;
   }
 
   private closeInspectModal() {
@@ -667,6 +714,13 @@ export class UI extends Phaser.Scene {
 
     // Inspect modal: sized to its content (see fitInspectModal).
     this.fitInspectModal();
+
+    // Death banner: top-centre, scaled down on narrow screens.
+    if (this.gameOverBanner) {
+      const bw = 440;
+      const bs = Math.min(1, (w - 16) / bw);
+      this.gameOverBanner.setScale(bs).setPosition((w - bw * bs) / 2, 48);
+    }
   }
 
   // Grows/shrinks the inspect dialog to its current text or choice list and
@@ -736,6 +790,25 @@ export class UI extends Phaser.Scene {
   update() {
     if (!this.log) return;
 
+    // Death view: show the banner and hide the action buttons (wait/inspect;
+    // quickslots hide themselves in their own refresh). On the transition,
+    // close any modal that could mutate the run so the reopened ones are
+    // purely for review.
+    const over = !!this.context.gameOver;
+    if (over && !this.wasGameOver) {
+      this.inventoryWindow?.close();
+      this.closeHeroModal();
+      this.closeInspectModal();
+      this.gameOverStats?.setText(`Floor ${this.context.floor} · ${this.context.kills} kills`);
+    }
+    this.wasGameOver = over;
+    this.gameOverBanner?.setVisible(over);
+    for (const i of [1, 2]) {
+      const btn = this.toolbar[i];
+      btn?.bg.setVisible(!over);
+      btn?.icon.setVisible(!over);
+    }
+
     const hint = this.context.throwMode
       ? throwTargetHint(
           this.context.throwItem?.displayName ?? "item",
@@ -770,6 +843,9 @@ export class UI extends Phaser.Scene {
     const p = this.context.player;
     if (!p) return;
 
+    const showTalents = !this.context.gameOver;
+    this.talentButton?.setVisible(showTalents);
+    this.heroTalentsBg?.setVisible(showTalents);
     this.talentButton?.setText(`Talents (${p.talentPoints}) →`);
     this.renderHeroStatGrid(p);
     let text = "";

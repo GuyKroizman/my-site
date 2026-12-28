@@ -156,6 +156,9 @@ export default function Rogue0() {
   // Phase 17 dev tooling: an authored start state for the next scene boot.
   const pendingScenario = useRef<Scenario | undefined>(undefined)
   const [result, setResult] = useState<EndResult | null>(null)
+  // True while the frozen death view is on screen (hero dead, Phaser scene
+  // still alive for review). The end screen only replaces it on dismissal.
+  const [runOver, setRunOver] = useState(false)
   const [inspectMode, setInspectMode] = useState(false)
   const inspectModeRef = useRef(inspectMode)
   useEffect(() => {
@@ -249,7 +252,7 @@ export default function Rogue0() {
   // continued run resumes its stored run time, a new run starts from the
   // zero written by startGame/startScenario. Keyed on `result` too, so time
   // spent reading the end screen is not counted as play time.
-  const inGame = !!heroClass && !result
+  const inGame = !!heroClass && !result && !runOver
   useEffect(() => {
     if (!inGame) return
     runPlayTimeRef.current = readRunPlayTimeMs()
@@ -316,7 +319,17 @@ export default function Rogue0() {
     context.onLoadError = () => {
       pendingSave.current = undefined
       setSaveInfo({ error: 'This saved run could not be loaded. Start a new game to replace it.' })
+      setRunOver(false)
       setHeroClass(null)
+    }
+    // Death view: the Phaser scene stays alive (frozen corpse, review modals,
+    // banner Continue). Stop the music/clock and hide the DOM menu; the
+    // usual onEnd below still ends the run when the player dismisses it.
+    context.onGameOverChange = (over) => {
+      if (!over) return
+      stopMusic()
+      setMenuOpen(false)
+      setRunOver(true)
     }
     context.inspectMode = inspectModeRef.current
     context.onEnd = (r) => {
@@ -329,6 +342,7 @@ export default function Rogue0() {
       phaserRef.current = null
       setHelpOpen(false)
       setMenuOpen(false)
+      setRunOver(false)
       setSaveInfo(readRunSave())
       setResult({ ...r, playTimeMs })
     }
@@ -424,6 +438,7 @@ export default function Rogue0() {
     setSaveInfo({})
     setChoosingNew(false)
     setInspectMode(false)
+    setRunOver(false)
     setHeroClass(DEFAULT_HERO_CLASS)
   }
 
@@ -436,6 +451,7 @@ export default function Rogue0() {
     beginMusic()
     pendingSave.current = current.save
     setInspectMode(false)
+    setRunOver(false)
     setHeroClass(current.save.heroClass)
   }
 
@@ -485,6 +501,7 @@ export default function Rogue0() {
   const backToGameMenu = () => {
     contextRef.current?.saveNow?.()
     setMenuOpen(false)
+    setRunOver(false)
     setSaveInfo(readRunSave())
     setInspectMode(false)
     setHeroClass(null)
@@ -508,6 +525,7 @@ export default function Rogue0() {
     setSaveInfo({})
     setChoosingNew(false)
     setInspectMode(false)
+    setRunOver(false)
     setScenarioOpen(false)
     setHeroClass(scenario.hero?.class ?? DEFAULT_HERO_CLASS)
   }
@@ -658,7 +676,7 @@ export default function Rogue0() {
             </div>
           </div>
         )}
-        {!storeOpen && !talentTreeOpen && <div
+        {!storeOpen && !talentTreeOpen && !runOver && <div
           className="rogue0-game-menu"
           ref={menuRef}
           onBlur={(event) => {
