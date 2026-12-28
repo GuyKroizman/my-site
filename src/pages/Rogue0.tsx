@@ -21,6 +21,13 @@ import {
   unlockAudio,
 } from '../games/rogue0/audio'
 import { readRunSave, clearRunSave, PREVIOUS_SAVE_KEY, type RunSave } from '../games/rogue0/saveStorage'
+import {
+  formatPlayTime,
+  readRunPlayTimeMs,
+  readTotalPlayTimeMs,
+  resetRunPlayTimeMs,
+  writePlayTimes,
+} from '../games/rogue0/playTime'
 import { DEFAULT_HERO_CLASS } from '../games/rogue0/classes'
 import { isLocalViteDev } from '../utils/runtime'
 import { isTouchFirstDevice } from '../games/rogue0/uiLabels'
@@ -169,6 +176,26 @@ export default function Rogue0() {
   const [talentTreeOpen, setTalentTreeOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+  // Play-time counters: refs stay authoritative in-session (even if storage
+  // is blocked); state only mirrors the total for the menu screen. The
+  // current segment is the stretch since the last flush while a run is on
+  // screen and the tab is visible — hidden-tab time does not count.
+  const totalPlayTimeRef = useRef(readTotalPlayTimeMs())
+  const [totalPlayTimeMs, setTotalPlayTimeMs] = useState(totalPlayTimeRef.current)
+  const runPlayTimeRef = useRef(0)
+  const playSegmentStartRef = useRef<number | null>(null)
+  const flushPlayTime = useCallback((): number => {
+    const startedAt = playSegmentStartRef.current
+    if (startedAt === null) return runPlayTimeRef.current
+    const now = performance.now()
+    playSegmentStartRef.current = now
+    const deltaMs = Math.max(0, Math.floor(now - startedAt))
+    runPlayTimeRef.current += deltaMs
+    totalPlayTimeRef.current += deltaMs
+    writePlayTimes(totalPlayTimeRef.current, runPlayTimeRef.current)
+    setTotalPlayTimeMs(totalPlayTimeRef.current)
+    return runPlayTimeRef.current
+  }, [])
 
   // Capture phase, so it runs before Phaser's canvas handlers. Canvas taps
   // are left to Phaser (map taps and HUD objects decide stop vs. walk
@@ -216,6 +243,41 @@ export default function Rogue0() {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [])
 
+  // Count wall-clock time only while a run is actually on screen (not on the
+  // menu or end screens) and the tab is visible. Flush every few seconds and
+  // on hide/pagehide so closing the tab mid-run loses almost nothing; a
+  // continued run resumes its stored run time, a new run starts from the
+  // zero written by startGame/startScenario. Keyed on `result` too, so time
+  // spent reading the end screen is not counted as play time.
+  const inGame = !!heroClass && !result
+  useEffect(() => {
+    if (!inGame) return
+    runPlayTimeRef.current = readRunPlayTimeMs()
+    playSegmentStartRef.current = document.visibilityState === 'visible' ? performance.now() : null
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushPlayTime()
+        playSegmentStartRef.current = null
+      } else if (playSegmentStartRef.current === null) {
+        playSegmentStartRef.current = performance.now()
+      }
+    }
+    const onPageHide = () => {
+      flushPlayTime()
+      playSegmentStartRef.current = null
+    }
+    const interval = window.setInterval(flushPlayTime, 5000)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', onPageHide)
+      flushPlayTime()
+      playSegmentStartRef.current = null
+    }
+  }, [inGame, flushPlayTime])
+
   useEffect(() => {
     if (!menuOpen) return
 
@@ -258,13 +320,17 @@ export default function Rogue0() {
     }
     context.inspectMode = inspectModeRef.current
     context.onEnd = (r) => {
+      const playTimeMs = flushPlayTime()
+      playSegmentStartRef.current = null
+      resetRunPlayTimeMs()
+      runPlayTimeRef.current = 0
       stopMusic()
       phaserRef.current?.destroy(true)
       phaserRef.current = null
       setHelpOpen(false)
       setMenuOpen(false)
       setSaveInfo(readRunSave())
-      setResult(r)
+      setResult({ ...r, playTimeMs })
     }
     context.onInspectModeChange = (mode) => setInspectMode(mode)
     // The store is its own scene/UI; hide the dungeon DOM menu over it.
@@ -302,7 +368,7 @@ export default function Rogue0() {
       phaserRef.current = null
       contextRef.current = null
     }
-  }, [heroClass, handleMusicError])
+  }, [heroClass, handleMusicError, flushPlayTime])
 
   // Fail loud instead of freezing silently. Any uncaught error or rejected
   // promise while the game is running is surfaced in a visible overlay, the
@@ -354,6 +420,7 @@ export default function Rogue0() {
     pendingSave.current = undefined
     pendingScenario.current = undefined
     if (!clearRunSave()) setSaveStatus('Browser storage is blocked; this run may not be saved.')
+    resetRunPlayTimeMs()
     setSaveInfo({})
     setChoosingNew(false)
     setInspectMode(false)
@@ -437,6 +504,7 @@ export default function Rogue0() {
     pendingScenario.current = scenario
     writeScenarioDraft(scenario)
     if (!clearRunSave()) setSaveStatus('Browser storage is blocked; this run may not be saved.')
+    resetRunPlayTimeMs()
     setSaveInfo({})
     setChoosingNew(false)
     setInspectMode(false)
@@ -476,6 +544,10 @@ export default function Rogue0() {
             <span className="rogue0-stat">
               <span className="rogue0-stat-label">Kills</span>
               <span className="rogue0-stat-value">{result.kills}</span>
+            </span>
+            <span className="rogue0-stat">
+              <span className="rogue0-stat-label">Play time</span>
+              <span className="rogue0-stat-value">{formatPlayTime(result.playTimeMs ?? readRunPlayTimeMs())}</span>
             </span>
           </div>
           <div className="rogue0-actions">
@@ -547,6 +619,8 @@ export default function Rogue0() {
               </button>
             </div>
           )}
+
+          <p className="rogue0-play-time">Total played time: {formatPlayTime(totalPlayTimeMs)}</p>
 
           <p className="rogue0-foot">
             <Link to="/">← back to home</Link>

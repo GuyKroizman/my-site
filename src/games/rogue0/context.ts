@@ -6,6 +6,10 @@ export type EndResult = {
   victory: boolean;
   floor: number;
   kills: number;
+  // Wall-clock time spent in this run (ms), filled in by the React shell,
+  // which owns the clock; the scene ends the run without knowing it.
+  // Optional so a bare scene-minted result still typechecks.
+  playTimeMs?: number;
 };
 
 export type WandZap = {
