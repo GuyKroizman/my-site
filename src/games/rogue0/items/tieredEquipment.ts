@@ -40,6 +40,12 @@ export class TieredWeapon extends Entity {
     this.init(context, x, y);
   }
 
+  static startingDagger(context: GameContext): TieredWeapon {
+    const dagger = new TieredWeapon(context);
+    dagger.identified = true;
+    return dagger;
+  }
+
   get unupgradedDescription(): string {
     return `This tier-${this.tier} melee weapon deals ${this.tier}-${5 * this.tier} damage and requires ${this.baseRequiredStrength} strength to use properly.`;
   }

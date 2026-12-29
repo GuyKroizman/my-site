@@ -926,12 +926,11 @@ wands may generate plain or upgraded at +1, +2 or +3 — never higher (70/20/8/2
 of finds). Scrolls of Upgrade can still push an item beyond +3.
 Weapon damage at tier `t`,
 upgrade `u` ranges from `t + u` to `5t + (t + 1)u`; armor absorbs `2t + tu`.
-The playable hero is the **Warrior**, who starts with a tier-1 Dagger equipped;
-the disabled class picker's Wizard starts with a tier-1 Dagger plus two scrolls
-(Fireball, Lightning) and a Potion of Healing in the backpack; the scrolls
-are weapon-slot items, so equipping one swaps it in for the dagger. Every
-class starts with tier-1 pieces of the tiered roster (the Dwarf also equips
-tier-1 Cloth Armor). Upgrade scrolls support all of it, and every weapon and
+Every class, including the playable **Warrior**, starts with an identified
+tier-1 Dagger equipped. The Wizard also carries two scrolls (Fireball and
+Lightning) and a Potion of Healing in the backpack. The scrolls are weapon-slot
+items, so equipping one swaps it in for the dagger. The Dwarf also equips
+tier-1 Cloth Armor. Upgrade scrolls support all of it, and every weapon and
 armor tier has its own generated texture.
 
 Each five-floor band guarantees two Strength potions (floors 2/4 within the

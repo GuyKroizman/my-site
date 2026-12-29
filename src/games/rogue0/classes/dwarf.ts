@@ -14,7 +14,7 @@ export default class Dwarf extends BasicHero {
     this.healthPoints = 35;
     this.maxHealthPoints = 35;
 
-    const weapon = new TieredWeapon(context, undefined, undefined, 1);
+    const weapon = TieredWeapon.startingDagger(context);
     const armor = new TieredArmor(context, undefined, undefined, 1);
     this.addItem(weapon);
     this.addItem(armor);

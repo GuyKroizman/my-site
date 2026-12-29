@@ -578,12 +578,22 @@ class BasicHeroStub {
   talentRank() { return 0; }
   constructor(context) { this.context = context; this.items = []; this.turns = 0; this.hits = 0; }
   addItem(item) { this.items.push(item); }
-  equipItem(item) { this.weapon = item; }
+  equipItem(item) { this[item.equipSlot] = item; }
   init() {}
 }
-const Elf = load('src/games/rogue0/classes/elf.ts', { BasicHero: BasicHeroStub, TieredWeapon, dungeon }).default;
-const elf = new Elf({ messages: [] }, 0, 0);
-assert.ok(elf.weapon instanceof TieredWeapon);
+const startingHeroes = {};
+for (const name of ['warrior', 'cleric', 'dwarf', 'elf', 'wizard']) {
+  const Hero = load(`src/games/rogue0/classes/${name}.ts`, {
+    BasicHero: BasicHeroStub, TieredWeapon, TieredArmor, dungeon,
+    scrollofFireball: Entity, scrollofLightning: Entity, PotionOfHealing: Entity,
+  }).default;
+  const hero = new Hero({ messages: [] }, 0, 0);
+  startingHeroes[name] = hero;
+  assert.ok(hero.weapon instanceof TieredWeapon);
+  assert.equal(hero.weapon.displayName, 'Dagger (Tier 1)', `${name} starts with an identified dagger`);
+  assert.equal(new TieredWeapon(hero.context).identified, false, 'other daggers remain unknown');
+}
+const { elf } = startingHeroes;
 assert.equal(elf.skill, undefined, 'Elf has no active special');
 assert.equal(typeof elf.useSkill, 'undefined');
 assert.equal(fs.existsSync('src/games/rogue0/items/bow.ts'), false);

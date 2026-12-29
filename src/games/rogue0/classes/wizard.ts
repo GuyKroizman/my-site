@@ -19,7 +19,7 @@ export default class Wizard extends BasicHero {
 
     // The hero always starts armed: a tier-1 Dagger fills the weapon slot,
     // while the scrolls stay in the backpack as swappable ranged weapons.
-    const dagger = new TieredWeapon(context, undefined, undefined, 1);
+    const dagger = TieredWeapon.startingDagger(context);
     const fireball = new scrollofFireball(context);
     const lightning = new scrollofLightning(context);
     this.addItem(dagger);

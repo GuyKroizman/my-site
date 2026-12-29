@@ -14,7 +14,7 @@ export default class Elf extends BasicHero {
     this.healthPoints = 20;
     this.maxHealthPoints = 20;
 
-    const weapon = new TieredWeapon(context, undefined, undefined, 1);
+    const weapon = TieredWeapon.startingDagger(context);
     this.addItem(weapon);
     this.equipItem(weapon);
 

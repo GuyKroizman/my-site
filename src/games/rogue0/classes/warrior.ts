@@ -14,7 +14,7 @@ export default class Warrior extends BasicHero {
       "A battle-hardened fighter. Passive (Blood Fury): +2 damage while below half health."
     this.maxHealthPoints = 30
 
-    const weapon = new TieredWeapon(context, undefined, undefined, 1)
+    const weapon = TieredWeapon.startingDagger(context)
     this.addItem(weapon)
     this.equipItem(weapon)
 

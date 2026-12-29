@@ -15,7 +15,7 @@ export default class Cleric extends BasicHero {
     this.healthPoints = 40
     this.maxHealthPoints = 40
 
-    const weapon = new TieredWeapon(context, undefined, undefined, 1)
+    const weapon = TieredWeapon.startingDagger(context)
     this.addItem(weapon)
     this.equipItem(weapon)
 
