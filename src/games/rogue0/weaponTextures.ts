@@ -6,14 +6,16 @@ import { WEAPON_TEXTURES } from "./items/tieredEquipment";
 // game's nearest-neighbor zoom. Tiers 3-5 (falchion, greatsword, greataxe) are
 // real PNGs in assets/weapons/, loaded by scene0.ts under the same keys.
 // . transparent, # outline, e edge, s steel, d bevel/fullers,
-// g gold/brass, b dark metal, h leather, l leather wrap, j inset jewel.
+// g gold/brass, b dark metal, h leather, l leather wrap, j inset jewel,
+// w oak, t shaded oak.
 const PALETTE: Record<string, number> = {
   '#': 0x222334, e: 0xf0f5ee, s: 0xa9c4cf, d: 0x5a7b91,
-  g: 0xe8bc68, b: 0x866044, h: 0x663e39, l: 0xb37654, j: 0x8ee5de
+  g: 0xe8bc68, b: 0x866044, h: 0x663e39, l: 0xb37654, j: 0x8ee5de,
+  w: 0xcf8d50, t: 0x864826
 };
 
 const ART = [
-  // Tier 1: plain dagger.
+  // Tier 1: plain dagger with a straight wooden handle and no guard.
   [
     '................',
     '...........###..',
@@ -21,13 +23,13 @@ const ART = [
     '.........#es#...',
     '........#esd#...',
     '.......#esd#....',
-    '....##.#sd#.....',
-    '....#gb#d#......',
-    '.....#gg#.......',
-    '....#lhbg#......',
-    '...#lh#.##......',
-    '..##h#..........',
-    '....#...........',
+    '.......#sd#.....',
+    '......#sd#......',
+    '.....#wt#.......',
+    '....#wt#........',
+    '...#wt#.........',
+    '..#th#..........',
+    '...##...........',
     '................',
     '................',
     '................'
