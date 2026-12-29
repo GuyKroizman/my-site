@@ -41,6 +41,8 @@ import leatherArmorArtUrl from './assets/armor/leather-armor.png';
 import mailArmorArtUrl from './assets/armor/mail-armor.png';
 import scaleArmorArtUrl from './assets/armor/scale-armor.png';
 import plateArmorArtUrl from './assets/armor/plate-armor.png';
+import daggerArtUrl from './assets/weapons/dagger.png';
+import shortswordArtUrl from './assets/weapons/shortsword.png';
 import falchionArtUrl from './assets/weapons/falchion.png';
 import greatswordArtUrl from './assets/weapons/greatsword.png';
 import greataxeArtUrl from './assets/weapons/greataxe.png';
@@ -204,7 +206,6 @@ import { generateGlyphStoneTextures } from './glyphStoneTextures';
 import { dropTrampledGlyphStone } from './glyphStoneDrop';
 import { decalFrameFor, flatDecalFrameFor, generateWallDecalTextures, DECAL_TEXTURE, BOOT_RITUAL_MURAL_FRAME } from './wallDecals';
 import { generateJunkTextures } from "./junkTextures";
-import { generateWeaponTextures } from "./weaponTextures";
 import { prewarmConsumableAppearances, resetConsumableAppearances, saveConsumableKnowledge, SCROLL_APPEARANCES } from "./entity";
 import type { Entity } from "./entity";
 import { maybeCurse } from "./curses";
@@ -431,14 +432,14 @@ export class Scene0 extends Phaser.Scene {
     this.load.image("antidote", antidoteArtUrl);
     this.load.image("chalice-of-nutrition", chaliceArtUrl);
     this.load.image("fang-of-the-beast", fangArtUrl);
-    // Tier-3 falchion, tier-4 greatsword, tier-5 greataxe and all five armor
-    // tiers are real PNG assets (from 1024px sources); only weapon tiers 1-2
-    // are generated in create().
+    // All weapon and armor tiers use editable 16×16 PNGs.
     this.load.image("armor-cloth", clothArmorArtUrl);
     this.load.image("armor-leather", leatherArmorArtUrl);
     this.load.image("armor-mail", mailArmorArtUrl);
     this.load.image("armor-scale", scaleArmorArtUrl);
     this.load.image("armor-plate", plateArmorArtUrl);
+    this.load.image("weapon-dagger", daggerArtUrl);
+    this.load.image("weapon-shortsword", shortswordArtUrl);
     this.load.image("weapon-falchion", falchionArtUrl);
     this.load.image("weapon-greatsword", greatswordArtUrl);
     this.load.image("weapon-greataxe", greataxeArtUrl);
@@ -554,7 +555,6 @@ export class Scene0 extends Phaser.Scene {
     generateRingTextures(this);
     generateGlyphStoneTextures(this);
     generateJunkTextures(this);
-    generateWeaponTextures(this);
     generateRemainsTexture(this);
     generateChestTextures(this);
     generateDoorThresholdTexture(this);

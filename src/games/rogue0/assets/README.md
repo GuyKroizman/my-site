@@ -10,7 +10,7 @@ location: e.g.
 | --- | --- | --- |
 | `characters/` | `hero-color.png` | `hero-color` |
 | `monsters/` | `brute`, `cultist`, `ghoul`, `goblin`, `quloptsh`, `skeleton` (`.png`) | texture named after the file |
-| `weapons/` | `falchion.png`, `greatsword.png`, `greataxe.png` (tiers 3–5) | `weapon-falchion`, `weapon-greatsword`, `weapon-greataxe` |
+| `weapons/` | `dagger.png`, `shortsword.png`, `falchion.png`, `greatsword.png`, `greataxe.png` (tiers 1–5) | `weapon-<filename without extension>` |
 | `armor/` | `cloth-armor.png`, `leather-armor.png`, `mail-armor.png`, `scale-armor.png`, `plate-armor.png` (tiers 1–5) | `armor-cloth`, `armor-leather`, `armor-mail`, `armor-scale`, `armor-plate` |
 | `items/` | `antidote.png`, `chalice-of-nutrition.png`, `fang-of-the-beast.png` | texture named after the file |
 | `items/scrolls/` | `scroll.png` (unknown scroll) + `scroll_1.png`…`scroll_11.png` | `unknown-scroll`, `scroll_1`…`scroll_11` |
@@ -28,15 +28,17 @@ Notes:
   not `import.meta.glob`, so the node test loader can still evaluate
   `scene0.ts`).
 - **Some textures are still procedural.** Potions, rings, wands, chests,
-  traps, water/ice/chasm, several monsters (wraith, boss, elementals, frog,
-  flies, …) and weapon tiers 1–2 are drawn in code (`*Textures.ts` /
+  traps, water/ice/chasm and several monsters (wraith, boss, elementals, frog,
+  flies, …) are drawn in code (`*Textures.ts` /
   `*Visuals.ts` next to the game code) and generated at runtime. The
   status/stat icon sheets above are real PNG files now — edit them
   directly (e.g. in LibreSprite) keeping sheet size and frame order; the
   matching `statusIconTextures.ts` / `statIconTextures.ts` modules only
   carry the frame order and lookup.
 - **No `.aseprite` sources are kept in the project.** The exported PNGs
-  above are the artwork; edit the PNGs (LibreSprite opens them fine).
+  above are the artwork; edit the PNGs directly in GIMP or LibreSprite.
+  For weapons and armor, keep the 16×16 canvas and export as 8-bit RGBA
+  with a transparent background.
 - To add art: drop the PNG in the matching subfolder, import it at the top
   of `scene0.ts`, and load it in `preload()` under its texture key. New
   categories get a new subfolder plus a row in the table above.
