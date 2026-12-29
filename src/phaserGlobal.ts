@@ -15,5 +15,3 @@
 import Phaser from 'phaser'
 
 ;(globalThis as typeof globalThis & { Phaser?: typeof Phaser }).Phaser = Phaser
-
-export {}

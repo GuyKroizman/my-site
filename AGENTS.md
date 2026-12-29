@@ -16,12 +16,12 @@
   uses one small TileSprite per chasm cell instead of a masked full-map layer.
   `filters.internal.addMask()` exists but renders an untransformed mask to its
   own texture, so screen-space UI masks are not a drop-in replacement.
-- **Stay on TypeScript 6 until ESLint supports 7.** `typescript-eslint@8.79.0`
-  requires `typescript >=4.8.4 <6.1.0`, even with optional native support in
-  the parser. Rogue0 tests no longer use the TypeScript compiler API. Prefer
-  native `.ts` imports; legacy fixtures use Rolldown for parsing and esbuild
-  for isolated CommonJS evaluation. Recheck peer dependencies, lint, type
-  checking, the build and the full Rogue0 suite before upgrading.
+- **`npm run lint` uses Oxlint** with `.oxlintrc.json`. React Compiler rules
+  `set-state-in-effect`, `refs` and `preserve-manual-memoization` are off for
+  deliberate Phaser effect/ref patterns. Type checking is separate:
+  `npm run build` runs `tsc` before Vite. Rogue0 tests do not use
+  the TypeScript compiler API. Prefer native `.ts` imports; legacy fixtures
+  use Rolldown for parsing and esbuild for isolated CommonJS evaluation.
 - **`src/phaserGlobal.ts` exists on purpose.** Phaser 3's bundle installed
   `globalThis.Phaser`; Phaser 4 does not, and ~33 game modules use `Phaser.*` as
   an implicit global (the node fixtures rely on it too, because they transpile
@@ -36,11 +36,3 @@
   rewrote game logic (`'ring'` equip slot → `'ring-3'`, palette keys
   `outline`/`shadow`, a cannon-es `shadow` attribute) because it treats those
   strings as Tailwind classes.
-- **`minimatch` no longer needs an override.** ESLint 10.17 and
-  typescript-eslint 8.79 now use 11.x directly. The lockfile resolves 11.0.31,
-  outside GHSA-g3hv-75wg-m249 and GHSA-3924-r96c-gp9w. The ESLint file set
-  was unchanged when the override was removed.
-- **react-hooks v7's React Compiler rules are off** in `eslint.config.js`
-  (`set-state-in-effect`, `refs`, `preserve-manual-memoization`); they flag
-  deliberate Phaser effect/ref patterns. Enabling them is a refactor, not a
-  dependency bump.
