@@ -3,8 +3,8 @@
 // The Kenney tilesheet only has a green potion flask (and a heart that reads
 // as an apple), so we draw crisp, colored flasks ourselves and store them as
 // named single-frame textures. Potion items point at these via `textureKey`.
-import Phaser from "phaser";
-import { doorTextureKeys, type DoorStyle } from "./dungeonTheme";
+import type Phaser from "phaser";
+import { doorTextureKeys, type DoorStyle } from "./dungeonTheme.ts";
 
 export const POTION_COLORS = {
   red: 0xe04a3a,

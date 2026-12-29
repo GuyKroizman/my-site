@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { GameContext } from './context';
-import { actorOriginY, worldDepth } from './rendering';
+import { actorOriginY, worldDepth } from './rendering.ts';
 
 type Cell = { x: number; y: number; age: number; delay: number; grass: Phaser.GameObjects.Sprite };
 type BurnVisuals = { cells: Cell[]; fire: Phaser.GameObjects.Graphics; lastTime: number };

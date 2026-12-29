@@ -2,17 +2,15 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('gas-visuals');
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import ts from 'typescript';
+import {
+  gasNoise, gasDensity, gasClusters, gasField, gasCloudLayout, updateGasVisuals, clearGasVisuals,
+} from '../src/games/rogue0/gasVisuals.ts';
 
 const source = fs.readFileSync('src/games/rogue0/gasVisuals.ts', 'utf8');
 // Presentation must stay independent of gameplay RNG and of other modules.
 assert.doesNotMatch(source, /Math\.random\s*\(/, 'gas visuals never consume gameplay RNG');
 assert.doesNotMatch(source, /from '\.\/(gas|dungeon|fov)'/, 'visuals do not reach into gameplay modules');
 
-const exports = {};
-new Function('exports', ts.transpile(source.replace(/^import.*;\n/gm, ''),
-  { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }))(exports);
-const { gasNoise, gasDensity, gasClusters, gasField, gasCloudLayout, updateGasVisuals, clearGasVisuals } = exports;
 
 const TILE = 16;
 const centre = (x, y) => [x * TILE + TILE / 2, y * TILE + TILE / 2];

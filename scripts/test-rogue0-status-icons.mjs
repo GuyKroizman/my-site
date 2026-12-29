@@ -3,20 +3,11 @@ recordTestRun('status-icons');
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import ts from 'typescript';
 import zlib from 'node:zlib';
-
-const transpile = (path) => {
-  const source = fs.readFileSync(path, 'utf8').replace(/^import.*;$/gm, '');
-  const exports = {};
-  new Function('exports', ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }))(exports);
-  return exports;
-};
-
-const icons = transpile('src/games/rogue0/statusIconTextures.ts');
-const statIcons = transpile('src/games/rogue0/statIconTextures.ts');
-const layoutModule = transpile('src/games/rogue0/statusHudLayout.ts');
-const view = transpile('src/games/rogue0/heroViewModel.ts');
+import * as icons from '../src/games/rogue0/statusIconTextures.ts';
+import * as statIcons from '../src/games/rogue0/statIconTextures.ts';
+import * as layoutModule from '../src/games/rogue0/statusHudLayout.ts';
+import * as view from '../src/games/rogue0/heroViewModel.ts';
 
 const {
   STATUS_ICON_IDS, STATUS_ICON_FRAME_COUNT, STATUS_ICON_SIZE, STATUS_ICON_TEXTURE,

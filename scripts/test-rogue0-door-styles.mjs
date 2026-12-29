@@ -2,21 +2,12 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('door-styles');
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import ts from 'typescript';
+import { doorStyleName, doorTextureKeys } from '../src/games/rogue0/dungeonTheme.ts';
+import { generateDoorThresholdTexture } from '../src/games/rogue0/potionTextures.ts';
 
 // Doors are generated at runtime (potionTextures.ts draws them into cached
 // textures), so the visual check records the fillRect calls per style and
 // compares the resulting pixels rather than loading a PNG.
-function evaluate(path, bindings = {}) {
-  const source = fs.readFileSync(path, 'utf8').replace(/^import .*;\n/gm, '');
-  const js = ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS });
-  const exports = {};
-  new Function('exports', ...Object.keys(bindings), js)(exports, ...Object.values(bindings));
-  return exports;
-}
-
-const theme = evaluate('src/games/rogue0/dungeonTheme.ts');
-const { doorStyleName, doorTextureKeys } = theme;
 
 // --- region assignment -----------------------------------------------------
 // Whole regions, including boundary floors, must be internally uniform and
@@ -86,7 +77,7 @@ function fakeScene() {
 }
 
 const { scene, textures } = fakeScene();
-evaluate('src/games/rogue0/potionTextures.ts', { doorTextureKeys }).generateDoorThresholdTexture(scene);
+generateDoorThresholdTexture(scene);
 
 // Every floor resolves to textures that production actually generated.
 for (let floor = 1; floor <= 25; floor++) {

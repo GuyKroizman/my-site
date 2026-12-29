@@ -1,8 +1,7 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('wand-fusion');
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import ts from 'typescript';
+import { showLiquidFlameShatter, clearWandFusionVisuals } from '../src/games/rogue0/wandFusionVisuals.ts';
 
 import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 
@@ -286,14 +285,6 @@ function wand(Type, context, x, y, level = 0) {
 // converge, the merged sprite fades in and every object cleans up. The module
 // never advances world time.
 {
-  const source = fs.readFileSync('src/games/rogue0/wandFusionVisuals.ts', 'utf8')
-    .replace(/^import.*;\n/gm, '');
-  const exports = {};
-  new Function('exports', ts.transpile(source, {
-    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
-  }))(exports);
-  const { showLiquidFlameShatter, clearWandFusionVisuals } = exports;
-
   const makeScene = () => {
     const tweens = [], sprites = [], graphics = [];
     const scene = {

@@ -2,20 +2,12 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('tooltips');
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import fs from 'node:fs';
-import ts from 'typescript';
-const source = fs.readFileSync('src/games/rogue0/tooltip.ts', 'utf8').replace(/^import.*;$/gm, '');
-const exports = {};
-new Function('exports', 'isModalOpen', 'Phaser', ts.transpile(source, {
-  target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
-}))(exports, context => context.inventoryOpen, {
-  Math: { Clamp: (n, min, max) => Math.max(min, Math.min(max, n)) },
-});
+import { attachTooltip } from '../src/games/rogue0/tooltip.ts';
 const text = {
   width: 80, height: 28, visible: false,
   setDepth() { return this; }, setVisible(v) { this.visible = v; return this; },
   setWordWrapWidth() {}, setText(v) { this.label = v; },
-  setPosition() { return this; }, destroy() { this.destroyed = true; },
+  setPosition(x, y) { this.position = [x, y]; return this; }, destroy() { this.destroyed = true; },
 };
 let timer;
 const scene = {
@@ -29,13 +21,17 @@ const target = Object.assign(new EventEmitter(), {
   getBounds: () => ({ centerX: 100, top: 100, bottom: 138 }),
 });
 let open = true;
-exports.attachTooltip(scene, { inventoryOpen: true }, target, () => 'Wand', () => open);
+attachTooltip(scene, { inventoryOpen: true }, target, () => 'Wand', () => open);
 target.emit('pointerover');
 assert.equal(timer.delay, 1000);
 assert.equal(text.visible, false);
 timer.callback();
 assert.equal(text.visible, true);
 assert.equal(text.label, 'Wand');
+assert.deepEqual(text.position, [60, 66]);
+scene.scale.width = 60; scene.scale.height = 20;
+target.emit('pointerover'); timer.callback();
+assert.deepEqual(text.position, [4, 4], 'even an oversized tooltip keeps its upper-left inset');
 target.emit('pointerout');
 assert.equal(text.visible, false);
 target.emit('pointerover');

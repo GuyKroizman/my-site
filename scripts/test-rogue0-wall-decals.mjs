@@ -2,19 +2,11 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('wall-decals');
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import ts from 'typescript';
-function evaluate(source, bindings = {}) {
-  const js = ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS });
-  const exports = {};
-  new Function('exports', ...Object.keys(bindings), js)(exports, ...Object.values(bindings));
-  return exports;
-}
-const decals = evaluate(fs.readFileSync('src/games/rogue0/wallDecals.ts', 'utf8').replace(/^import.*;\n/gm, ''));
-const {
+import {
   DECAL_TEXTURE, DECAL_VARIANTS, DECAL_CHANCE, FLAT_DECAL_CHANCE, DECAL_FRAMES,
   decalPixels, decalFrameFor, flatDecalFrameFor, generateWallDecalTextures
-} = decals;
-const { dungeonThemeName, dungeonTheme } = evaluate(fs.readFileSync('src/games/rogue0/dungeonTheme.ts', 'utf8'));
+} from '../src/games/rogue0/wallDecals.ts';
+import { dungeonThemeName, dungeonTheme } from '../src/games/rogue0/dungeonTheme.ts';
 
 const THEMES = ['stone', 'crypt', 'sandstone', 'crystal', 'volcanic'];
 const KINDS = ['crack', 'vine', 'ore', 'bones', 'moss', 'stain'];

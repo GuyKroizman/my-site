@@ -1,4 +1,6 @@
-import { isModalOpen, type GameContext } from './context';
+import { isModalOpen, type GameContext } from './context.ts';
+
+const inset = (value: number, available: number) => Math.max(4, Math.min(value, available - 4));
 
 /** Non-interactive hover help, kept inside the canvas at every screen size. */
 export function attachTooltip(
@@ -25,12 +27,10 @@ export function attachTooltip(
     text.setWordWrapWidth(Math.max(40, scene.scale.width - 32));
     text.setText(typeof label === 'function' ? label() : label);
     const bounds = target.getBounds();
-    const x = Phaser.Math.Clamp(bounds.centerX - text.width / 2, 4,
-      Math.max(4, scene.scale.width - text.width - 4));
+    const x = inset(bounds.centerX - text.width / 2, scene.scale.width - text.width);
     const above = bounds.top - text.height - 6;
     const y = above >= 4 ? above : bounds.bottom + 6;
-    text.setPosition(x, Phaser.Math.Clamp(y, 4,
-      Math.max(4, scene.scale.height - text.height - 4))).setVisible(true);
+    text.setPosition(x, inset(y, scene.scale.height - text.height)).setVisible(true);
   };
   target.on('pointerover', () => {
     hide();

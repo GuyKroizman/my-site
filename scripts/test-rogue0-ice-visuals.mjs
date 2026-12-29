@@ -1,13 +1,9 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('ice-visuals');
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import ts from 'typescript';
-
-const source = fs.readFileSync('src/games/rogue0/iceVisuals.ts', 'utf8').replace(/^import.*;\n/gm, '');
-const ice = {};
-new Function('exports', ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }))(ice);
-const { ICE_TEXTURE, ICE_VARIANTS, ICE_MELT_STAGE_COUNT, iceShoreMask, iceFrame, icePixels, generateIceTexture } = ice;
+import {
+  ICE_TEXTURE, ICE_VARIANTS, ICE_MELT_STAGE_COUNT, iceShoreMask, iceFrame, icePixels, generateIceTexture,
+} from '../src/games/rogue0/iceVisuals.ts';
 const MELT_WATER = new Set([0x174453, 0x1b5260, 0x246573, 0x327b85]);
 assert.equal(iceShoreMask(0, 0, () => false), 15);
 assert.equal(iceShoreMask(0, 0, () => true), 0);

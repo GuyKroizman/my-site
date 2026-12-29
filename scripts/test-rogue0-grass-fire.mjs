@@ -1,14 +1,7 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('grass-fire');
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import ts from 'typescript';
-const source = fs.readFileSync('src/games/rogue0/grassBurnVisuals.ts', 'utf8').replace(/^import.*;\n/gm, '');
-const exports = {};
-new Function('exports', 'actorOriginY', 'worldDepth', ts.transpile(source, {
-  target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
-}))(exports, () => 0.8, () => 1);
-const { showGrassBurn, updateGrassBurns, clearGrassBurns } = exports;
+import { showGrassBurn, updateGrassBurns, clearGrassBurns } from '../src/games/rogue0/grassBurnVisuals.ts';
 const sprites = [], graphics = [];
 const scene = { time: { now: 0 }, add: {
   sprite() {
