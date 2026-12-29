@@ -2,11 +2,6 @@ import type { GameContext } from "../context";
 import type { EntityType } from "../entity";
 import { Entity, removeEntity } from "../entity";
 import dungeon from "../dungeon";
-import { actorBodyAtTile } from "../actorBodies.ts";
-
-// Keep the teleport destination out of the columns hidden under the UI
-// sidebar (matches the constant used by scene0's spawn logic).
-const MAX_VISIBLE_X = 67;
 
 export default class ScrollOfTeleport extends Entity {
   textureKey = "scroll";
@@ -28,37 +23,11 @@ export default class ScrollOfTeleport extends Entity {
     const player = this.context.player;
     if (!player) return;
 
-    const map = this.context.currentLevel;
-    if (!map) {
-      dungeon.log(this.context, "The scroll fizzles.");
-      player.removeItem(this);
-      removeEntity(this.context, this);
-      return;
-    }
-
-    const occupied = new Set<string>();
-    for (const e of this.context.entities) {
-      if (e.sprite && e.x !== undefined && e.y !== undefined) {
-        occupied.add(`${e.x},${e.y}`);
-      }
-    }
-
-    const candidates: Array<{ x: number; y: number }> = [];
-    for (let y = 0; y < map.length; y++) {
-      for (let x = 0; x < map[0].length; x++) {
-        if (x >= MAX_VISIBLE_X) continue;
-        if (map[y][x] !== 0) continue;
-        if (occupied.has(`${x},${y}`)) continue;
-        if (actorBodyAtTile(this.context.entities, x, y)) continue;
-        if (x === this.context.stairsX && y === this.context.stairsY) continue;
-        candidates.push({ x, y });
-      }
-    }
-
-    if (candidates.length === 0) {
+    const dest = player.x === undefined || player.y === undefined ? null
+      : dungeon.randomWalkableTile(this.context, player.x, player.y, { avoidExit: true });
+    if (!dest) {
       dungeon.log(this.context, "The scroll fizzles — nowhere to teleport to.");
-    } else if (player.x !== undefined && player.y !== undefined) {
-      const dest = candidates[Math.floor(Math.random() * candidates.length)];
+    } else {
       player.x = dest.x;
       player.y = dest.y;
       if (player.sprite && this.context.map) {

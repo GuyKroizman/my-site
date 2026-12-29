@@ -1287,18 +1287,28 @@ const dungeon = {
   randomWalkableTile: function (
     context: GameContext,
     excludeX: number,
-    excludeY: number
+    excludeY: number,
+    { avoidExit = false } = {}
   ): { x: number; y: number } | null {
     const tiles = terrainFor(context);
     const level = this.currentLevel;
     if (!level) return null;
 
+    // The factory exit chamber is entirely north of the gate. Its floor
+    // tiles are walkable, but teleportation must not bypass the puzzle.
+    let firstRow = 0;
+    if (context.floor === 10) {
+      tiles.forEachFeature((x, y, tile) => {
+        if (tile.feature === 'gate' && tiles.isBlocking(x, y)) firstRow = y + 1;
+      });
+    }
     const cells: Array<{ x: number; y: number }> = [];
-    for (let y = 0; y < level.length; y++) {
+    for (let y = firstRow; y < level.length; y++) {
       for (let x = 0; x < level[0].length; x++) {
         if (x >= 67) continue;
         if (level[y][x] !== 0) continue;
         if (x === excludeX && y === excludeY) continue;
+        if (avoidExit && x === context.stairsX && y === context.stairsY) continue;
         if (tiles.isBlocking(x, y)) continue;
 
         const occupied = context.entities.some(
