@@ -1,5 +1,6 @@
 import fs from 'node:fs';
-import ts from 'typescript';
+import { transformSync } from 'esbuild';
+import { moduleStatements } from './rogue0-module-syntax.mjs';
 import { applyAttackResult } from '../../src/games/rogue0/combatApplication.ts';
 import { createInventoryActions, splitStackItem } from '../../src/games/rogue0/inventory.ts';
 import { forgetInspectedEntity } from '../../src/games/rogue0/context.ts';
@@ -42,18 +43,21 @@ function compileLogic(path) {
   const source = fs.readFileSync(path, 'utf8');
   const cached = compiled.get(path);
   if (cached?.source === source) return cached.js;
-  const parsed = ts.createSourceFile(path, source, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
-  const stripped = ts.factory.updateSourceFile(parsed,
-    parsed.statements.filter(statement => !ts.isImportDeclaration(statement)));
-  const js = ts.transpileModule(ts.createPrinter().printFile(stripped), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
-  }).outputText;
+  // Remove only static imports, leaving local names for the fixture to bind.
+  // Work backwards so each range still refers to the original source.
+  let stripped = source;
+  for (const node of moduleStatements(path, source).reverse()) {
+    if (node.type !== 'ImportDeclaration') continue;
+    stripped = stripped.slice(0, node.start) + ';' + stripped.slice(node.end);
+  }
+  const { code: js } = transformSync(stripped, {
+    sourcefile: path, loader: 'ts', target: 'es2022', format: 'cjs',
+  });
   compiled.set(path, { source, js });
   return js;
 }
 
-// Compatibility harness for existing isolated-method suites. Parse imports as
-// TypeScript rather than deleting them with a regex. New boundary/integration
+// Compatibility harness for isolated-method suites. New boundary/integration
 // tests should use normal module imports; this intentionally retains old fakes.
 export function loadLogic(path, bindings = {}) {
   // Legacy fixtures previously got a fresh overlay by evaluating tiles.ts.
@@ -93,7 +97,10 @@ export function loadLogic(path, bindings = {}) {
     forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, statusDurationLabel, bossArenaLayout, dialogBubbleWrapWidth, layoutDialogBubble, playMonsterDeath, ...equipmentGlyphs, addItemIcon, tryReviveHero: () => false,
     // Headless fixtures have no Phaser scene; real floating text is a visual no-op.
     spawnEntityFloatingText: () => {}, tryBlessShoeRitual: () => false, ...bindings };
-  const exports = {};
-  new Function('exports', ...Object.keys(dependencies), js)(exports, ...Object.values(dependencies));
-  return exports;
+  const module = { exports: {} };
+  // Keep fallback bindings outside the module scope. A module can declare its
+  // own constants with the same names that we inject for its consumers.
+  const evaluate = new Function('module', ...Object.keys(dependencies), `"use strict";\n(() => {\n${js}\n})();`);
+  evaluate(module, ...Object.values(dependencies));
+  return module.exports;
 }

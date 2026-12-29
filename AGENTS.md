@@ -16,13 +16,12 @@
   uses one small TileSprite per chasm cell instead of a masked full-map layer.
   `filters.internal.addMask()` exists but renders an untransformed mask to its
   own texture, so screen-space UI masks are not a drop-in replacement.
-- **Do not upgrade to TypeScript 7 yet.** The native compiler's new API
-  entry points are not drop-in replacements for the classic `typescript`
-  import. `scripts/lib/rogue0-logic-loader.mjs` parses and removes imports,
-  then calls `transpileModule`; the startup test walks the syntax tree and
-  several other tests call `ts.transpile` directly. Check all these consumers
-  before migrating. `typescript-eslint@8.79.0` still requires `typescript`
-  `>=4.8.4 <6.1.0`, even with optional native support in the parser.
+- **Stay on TypeScript 6 until ESLint supports 7.** `typescript-eslint@8.79.0`
+  requires `typescript >=4.8.4 <6.1.0`, even with optional native support in
+  the parser. Rogue0 tests no longer use the TypeScript compiler API. Prefer
+  native `.ts` imports; legacy fixtures use Rolldown for parsing and esbuild
+  for isolated CommonJS evaluation. Recheck peer dependencies, lint, type
+  checking, the build and the full Rogue0 suite before upgrading.
 - **`src/phaserGlobal.ts` exists on purpose.** Phaser 3's bundle installed
   `globalThis.Phaser`; Phaser 4 does not, and ~33 game modules use `Phaser.*` as
   an implicit global (the node fixtures rely on it too, because they transpile

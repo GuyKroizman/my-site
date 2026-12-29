@@ -130,6 +130,25 @@ try {
   assert.deepEqual(second.values, []);
   fs.writeFileSync(modulePath, 'export const current = fixtureValue + 1;');
   assert.equal(loadLogic(modulePath, { fixtureValue: 2 }).current, 3, 'editing source invalidates compiled code');
+
+  // Preserve strings/comments and handle multiline imports, local aliases,
+  // non-erasable TS syntax, and both default and named exports.
+  fs.writeFileSync(modulePath, `
+    // 🗝️ non-ASCII text before an import must not shift its source range
+    import './unavailable';
+    import {
+      value as injected,
+      type Label,
+    } from './unavailable'
+    export const label: Label = "import 'not-a-dependency';";
+    export default class Example {
+      constructor(private amount: number) {}
+      total() { return injected + this.amount; }
+    }
+  `);
+  const example = loadLogic(modulePath, { injected: 4, label: 'fallback' });
+  assert.equal(example.label, "import 'not-a-dependency';", 'local exports shadow injected defaults');
+  assert.equal(new example.default(3).total(), 7);
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }

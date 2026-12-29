@@ -62,10 +62,12 @@ Deployed [here](https://hidden-smoke-7075.fly.dev/games/rogue0/rogue0)
   class changes its import, never its ID. Keep aliases for older saves; give new
   classes semantic IDs.
 - `scripts/lib/rogue0-logic-loader.mjs` is the shared compatibility harness for
-  isolated suites that still inject fakes. It parses imports with TypeScript
-  rather than deleting them with a regex. Compiled source is cached per process,
-  but each evaluation gets fresh module state and injected dependencies; editing
-  source invalidates the cache. It is not an integration test.
+  isolated suites that still inject fakes. It uses Rolldown's parser (also used
+  by the startup cycle check) to remove static imports, then esbuild to compile
+  the module to CommonJS. Neither needs the TypeScript compiler API. Compiled
+  source is cached per process, but each evaluation gets fresh module state and
+  injected dependencies; editing source invalidates the cache. It is not an
+  integration test.
   New renderer-independent boundary tests import complete modules normally.
   These tests use native TypeScript imports (Node 22.18+ or Node 24+).
 
@@ -89,7 +91,7 @@ adapter; the log, monster, swarm and progression suites now share its AST loader
 Test history is appended automatically.
 
 Further incremental work: separate projectile resolution and scene rendering,
-replace the remaining isolated source loaders, and move dungeon map/grid/layer
+migrate more isolated fixtures to native imports, and move dungeon map/grid/layer
 and terrain-change callbacks to run-owned state. Save
 field selection also remains graph-based; changes to persisted fields still
 need compatibility handling.
