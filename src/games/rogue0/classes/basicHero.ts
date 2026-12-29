@@ -447,13 +447,14 @@ export default class BasicHero extends Entity implements HeroControlHost {
     return this.suppression < 30 ? "Active" : "Normal";
   }
 
+  // Shared by upkeep and the auto-walk forecast. Metabolism doubles the drain.
+  get suppressionDrain(): number {
+    return this.armor?.cursed && this.armor?.curseId === "metabolism" ? 0.5 : 0.25;
+  }
+
   refresh() {
-    // The evil affliction gnaws a quarter point of suppression per
-    // world-time unit: one dose lasts 4x as long as its points suggest.
     const wasCritical = this.suppression === 0;
-    // Metabolism curse doubles suppression drain while the cursed armor stays on.
-    const drain = this.armor?.cursed && this.armor?.curseId === "metabolism" ? 0.5 : 0.25;
-    this.suppression = Math.max(0, this.suppression - drain);
+    this.suppression = Math.max(0, this.suppression - this.suppressionDrain);
 
     // Warn once when the affliction first becomes Active, not every tick.
     if (this.suppression > 0 && this.suppression < 30 && !this.suppressionWarned) {

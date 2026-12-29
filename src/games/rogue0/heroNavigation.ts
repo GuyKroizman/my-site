@@ -141,19 +141,18 @@ export function createHeroNavigation(services: HeroControlServices) {
       }
       const entity = hostileBodyAtTile(hero.context, step.x, step.y) ??
         dungeon.entityAtTile(hero.context, step.x, step.y);
-      // Recheck before every action, including pickups/doors: speed and health
-      // can change during travel. Automatic affliction deaths are avoidable.
-      // The forecast matches the Critical rules: 1 damage per upkeep tick,
-      // with no passive healing at zero suppression to offset it.
-      if (hero.suppression <= 0) {
-        const action = entity && isHostile(entity) ? 'attack' : 'move';
-        const duration = actionCost(hero, action, hero.currentWeapon()?.attackDelay ?? hero.attackDelay);
-        if (suppressionDamageDuring(hero.context.simulationTime ?? 0, duration) >= hero.healthPoints) {
-          hero.walkPath = [];
-          hero.walkTargetEntity = undefined;
-          dungeon.log(hero.context, 'Auto-walk stopped: the affliction would kill you. Drink an antidote or heal before continuing.');
-          return;
-        }
+      // Forecast the actual action before mutating terrain or picking up loot.
+      // Haste speeds movement, not opening a door or searching a container.
+      const action = entity && isHostile(entity) ? 'attack'
+        : hasEffect(hero, 'confused') ? 'move'
+        : entity?.type === 'item' ? (entity.isContainer ? 'use' : 'move')
+        : services.getDoorState?.(step.x, step.y) === 'closed' ? 'openDoor' : 'move';
+      const duration = actionCost(hero, action, hero.currentWeapon()?.attackDelay ?? hero.attackDelay);
+      if (suppressionDamageDuring(hero.context.simulationTime ?? 0, duration,
+          hero.suppression, hero.suppressionDrain) >= hero.healthPoints) {
+        cancelAutoWalk(hero);
+        dungeon.log(hero.context, 'Auto-walk stopped: the affliction would kill you. Drink an antidote or heal before continuing.');
+        return;
       }
       // A dormant mimic is disguised as a chest. Even if a route slips one
       // into the next step (a mimic restored or spawned mid-route), never

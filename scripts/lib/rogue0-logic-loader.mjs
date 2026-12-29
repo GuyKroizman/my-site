@@ -6,6 +6,7 @@ import { forgetInspectedEntity } from '../../src/games/rogue0/context.ts';
 import { clearFloorSprite, clearItemUI, placeFloorItem } from '../../src/games/rogue0/itemPresentation.ts';
 import { heroStatsText, heroHudView, heroStatRows, statusDurationLabel } from '../../src/games/rogue0/heroViewModel.ts';
 import { createHeroNavigation } from '../../src/games/rogue0/heroNavigation.ts';
+import { actionCost, suppressionDamageDuring } from '../../src/games/rogue0/timing.ts';
 import { createHeroTargeting } from '../../src/games/rogue0/heroTargeting.ts';
 import { createHeroInput } from '../../src/games/rogue0/heroInput.ts';
 import { cursorDirection, hostileAtTile, isHostile } from '../../src/games/rogue0/heroControlRules.ts';
@@ -80,7 +81,7 @@ export function loadLogic(path, bindings = {}) {
     clearFloorSprite, clearItemUI, placeFloorItem,
   });
   const heroControls = {
-    ...createHeroNavigation(bindings),
+    ...createHeroNavigation({ actionCost, suppressionDamageDuring, ...bindings }),
     ...createHeroTargeting(bindings),
     ...createHeroInput(bindings),
   };

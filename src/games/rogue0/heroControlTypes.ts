@@ -15,6 +15,7 @@ export type PointerPosition = Pick<Phaser.Input.Pointer, 'worldX' | 'worldY'>;
 // remain on the actor for compatibility; no controller is serialized in a save.
 export interface HeroControlHost extends Entity {
   suppression: number;
+  readonly suppressionDrain: number;
   inputBuffer: string[];
   walkPath: TilePosition[];
   acknowledgedWalkEnemies: Set<Entity>;
@@ -57,6 +58,7 @@ export type HeroControlServices = {
   hasEffect: typeof hasEffect;
   isGrassConcealed: Terrain['isGrassConcealed'];
   terrainFeatureAt?: Terrain['getFeature'];
+  getDoorState: Terrain['getDoorState'];
   hasLineOfSight: typeof hasLineOfSight;
   isModalOpen: typeof isModalOpen;
   actionCost: typeof actionCost;

@@ -239,7 +239,7 @@ for (let tier = 1; tier <= 5; tier++) {
   const makeWalker = (armor, weapon) => Object.assign(new Entity(), {
     context: { entities: [], visibleTiles: new Set(), messages: walkCtx.messages },
     x: 0, y: 0, effects: [], armor, weapon,
-    walkPath: [], inputBuffer: [], suppression: 100,
+    walkPath: [], inputBuffer: [], suppression: 100, healthPoints: 30,
     canAct: () => true, spendTurn() {}, currentWeapon: () => weapon,
     addItem: () => false, tryStepIntoChasm: () => false,
   });

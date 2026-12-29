@@ -13,7 +13,8 @@ function createControls(context: GameContext) {
   const terrain = terrainFor(context);
   const services: HeroControlServices = { dungeon, isModalOpen, hasEffect,
     isGrassConcealed: terrain.isGrassConcealed,
-    terrainFeatureAt: (x, y) => terrain.getFeature(x, y),
+    terrainFeatureAt: terrain.getFeature,
+    getDoorState: terrain.getDoorState,
     hasLineOfSight: (map, x, y, tx, ty) => hasLineOfSight(map, x, y, tx, ty, terrain),
     actionCost, suppressionDamageDuring };
   return { ...createHeroNavigation(services), ...createHeroTargeting(services),

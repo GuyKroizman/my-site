@@ -87,6 +87,7 @@ function fixture() {
   };
   const services = { dungeon, hasEffect, isModalOpen, actionCost, suppressionDamageDuring,
     getTrapState: () => state.trap,
+    getDoorState: () => state.door ? 'closed' : undefined,
     terrainFeatureAt: (x, y) => state.statueTiles.has(`${x},${y}`) ? 'statue' : undefined,
     isGrassConcealed: (x, y) => state.hidden.has(`${x},${y}`),
     hasLineOfSight: (_map, _sx, _sy, tx, ty) => !state.blockedLOS.has(`${tx},${ty}`),
@@ -319,6 +320,22 @@ for (const method of ['manual', 'auto']) {
   assert.equal(f.hero.nextActionTime, 0.5);
   ready(f); f.hero.stepAutoWalk();
   assert.equal(f.hero.nextActionTime, 0.5, 'stop before the next integer suppression tick');
+}
+
+// The first Critical tick is already lethal. Doors and containers cost a
+// full turn even when the hero could safely move a half-step under Haste.
+for (const kind of ['step', 'door', 'chest']) {
+  const f = fixture();
+  f.hero.healthPoints = 1;
+  f.hero.suppression = kind === 'step' ? 0.25 : 0;
+  if (kind !== 'step') f.hero.effects = [{ id: 'haste' }];
+  if (kind === 'door') f.state.door = true;
+  if (kind === 'chest') f.context.entities.push({ type: 'item', isContainer: true, x: 2, y: 1,
+    openContainer: () => assert.fail('lethal chest opening') });
+  f.hero.setWalkTarget(5, 1); f.hero.stepAutoWalk();
+  assert.deepEqual(f.hero.actions, [], kind);
+  assert.equal(f.state.door, kind === 'door');
+  assert.match(f.context.messages[0], /affliction would kill you/);
 }
 
 // Chasm confirmation is free and asynchronous; stale callbacks cannot commit.

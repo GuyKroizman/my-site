@@ -1,10 +1,11 @@
 // Simulation time is measured in normal actions, never milliseconds/frames.
 
-/** At zero suppression (Critical) the affliction deals one HP on each
- * integer upkeep tick. The current tick has already been processed when
- * the hero is ready to choose an action. */
-export function suppressionDamageDuring(now: number, duration: number): number {
-  return Math.max(0, Math.floor(now + duration + 1e-9) - Math.floor(now + 1e-9));
+/** Upkeep drains suppression before dealing damage, so the tick that
+ * reaches zero already costs one HP. The current tick has been settled. */
+export function suppressionDamageDuring(now: number, duration: number, suppression = 0, drain = 0.25): number {
+  const ticks = Math.floor(now + duration + 1e-9) - Math.floor(now + 1e-9);
+  const safeTicks = Math.max(0, Math.ceil(suppression / drain) - 1);
+  return Math.max(0, ticks - safeTicks);
 }
 export type ActionKind = "move" | "attack" | "use" | "equip" | "drop" | "throw" | "search" | "wait" | "openDoor";
 

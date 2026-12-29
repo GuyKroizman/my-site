@@ -208,6 +208,13 @@ const Hero = load('src/games/rogue0/classes/basicHero.ts', {
   walker.context.simulationTime = 0; walker.movementSpeed = 0.5; walker.healthPoints = 2;
   attempt();
   assert.equal(actions, 3, 'slow movement may incur multiple lethal suppression ticks');
+  walker.suppression = 0.5;
+  walker.armor = { cursed: true, curseId: 'metabolism' };
+  attempt();
+  assert.equal(actions, 3, 'metabolism drains the last half point before two damage ticks');
+  walker.armor = undefined;
+  attempt();
+  assert.equal(actions, 4, 'without metabolism the first tick is safe');
   Object.assign(dungeon, original);
 }
 // Combined magnifying glass: inspection is free; a second press searches.
@@ -252,7 +259,7 @@ const hero = new Entity();
 Object.setPrototypeOf(hero, Hero.prototype);
 Object.assign(hero, {
   context: { entities: [], visibleTiles: new Set() },
-  walkPath: [{ x: 1, y: 0 }], actionReady: false,
+  walkPath: [{ x: 1, y: 0 }], actionReady: false, healthPoints: 30, suppression: 100,
   nextStepToward: () => ({ x: 1, y: 0 }), addItem: () => true,
   x: 0, y: 0
 });
