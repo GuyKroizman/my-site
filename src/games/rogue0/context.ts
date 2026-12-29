@@ -195,6 +195,8 @@ export type GameContext = {
   onFloorItemPlaced?: (item: import('./entity').Entity) => void;
   // Wall tile carrying the floor-7 boot blessing ritual mural, when present.
   bootRitualMural?: { x: number; y: number };
+  // Includes previously visited floors when resuming a run.
+  onDepthReached?: (floor: number) => void;
   onEnd?: (result: EndResult) => void;
   // True from the hero's death until the player dismisses the death view via
   // onDismissGameOver. The dungeon stays rendered but frozen: hero control,

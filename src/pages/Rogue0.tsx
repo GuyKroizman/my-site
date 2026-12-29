@@ -23,10 +23,13 @@ import {
 import { readRunSave, clearRunSave, PREVIOUS_SAVE_KEY, type RunSave } from '../games/rogue0/saveStorage'
 import {
   formatPlayTime,
+  includeRun,
   readRunPlayTimeMs,
+  readRunStats,
   readTotalPlayTimeMs,
   resetRunPlayTimeMs,
   writePlayTimes,
+  writeRunStats,
 } from '../games/rogue0/playTime'
 import { DEFAULT_HERO_CLASS } from '../games/rogue0/classes'
 import { isLocalViteDev } from '../utils/runtime'
@@ -185,6 +188,11 @@ export default function Rogue0() {
   // screen and the tab is visible — hidden-tab time does not count.
   const totalPlayTimeRef = useRef(readTotalPlayTimeMs())
   const [totalPlayTimeMs, setTotalPlayTimeMs] = useState(totalPlayTimeRef.current)
+  const [runStats, setRunStats] = useState(readRunStats)
+  useEffect(() => { writeRunStats(runStats) }, [runStats])
+  const statsWithSave = () => saveInfo.save
+    ? includeRun(runStats, readRunPlayTimeMs(), saveInfo.save.floor)
+    : runStats
   const runPlayTimeRef = useRef(0)
   const playSegmentStartRef = useRef<number | null>(null)
   const flushPlayTime = useCallback((): number => {
@@ -250,7 +258,7 @@ export default function Rogue0() {
   // menu or end screens) and the tab is visible. Flush every few seconds and
   // on hide/pagehide so closing the tab mid-run loses almost nothing; a
   // continued run resumes its stored run time, a new run starts from the
-  // zero written by startGame/startScenario. Keyed on `result` too, so time
+  // zero written by startGame. Keyed on `result` too, so time
   // spent reading the end screen is not counted as play time.
   const inGame = !!heroClass && !result && !runOver
   useEffect(() => {
@@ -322,21 +330,36 @@ export default function Rogue0() {
       setRunOver(false)
       setHeroClass(null)
     }
+    context.onDepthReached = (floor) => {
+      setRunStats(stats => floor > stats.deepestFloor ? { ...stats, deepestFloor: floor } : stats)
+    }
+    // The scene deletes the save at death, before the player dismisses the
+    // review screen. Record it now, even if they close the tab from there.
+    let finalTimeMs: number | undefined
+    const finishRun = () => {
+      if (finalTimeMs !== undefined) return finalTimeMs
+      const ms = flushPlayTime()
+      finalTimeMs = ms
+      playSegmentStartRef.current = null
+      const floor = context.floor
+      setRunStats(stats => includeRun(stats, ms, floor))
+      resetRunPlayTimeMs()
+      runPlayTimeRef.current = 0
+      return ms
+    }
     // Death view: the Phaser scene stays alive (frozen corpse, review modals,
     // banner Continue). Stop the music/clock and hide the DOM menu; the
     // usual onEnd below still ends the run when the player dismisses it.
     context.onGameOverChange = (over) => {
       if (!over) return
+      finishRun()
       stopMusic()
       setMenuOpen(false)
       setRunOver(true)
     }
     context.inspectMode = inspectModeRef.current
     context.onEnd = (r) => {
-      const playTimeMs = flushPlayTime()
-      playSegmentStartRef.current = null
-      resetRunPlayTimeMs()
-      runPlayTimeRef.current = 0
+      const playTimeMs = finishRun()
       stopMusic()
       phaserRef.current?.destroy(true)
       phaserRef.current = null
@@ -428,18 +451,21 @@ export default function Rogue0() {
     }
   }, [heroClass])
 
-  const startGame = () => {
+  const startGame = (scenario?: Scenario) => {
     unlockAudio()
     beginMusic()
     pendingSave.current = undefined
-    pendingScenario.current = undefined
+    pendingScenario.current = scenario
+    if (scenario) writeScenarioDraft(scenario)
+    setRunStats(statsWithSave())
     if (!clearRunSave()) setSaveStatus('Browser storage is blocked; this run may not be saved.')
     resetRunPlayTimeMs()
     setSaveInfo({})
     setChoosingNew(false)
     setInspectMode(false)
     setRunOver(false)
-    setHeroClass(DEFAULT_HERO_CLASS)
+    setScenarioOpen(false)
+    setHeroClass(scenario?.hero?.class ?? DEFAULT_HERO_CLASS)
   }
 
   const continueGame = () => {
@@ -514,22 +540,6 @@ export default function Rogue0() {
     setHelpOpen(true)
   }
 
-  const startScenario = (scenario: Scenario) => {
-    unlockAudio()
-    beginMusic()
-    pendingSave.current = undefined
-    pendingScenario.current = scenario
-    writeScenarioDraft(scenario)
-    if (!clearRunSave()) setSaveStatus('Browser storage is blocked; this run may not be saved.')
-    resetRunPlayTimeMs()
-    setSaveInfo({})
-    setChoosingNew(false)
-    setInspectMode(false)
-    setRunOver(false)
-    setScenarioOpen(false)
-    setHeroClass(scenario.hero?.class ?? DEFAULT_HERO_CLASS)
-  }
-
   const helpModal = helpOpen ? (
     <HelpModal
       page={helpPage}
@@ -594,12 +604,13 @@ export default function Rogue0() {
           <ScenarioSetupPanel
             initial={readScenarioDraft()}
             maxFloor={25}
-            onStart={startScenario}
+            onStart={startGame}
             onCancel={() => setScenarioOpen(false)}
           />
         </div>
       )
     }
+    const stats = statsWithSave()
     return (
       <div className="rogue0-shell rogue0-intro-shell">
         <NightScene />
@@ -631,14 +642,19 @@ export default function Rogue0() {
 
           {(!saveInfo.save || choosingNew) && (
             <div className="rogue0-actions">
-              <button className="rogue0-btn rogue0-btn-primary" onClick={startGame}>
+              <button className="rogue0-btn rogue0-btn-primary" onClick={() => startGame()}>
                 <span className="rogue0-btn-name">Start</span>
                 <span className="rogue0-btn-desc">enter the dungeon</span>
               </button>
             </div>
           )}
 
-          <p className="rogue0-play-time">Total played time: {formatPlayTime(totalPlayTimeMs)}</p>
+          <dl className="rogue0-run-stats">
+            <dt>Total played time</dt><dd>{formatPlayTime(totalPlayTimeMs)}</dd>
+            <dt>Longest run time</dt><dd>{stats.runCount ? formatPlayTime(stats.longestMs) : '—'}</dd>
+            <dt>Average run time</dt><dd>{stats.runCount ? formatPlayTime(stats.totalMs / stats.runCount) : '—'}</dd>
+            <dt>Deepest level reached</dt><dd>{stats.deepestFloor ? `Floor ${stats.deepestFloor}` : '—'}</dd>
+          </dl>
 
           <p className="rogue0-foot">
             <Link to="/">← back to home</Link>

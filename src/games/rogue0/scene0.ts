@@ -1096,6 +1096,7 @@ export class Scene0 extends Phaser.Scene {
     clearWandFactoryVisuals(this);
     clearTargetTelegraphs(this);
     this.context.floor = floor;
+    this.context.onDepthReached?.(Math.max(floor, ...this.floors.keys()));
     // A restored floor brings its own chasm-room population back from the
     // save; the generation-time room only describes the floor being built.
     if (restored) this.chasmRoom = undefined;

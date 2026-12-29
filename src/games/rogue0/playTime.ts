@@ -7,6 +7,26 @@
 
 export const TOTAL_PLAY_TIME_KEY = 'rogue0.totalPlayTimeMs.v1'
 export const RUN_PLAY_TIME_KEY = 'rogue0.runPlayTimeMs.v1'
+export const RUN_STATS_KEY = 'rogue0.runStats.v1'
+
+// Only finished or replaced runs go into the persisted time aggregates.
+// The menu adds the saved run once, without committing a partial duration.
+// Lifetime play time predates these records and has no historical run count.
+export type RunStats = {
+  runCount: number
+  totalMs: number
+  longestMs: number
+  deepestFloor: number
+}
+
+export function includeRun(stats: RunStats, runMs: number, floor: number): RunStats {
+  return {
+    runCount: stats.runCount + 1,
+    totalMs: stats.totalMs + runMs,
+    longestMs: Math.max(stats.longestMs, runMs),
+    deepestFloor: Math.max(stats.deepestFloor, floor),
+  }
+}
 
 export type PlayTimeStorage = {
   getItem: (key: string) => string | null
@@ -18,6 +38,26 @@ function defaultStorage(): PlayTimeStorage | undefined {
     return globalThis.localStorage
   } catch {
     return undefined
+  }
+}
+
+export function readRunStats(storage: PlayTimeStorage | undefined = defaultStorage()): RunStats {
+  try {
+    const stats = JSON.parse(storage?.getItem(RUN_STATS_KEY) ?? 'null') as RunStats | null
+    if (stats && [stats.runCount, stats.totalMs, stats.longestMs, stats.deepestFloor]
+      .every(value => Number.isSafeInteger(value) && value >= 0) &&
+      stats.longestMs <= stats.totalMs && stats.deepestFloor <= 25) return stats
+  } catch {
+    // Missing, blocked or corrupt storage starts with no records.
+  }
+  return { runCount: 0, totalMs: 0, longestMs: 0, deepestFloor: 0 }
+}
+
+export function writeRunStats(stats: RunStats, storage: PlayTimeStorage | undefined = defaultStorage()): void {
+  try {
+    storage?.setItem(RUN_STATS_KEY, JSON.stringify(stats))
+  } catch {
+    // Keep the in-memory records when storage is blocked.
   }
 }
 
