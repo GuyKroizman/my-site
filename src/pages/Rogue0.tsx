@@ -479,7 +479,7 @@ export default function Rogue0() {
   // Copy the crash evidence (or, failing that, the live save) so a player can
   // hand it over without touching DevTools.
   const copyCrashReport = () => {
-    let raw = ''
+    let raw: string
     try {
       raw = localStorage.getItem('rogue0.crash-save.v1') ?? localStorage.getItem('rogue0.run.v2') ?? ''
     } catch {
