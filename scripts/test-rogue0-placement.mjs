@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { resolveFootprint, TILE_FOOTPRINT } from '../src/games/rogue0/footprint.ts';
 import {
   reserveFootprint, footprintIsFree, takeFootprintPlacement,
-  firstFreeFootprintAnchor, nearestFreeFootprintAnchor
+  firstFreeFootprintAnchor, nearestFreeFootprintAnchor, restoredActorAnchor
 } from '../src/games/rogue0/placement.ts';
+import { createTerrain } from '../src/games/rogue0/terrain.ts';
 import { selectReinforcementTiles, reinforceFloor } from '../src/games/rogue0/monsterReinforcements.ts';
 
 const square = resolveFootprint({ width: 2, height: 2 });
@@ -60,6 +61,22 @@ const open = Array.from({ length: 9 }, () => Array(9).fill(0));
   assert.deepEqual(nearestFreeFootprintAnchor(open, square, 4, 4, 9, undefined, blocked),
     { x: 4, y: 3 },
     'restore repair chooses the nearest valid anchor (row scan tie-break)');
+}
+
+// Restoration differs from spawning: a flyer can legitimately save over void.
+{
+  const terrain = createTerrain();
+  const level = [[0, 0, 0, 0]];
+  const flyer = { x: 1, y: 0, isFlying: true };
+  const restore = (actor, occupants = []) => restoredActorAnchor(level, actor, occupants, 4, terrain);
+  terrain.setFeature(1, 0, 'chasm');
+  assert.deepEqual(restore(flyer), { x: 1, y: 0 });
+  assert.deepEqual(restore({ ...flyer, isFlying: false }), { x: 0, y: 0 });
+  const hero = { x: 1, y: 0, type: 'player', healthPoints: 30 };
+  assert.deepEqual(restore(flyer, [hero]), { x: 0, y: 0 }, 'flight cannot overlap the hero');
+  terrain.setFeature(2, 0, 'door', { door: 'closed' });
+  assert.deepEqual(restore({ ...flyer, x: 2 }), { x: 1, y: 0 },
+    'a blocked flyer can be repaired to a nearby chasm, never a closed door');
 }
 
 // --- Reinforcement selection understands rectangles ------------------------

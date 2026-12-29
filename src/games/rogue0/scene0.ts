@@ -148,7 +148,7 @@ import type { Footprint } from './footprint';
 import { actorFootprint } from './actorBodies';
 import { mindVisionRevealTiles, resolveEntityVisibility } from './actorVisibility';
 import {
-  firstFreeFootprintAnchor, footprintIsFree, nearestFreeFootprintAnchor,
+  firstFreeFootprintAnchor, footprintIsFree, restoredActorAnchor,
   reserveFootprint, takeFootprintPlacement
 } from './placement';
 import Cultist from "./monsters/cultist";
@@ -1172,27 +1172,11 @@ export class Scene0 extends Phaser.Scene {
 
     if (restored) {
       for (const entity of restored.entities) {
-        // A saved creature may overlap the arrival point, a reshaped floor or
-        // another restored body (older saves, resized content). Repair the
-        // whole footprint to the nearest valid anchor instead of only checking
-        // the exact spawn cell.
-        if (entity.type !== 'item' && (entity.healthPoints ?? 0) > 0 &&
-            entity.x !== undefined && entity.y !== undefined) {
-          const footprint = actorFootprint(entity);
-          const occupiedByActor = (tx: number, ty: number): boolean =>
-            (this.context.entities ?? []).some(other =>
-              other !== entity && other.type !== 'item' &&
-              (other.healthPoints ?? 0) > 0 &&
-              other.x !== undefined && other.y !== undefined &&
-              footprintContains(actorFootprint(other), other.x, other.y, tx, ty));
-          if (!footprintIsFree(levelArray, footprint, entity.x, entity.y,
-              MAX_VISIBLE_X, tiles, occupiedByActor)) {
-            const spot = nearestFreeFootprintAnchor(levelArray, footprint,
-              entity.x, entity.y, MAX_VISIBLE_X, tiles, occupiedByActor);
-            if (spot) {
-              entity.x = spot.x;
-              entity.y = spot.y;
-            }
+        if (entity.type !== 'item' && entity.healthPoints > 0) {
+          const spot = restoredActorAnchor(levelArray, entity, this.context.entities, MAX_VISIBLE_X, tiles);
+          if (spot) {
+            entity.x = spot.x;
+            entity.y = spot.y;
           }
         }
         const pausedTime = (this.context.simulationTime ?? 0) - restored.savedAt;

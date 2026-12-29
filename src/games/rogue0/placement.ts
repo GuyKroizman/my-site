@@ -6,6 +6,8 @@
 // of its cells, not only its anchor.
 import { TILE_FOOTPRINT, footprintTiles } from './footprint.ts';
 import type { Footprint } from './footprint.ts';
+import { actorBodyAtTile, actorFootprint, type BodyActor } from './actorBodies.ts';
+import type { Terrain } from './terrain.ts';
 
 export type PlacementCell = { x: number; y: number };
 export type PlacementTerrain = { isBlocking(x: number, y: number): boolean };
@@ -72,6 +74,24 @@ export function firstFreeFootprintAnchor(
     }
   }
   return undefined;
+}
+
+/** Keep valid saved positions, including flight over a chasm. Only repair
+ * actors blocked by terrain, the arriving hero or an already restored body. */
+export function restoredActorAnchor(
+  level: number[][], actor: BodyActor & { isFlying: boolean },
+  occupants: readonly BodyActor[], maxX: number, terrain: Terrain
+): PlacementCell | undefined {
+  const { x, y } = actor;
+  if (x === undefined || y === undefined) return undefined;
+  const footprint = actorFootprint(actor);
+  const ground = actor.isFlying ? {
+    isBlocking: (tx: number, ty: number) =>
+      terrain.getFeature(tx, ty) !== 'chasm' && terrain.isBlocking(tx, ty),
+  } : terrain;
+  const occupied: PlacementBlocked = (tx, ty) => !!actorBodyAtTile(occupants, tx, ty, actor);
+  if (footprintIsFree(level, footprint, x, y, maxX, ground, occupied)) return { x, y };
+  return nearestFreeFootprintAnchor(level, footprint, x, y, maxX, ground, occupied);
 }
 
 /** Nearest fully-valid anchor to a saved position. Used to repair old saves. */
