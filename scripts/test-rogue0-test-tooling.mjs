@@ -11,6 +11,7 @@ import {
   appendJsonl, readJsonl, classifyFailure, failureId, summarize, redact,
 } from './lib/rogue0-test-reporting.mjs';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
+import { runtimeSpecifiers } from './lib/rogue0-module-syntax.mjs';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'rogue0-tooling-'));
@@ -100,6 +101,23 @@ try {
   assert.deepEqual(readJsonl(malformed, text => warnings.push(text)), [legacy]);
   assert.equal(warnings.length, 1, 'malformed history is reported, not silently hidden');
   assert.match(redact('Bearer dummy-credential API_KEY=dummy-value sk-dummy-test'), /Bearer \[REDACTED\] API_KEY=\[REDACTED\] \[REDACTED\]/);
+
+  // The startup graph follows runtime edges, not erased types or lazy imports.
+  assert.deepEqual(runtimeSpecifiers('graph.ts', `
+    import type T from './type';
+    import { type A } from './inline';
+    import './side-effect';
+    import Default, { type B } from './default';
+    import { type C, value } from './mixed';
+    import * as namespace from './namespace';
+    export type * from './erased';
+    export { type X } from './only-type';
+    export { type Y, actual } from './forward';
+    export * from './star';
+    export * as group from './group';
+    const later = () => import('./lazy');
+  `), ['./side-effect', './default', './mixed', './namespace', './forward', './star', './group']);
+  assert.throws(() => runtimeSpecifiers('invalid.ts', 'export const x = ;'), /invalid\.ts/);
 
   // Compilation caching must not share module state or injected dependencies.
   const modulePath = path.join(temp, 'fixture.ts');
