@@ -659,22 +659,18 @@ for (const Item of [Potion, ConsumableToken]) {
     assert.equal(hero.backpack[0], item);
     assert.ok(ctx.entities.includes(item));
     assert.equal(item.x, undefined);
-    if (!hitEnemy) {
-      const landed = ctx.entities.find(e => e.x === 3 && e.y === 3);
-      if (Item === Potion) {
-        assert.equal(landed, undefined, 'a thrown potion shatters instead of resting');
-        assert.equal(ctx.entities.filter(e => e.type === 'item').length, 1,
-          'the shattered flask leaves only the original backpack stack');
-      } else {
-        assert.ok(landed instanceof Item, 'split retains non-potion consumable behavior');
-        assert.notEqual(landed, item);
-        assert.equal(landed.count, 1);
-        assert.equal(landed.level, item.level);
-        assert.equal(landed.identified, item.identified);
-      }
+    const items = ctx.entities.filter(e => e.type === 'item');
+    const landed = items.find(e => e.x === 3 && e.y === 3);
+    if (Item === Potion) {
+      assert.equal(landed, undefined, 'a thrown potion shatters instead of resting');
+      assert.equal(items.length, 1, 'the shattered flask leaves only the original backpack stack');
     } else {
-      assert.equal(ctx.entities.filter(e => e.type === 'item').length, 1,
-        'consumed projectile leaves only the original backpack stack');
+      assert.equal(items.length, 2, 'one split item lands even when a monster occupies the plate');
+      assert.ok(landed instanceof Item, 'split retains non-potion consumable behavior');
+      assert.notEqual(landed, item);
+      assert.equal(landed.count, 1);
+      assert.equal(landed.level, item.level);
+      assert.equal(landed.identified, item.identified);
     }
     assert.equal(tiles.getTrapState(3, 3), 'triggered');
   }
