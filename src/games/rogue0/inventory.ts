@@ -291,6 +291,9 @@ export function createInventoryActions(services: InventoryServices) {
       if (terrainFor(owner.context).getFeature(owner.x, owner.y) === 'chasm') {
         // Dropped in mid-air over a chasm (levitating): it falls to the floor below.
         const landsBelow = stashChasmFallen(owner.context, item);
+        // Carried items also belong to context.entities. As for a throw,
+        // detach this one before saveFloor can capture it on both floors.
+        services.removeEntity(owner.context, item);
         services.log(owner.context, landsBelow
           ? `${item.displayName} drops into the chasm and falls toward the floor below.`
           : `${item.displayName} drops into the chasm and is lost.`);

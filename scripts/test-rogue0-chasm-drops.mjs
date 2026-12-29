@@ -93,7 +93,7 @@ const openMap = (w = 4, h = 2) => Array.from({ length: h }, () => Array(w).fill(
   const inventory = createInventoryActions({
     log: (context, message) => context.messages.unshift(message),
     equipSound() {},
-    removeEntity() {},
+    removeEntity: load('src/games/rogue0/entity.ts').removeEntity,
     removeEffect() {},
     clearFloorSprite() {},
     clearItemUI() {},
@@ -110,13 +110,20 @@ const openMap = (w = 4, h = 2) => Array.from({ length: h }, () => Array(w).fill(
 
   const potion = item('Potion');
   potion.equipSlot = 'consumable';
-  owner.backpack.push(potion);
+  potion.onDestroy = () => {};
+  assert.ok(inventory.addItem(owner, potion));
+  assert.ok(owner.context.entities.includes(potion), 'pickup registers carried items on the active floor');
   inventory.dropItem(owner, potion);
   assert.equal(owner.context.entities.includes(potion), false, 'no item rests over the chasm');
   assert.equal(owner.context.chasmFallenItems.get(3)[0], potion);
   assert.deepEqual(owner.actions, ['drop'], 'dropping still costs the turn');
   assert.match(owner.context.messages[0], /drops into the chasm/);
   assert.deepEqual(placedOnFloor, [], 'the chasm item is not placed on this floor');
+  const source = owner.context.entities;
+  owner.context.floor = 3;
+  owner.context.entities = [owner];
+  assert.deepEqual(placeChasmFallen(owner.context, openMap(), new Set()), [potion]);
+  assert.ok(!source.includes(potion), 'landing cannot move a shared item on the previous floor');
 
   // An ordinary drop is unchanged.
   owner.x = 3;
