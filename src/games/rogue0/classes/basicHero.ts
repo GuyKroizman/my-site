@@ -293,7 +293,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
       const { cursorX, cursorY } = this.context;
       const target = cursorX !== undefined && cursorY !== undefined
         ? hostileAtTile(this.context, cursorX, cursorY) : undefined;
-      if (target) {
+      if (target && isEnemyVisible(this.context, target)) {
         this.throwAt(target.x!, target.y!);
       } else {
         this.cancelThrow();

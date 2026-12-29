@@ -4,7 +4,7 @@ import { isHostile, hostileAtTile, entityAtPointer } from './heroControlRules.ts
 import { isMapGesture } from './tapGuard.ts';
 import { cancelAutoWalk } from './heroNavigation.ts';
 import { actorFootprint, bodyDistance } from './actorBodies.ts';
-import { actorIsConcealed } from './actorVisibility.ts';
+import { actorIsConcealed, actorIsVisible } from './actorVisibility.ts';
 import { footprintTiles } from './footprint.ts';
 
 // Input dispatch only: targeting/navigation decide what a command means. Event
@@ -101,7 +101,9 @@ export function createHeroInput(services: HeroControlServices) {
       if (context.throwMode) {
         if (hero.zapping && x !== null && y !== null) {
           const hostile = entity && isHostile(entity) ? entity : hostileAtTile(context, x, y);
-          if (hostile && !actorIsConcealed(hostile,
+          // A blind shot fires just like an empty-tile shot. Snapping to a
+          // hidden actor would reveal it without spending a charge.
+          if (hostile && actorIsVisible(hostile, context.visibleTiles,
               (tx, ty) => isGrassConcealed(tx, ty, hero.x, hero.y))) {
             // Aim at the creature's anchor, never at a body-edge tile: otherwise
             // the bolt resolves against empty floor and wastes the charge.

@@ -207,6 +207,11 @@ assert.deepEqual(zaps.map(zap => [zap.toX, zap.toY]), [[6, 1]], 'the zap lands o
 
 hero.context.visibleTiles = new Set();
 hero.activateQuickslot(0);
+hero.context.cursorX = 6; hero.context.cursorY = 1;
+hero.activateQuickslot(0);
+assert.equal(hero.context.throwMode, false, 'a hidden enemy is not a highlighted target');
+assert.equal(wand.charges, 1, 're-tapping over a hidden enemy cancels like empty ground');
+hero.activateQuickslot(0);
 assert.equal(hero.context.throwMode, true);
 inventory.openWindow();
 assert.equal(hero.context.throwMode, false, 'opening the backpack abandons wand targeting');

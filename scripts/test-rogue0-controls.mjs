@@ -471,6 +471,19 @@ for (const stale of ['floor', 'position', 'death', 'readiness', 'modal', 'none']
   assert.deepEqual(f.state.paths.at(-1), [4, 1], 'empty floor taps still walk to the tile');
 }
 
+// Darkness and concealment must not turn a blind zap into a free probe.
+for (const kind of ['empty', 'dark', 'grass']) {
+  const f = fixture();
+  if (kind !== 'empty') enemy(f, 6, 1);
+  if (kind === 'grass') f.state.hidden.add('6,1');
+  else f.context.visibleTiles.delete('6,1');
+  f.hero.zapping = true;
+  Object.assign(f.context, { throwMode: true, cursorX: 1, cursorY: 1 });
+  f.hero.processTouchInput(f.context, { worldX: 6, worldY: 1 });
+  assert.deepEqual(f.state.throws, [[6, 1]], kind);
+  assert.equal(f.context.cursorX, 1, 'no snap to an unseen target');
+}
+
 // A wide creature is selectable and confirmable from any of its body cells.
 // The first tap snaps the cursor to the anchor so the second tap fires there
 // instead of wasting the charge on the empty body-edge tile.
@@ -480,6 +493,7 @@ for (const stale of ['floor', 'position', 'death', 'readiness', 'modal', 'none']
     healthPoints: 20,
     footprint: { width: 3, height: 3, originX: 1, originY: 1 }
   });
+  f.context.visibleTiles = new Set(['4,1']); // only the near edge is lit
   f.hero.x = 2; f.hero.y = 1; f.hero.zapping = true;
   f.context.throwMode = true; f.context.throwItem = { name: 'Wand' };
   f.hero.processTouchInput(f.context, { worldX: 4, worldY: 1 });

@@ -432,10 +432,10 @@ wands can be aimed **past the edge of sight** (darkness, fog and an unlit room
 never gate a zap). A zap only needs an in-bounds destination and a straight
 path free of walls, closed doors and secret doors; tall grass and chasms do not
 stop the bolt, and the first actor in the projectile path intercepts the shot.
-Ordinary thrown items also have no distance cap, but still require an in-bounds,
-non-wall destination in line of sight. Tapping the aiming wand again cancels
-target selection instead of firing; only the target tile (or Enter) fires.
-Charges and action costs are unchanged.
+Ordinary throws also travel beyond sight but stop at solid obstacles.
+Tapping a visible enemy selects it; tapping the selected enemy, pressing Enter
+or tapping the wand again fires. Re-tapping the wand without a visible target
+cancels. A map tap in darkness fires directly, whether or not an enemy is there.
 
 Hits on monsters outside sight stay audible without leaking information. A
 damaging unseen hit logs **“You hear a cry of pain in the distance.”** and a
