@@ -116,7 +116,23 @@ function thrownWeapon(overrides = {}) {
   assert.equal(enemy.healthPoints, 12, 'damage() alone does not make a throw an attack');
 }
 
-// Consumables still reach the target and are used up by the impact.
+// Actual consumables that are not potions must survive hitting a monster.
+for (const kind of ['ScrollOfUpgrade', 'antidote']) {
+  const Item = loadLogic(`src/games/rogue0/items/${kind}.ts`, {
+    Entity: class { init(context) { this.context = context; } get displayName() { return this.name; } },
+  }).default;
+  const enemy = monster();
+  const { context, hero } = setup(enemy);
+  const item = new Item(context);
+  assert.ok(item.consumable);
+  hero.resolveThrowLanding(item, 3, 3);
+  assert.deepEqual(enemy.attackedBy, [hero]);
+  assert.ok(context.entities.includes(item) && !removed.includes(item));
+  assert.deepEqual([item.x, item.y], [3, 3]);
+  assert.equal(enemy.damageCalls, 0);
+}
+
+// Potions still reach the target and are used up by the impact.
 {
   const enemy = monster();
   const { context, hero } = setup(enemy);
@@ -130,4 +146,4 @@ function thrownWeapon(overrides = {}) {
   assert.ok(logs.some(line => line === 'It splashes harmlessly.'));
 }
 
-console.log('Rogue0 thrown items: no throw damage, weapons land, consumables still splash');
+console.log('Rogue0 thrown items: no throw damage, physical items land, potions still splash');

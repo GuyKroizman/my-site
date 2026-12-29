@@ -454,7 +454,7 @@ check, resistance, critical, on-hit effect or weapon curse applies. The target
 does notice the impact (a dormant mimic wakes up), the object lands on the
 impact tile, and an arrow plate under it still fires.
 
-Only consumables act on a target: potions splash their contents (frost chills,
+Only potions shatter on impact: they splash their contents (frost chills,
 flame burns, gas poisons) and are used up. Wands are separate — using one starts
 a zap that does roll combat damage. To hurt something with gear, equip the
 weapon and attack normally.

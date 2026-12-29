@@ -940,21 +940,11 @@ export default class BasicHero extends Entity implements HeroControlHost {
     );
 
     if (target) {
-      // Only a consumable's contents reach the target. Weapons, armour and
-      // tools are objects in flight, not attacks: they deal no damage, roll no
-      // combat math and apply no on-hit effects. The target still notices the
-      // impact, and the item clatters onto its tile.
-      if (!item.consumable) {
-        this.applyThrownItemToEnemy(item, target);
-        this.placeItemOnGround(item, tx, ty, true);
-        this.triggerTrapOnLanding(tx, ty, dirX, dirY);
-        return;
-      }
-      // A thrown item whose landing hook declined (a Stone of Swap miss) is a
-      // physical stone, not a flask: the target notices the hit and the stone
-      // stays on its tile to be picked up again.
-      if (item.landsOnGroundWhenThrown) {
-        target.onAttacked?.(this);
+      // Only potions shatter. Consumable scrolls, antidotes and stones are
+      // still physical objects. A declined Swap already logged its fizzle.
+      if (!potion) {
+        if (item.landsOnGroundWhenThrown) target.onAttacked?.(this);
+        else this.applyThrownItemToEnemy(item, target);
         this.placeItemOnGround(item, tx, ty, true);
         this.triggerTrapOnLanding(tx, ty, dirX, dirY);
         return;
@@ -1035,7 +1025,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
     this.triggerTrapOnLanding(x, y, Math.sign(x - (this.x ?? x)), Math.sign(y - (this.y ?? y)));
   }
 
-  // A thrown object is not a melee attack. Non-consumables never damage the
+  // A thrown object is not a melee attack. Physical objects never damage the
   // target, so a thrown weapon cannot hurt a mimic or any other monster; the
   // target only notices the impact (which wakes a dormant mimic).
   private applyThrownItemToEnemy(item: Entity, enemy: Entity): void {
