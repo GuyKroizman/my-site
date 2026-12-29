@@ -1,14 +1,9 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('stairs');
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import ts from 'typescript';
 import { createHeroNavigation } from '../src/games/rogue0/heroNavigation.ts';
 import { woundDamageForFloor } from '../src/games/rogue0/progression.ts';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
-const source = fs.readFileSync('src/games/rogue0/scene0.ts', 'utf8').replace(/^import[\s\S]*?;\s*/gm, '')
-  .replace(/const LOOT_TABLE:[\s\S]*?\n\];/, 'const LOOT_TABLE = [];');
-const js = ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS });
 // Chasm prompts must defer movement until the game UI explicitly confirms.
 {
   let falls = 0;
@@ -34,7 +29,6 @@ const js = ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.Mod
   confirm();
   assert.equal(falls, 1, 'stale floor confirmation is ignored');
 }
-const exports = {};
 const map = [[0, 1], [0, 0]];
 const door = { feature: 'door', door: 'open' };
 const trap = { feature: 'trap', trap: 'visible', trapKind: 'frost', trapReusable: true };
@@ -59,12 +53,12 @@ const applyEffect = (entity, effect) => {
   entity.effects.push(effect);
   appliedEffects.push(effect);
 };
-new Function('exports', 'Phaser', 'terrainFor', 'dungeon', 'isModalOpen', 'sfx', 'removeEntity', 'Skeleton',
-  'isBossFloor', 'bossSealsFloor', 'woundDamageForFloor', 'applyEffect', 'createWoundedEffect', js)(
-  exports, { Scene: class {} }, () => tiles, dungeon, () => false, { stairs() {} },
-  () => { deaths++; }, TrapSkeleton, isBossFloor, bossSealsFloor, woundDamageForFloor,
-  applyEffect, createWoundedEffect);
-const scene = Object.create(exports.Scene0.prototype);
+const { Scene0 } = loadLogic('src/games/rogue0/scene0.ts', {
+  Phaser: { Scene: class {} }, tiles, dungeon, isModalOpen: () => false, sfx: { stairs() {} },
+  removeEntity: () => { deaths++; }, Skeleton: TrapSkeleton, isBossFloor, bossSealsFloor,
+  woundDamageForFloor, applyEffect, createWoundedEffect,
+});
+const scene = Object.create(Scene0.prototype);
 const gear = { name: 'carried potion' };
 const player = { x: 0, y: 0, canAct: () => true, getAllItems: () => [gear] };
 const monster = { healthPoints: 7, x: 1, y: 1 };
@@ -204,7 +198,7 @@ assert.equal(appliedEffects.length, 1, 'falling into the abyss applies no wound'
 }
 // Real scene-owned summon placement: bounded, cardinal, safe, current timeline.
 {
-  const summoner = Object.create(exports.Scene0.prototype);
+  const summoner = Object.create(Scene0.prototype);
   const summonMap = Array.from({ length: 5 }, () => Array(5).fill(0));
   dungeon.getCurrentLevel = () => summonMap;
   const features = new Map();
@@ -237,7 +231,7 @@ assert.equal(appliedEffects.length, 1, 'falling into the abyss applies no wound'
 console.log('Rogue0 floor snapshots, exploration, terrain, safe trap summons, entity retention, stair travel and damaging falls passed');
 // Going down a floor resets the camera onto the player, clearing any free pan.
 {
-  const scene = Object.create(exports.Scene0.prototype);
+  const scene = Object.create(Scene0.prototype);
   const sprite = { x: 5, y: 5 };
   const hero = { x: 5, y: 5, sprite, canAct: () => true, getAllItems: () => [],
     healthPoints: 30, maxHealthPoints: 30, effects: [], inputBuffer: [], walkPath: [],

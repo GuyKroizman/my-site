@@ -1,26 +1,13 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('chasm-visuals');
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import ts from 'typescript';
-
-const theme = await import('../src/games/rogue0/dungeonTheme.ts');
-const doorBindings = { doorStyleName: theme.doorStyleName, doorTextureKeys: theme.doorTextureKeys };
-
-function evaluate(source, bindings = {}) {
-  const js = ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS });
-  const exports = {};
-  new Function('exports', ...Object.keys(bindings), js)(exports, ...Object.values(bindings));
-  return exports;
-}
-
-const chasm = evaluate(fs.readFileSync('src/games/rogue0/chasmVisuals.ts', 'utf8').replace(/^import.*;\n/gm, ''));
-const {
+import { createTerrainScene } from './lib/rogue0-terrain-scene.mjs';
+import {
   CHASM_TEXTURE, CHASM_CELL, CHASM_MARGIN, CHASM_SIZE, CHASM_FRAMES,
   CHASM_DEEP_TEXTURE, CHASM_DEEP_SIZE, CHASM_PARALLAX, CHASM_DEEP_DEPTH, CHASM_SURFACE_DEPTH,
   chasmMask, chasmFrame, chasmPixels, chasmDeepPixels, chasmParallaxOffset,
   generateChasmTexture, generateChasmDeepTexture
-} = chasm;
+} from '../src/games/rogue0/chasmVisuals.ts';
 
 const S = CHASM_SIZE;
 assert.equal(CHASM_CELL, 16);
@@ -179,24 +166,10 @@ assert.equal(deepBuilds, 1, 'the deep floor is built once');
 
 // --- scene wiring ----------------------------------------------------------
 let state = { feature: 'chasm' };
-const source = fs.readFileSync('src/games/rogue0/scene0.ts', 'utf8');
-const methods = source.slice(source.indexOf('  private featureVisual('), source.indexOf('  private makeArrowTexture()'));
-const { TestScene } = evaluate(`export class TestScene { ${methods} }`, {
-  CHASM_TEXTURE, CHASM_CELL, CHASM_MARGIN, CHASM_SIZE, CHASM_DEEP_TEXTURE, CHASM_DEEP_DEPTH,
-  CHASM_SURFACE_DEPTH, chasmParallaxOffset, chasmMask, chasmFrame,
-  tiles: { FeatureTiles: { water: 206, chasm: 5 } },
-  terrainFor: () => ({
-    getFeature: (x, y) => (x === 0 && y === 0 ? state?.feature : undefined),
-    forEachFeature(fn) { if (state) fn(0, 0, state); }
-  }),
-  dungeon: { getCurrentLevel: () => [[0]] }, wallOverhang: () => false,
-  worldDepth: () => 0, actorOriginY: () => 0,
-  // Door textures are named per region by the theme module.
-  ...doorBindings,
-  dungeonThemeName: () => 'stone', WALL_TILE: 0, decalFrameFor: () => undefined,
-  flatDecalFrameFor: () => undefined, DECAL_TEXTURE: 'wall-decals', UPRIGHT_LIFT: 5,
+const s = createTerrainScene({
+  getFeature: (x, y) => (x === 0 && y === 0 ? state?.feature : undefined),
+  forEachFeature(fn) { if (state) fn(0, 0, state); },
 });
-const s = new TestScene();
 
 const maskGraphics = [];
 const makeGraphics = () => {

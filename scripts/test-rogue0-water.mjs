@@ -1,20 +1,9 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('water');
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import ts from 'typescript';
-const theme = await import('../src/games/rogue0/dungeonTheme.ts');
-const doorBindings = { doorStyleName: theme.doorStyleName, doorTextureKeys: theme.doorTextureKeys };
-
-function evaluate(source, bindings = {}) {
-  const js = ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS });
-  const exports = {};
-  new Function('exports', ...Object.keys(bindings), js)(exports, ...Object.values(bindings));
-  return exports;
-}
-const water = evaluate(fs.readFileSync('src/games/rogue0/waterVisuals.ts', 'utf8').replace(/^import.*;\n/gm, ''));
-const { WATER_TEXTURE, WATER_FRAMES, waterPixels, waterFrame, waterShoreMask, generateWaterTexture } = water;
-const ice = evaluate(fs.readFileSync('src/games/rogue0/iceVisuals.ts', 'utf8').replace(/^import.*;\n/gm, ''));
+import { createTerrainScene } from './lib/rogue0-terrain-scene.mjs';
+import { WATER_TEXTURE, WATER_FRAMES, waterPixels, waterFrame, waterShoreMask, generateWaterTexture } from '../src/games/rogue0/waterVisuals.ts';
+import * as ice from '../src/games/rogue0/iceVisuals.ts';
 assert.equal(waterShoreMask(0, 0, () => false), 15);
 assert.equal(waterPixels(15, 0)[0], -1, 'isolated puddles have transparent rounded corners');
 assert.notEqual(waterPixels(0, 0)[0], -1, 'connected interiors have no gaps');
@@ -54,22 +43,10 @@ assert.equal(atlas.size, 128); assert.equal(writes, 128); assert.equal(refreshes
 // Exercise real terrain reconciliation and visual updates, including freezing.
 let state = { feature: 'water' };
 const neighbors = new Map();
-const source = fs.readFileSync('src/games/rogue0/scene0.ts', 'utf8');
-const methods = source.slice(source.indexOf('  private featureVisual('), source.indexOf('  private makeArrowTexture()'));
-const { TestScene } = evaluate(`export class TestScene { ${methods} }`, {
-  ...water, ...ice, tiles: { FeatureTiles: { water: 206 } },
-  terrainFor: () => ({ getFeature: (x, y) => x === 0 && y === 0 ? state?.feature : neighbors.get(`${x},${y}`),
-    forEachFeature(fn) { if (state) fn(0, 0, state); } }),
-  dungeon: { getCurrentLevel: () => [[0]] }, wallOverhang: () => false,
-  worldDepth: () => 0, actorOriginY: () => 0,
-  // Raised wall faces (and their decals) are inactive here; the entry points
-  // must still resolve because syncFeatures is exercised verbatim.
-  // Door textures are named per region by the theme module.
-  ...doorBindings,
-  dungeonThemeName: () => 'stone', WALL_TILE: 0, decalFrameFor: () => undefined,
-  flatDecalFrameFor: () => undefined, DECAL_TEXTURE: 'wall-decals', UPRIGHT_LIFT: 5,
+const s = createTerrainScene({
+  getFeature: (x, y) => x === 0 && y === 0 ? state?.feature : neighbors.get(`${x},${y}`),
+  forEachFeature(fn) { if (state) fn(0, 0, state); },
 });
-const s = new TestScene();
 const sprite = { visible: true, frame: 0, texture: '',
   setOrigin() { return this; }, setDepth() { return this; },
   setTexture(texture, frame) { this.texture = texture; this.frame = frame; return this; },

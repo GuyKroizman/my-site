@@ -2,17 +2,8 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('trap-visuals');
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import ts from 'typescript';
-const theme = await import('../src/games/rogue0/dungeonTheme.ts');
-const doorBindings = { doorStyleName: theme.doorStyleName, doorTextureKeys: theme.doorTextureKeys };
-
-function evaluate(source, bindings = {}) {
-  const js = ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS });
-  const exports = {};
-  new Function('exports', ...Object.keys(bindings), js)(exports, ...Object.values(bindings));
-  return exports;
-}
-const visuals = evaluate(fs.readFileSync('src/games/rogue0/trapVisuals.ts', 'utf8').replace(/^import.*;\n/gm, ''));
+import { createTerrainScene } from './lib/rogue0-terrain-scene.mjs';
+import * as visuals from '../src/games/rogue0/trapVisuals.ts';
 const {
   TRAP_ALPHA, TRAP_TEXTURE, TRAP_KINDS, TRAP_GLYPHS, TRAP_ACCENTS, TRAP_FRAME_COUNT,
   trapPixels, trapFrame, generateTrapTextures
@@ -168,23 +159,10 @@ for (const [id, [x, y, w, h]] of atlas) {
 
 // --- scene wiring ---------------------------------------------------------
 let state = { feature: 'trap', trap: 'visible', trapKind: 'fire' };
-const source = fs.readFileSync('src/games/rogue0/scene0.ts', 'utf8');
-const methods = source.slice(source.indexOf('  private featureVisual('), source.indexOf('  private makeArrowTexture()'));
-const { TestScene } = evaluate(`export class TestScene { ${methods} }`, {
-  tiles: { FeatureTiles: { water: 206, chasm: 5 } },
-  CHASM_TEXTURE: 'chasm-depth', CHASM_MARGIN: 4, CHASM_SIZE: 24,
-  chasmMask: () => 0, chasmFrame: (mask) => mask,
-  TRAP_TEXTURE, TRAP_ALPHA, trapFrame,
-  terrainFor: () => ({ getFeature: () => state?.feature,
-    forEachFeature(fn) { if (state) fn(0, 0, state); } }),
-  dungeon: { getCurrentLevel: () => [[0]] }, wallOverhang: () => false,
-  worldDepth: () => 0, actorOriginY: () => 0,
-  // Door textures are named per region by the theme module.
-  ...doorBindings,
-  dungeonThemeName: () => 'stone', WALL_TILE: 0, decalFrameFor: () => undefined,
-  flatDecalFrameFor: () => undefined, DECAL_TEXTURE: 'wall-decals', UPRIGHT_LIFT: 5,
+const s = createTerrainScene({
+  getFeature: () => state?.feature,
+  forEachFeature(fn) { if (state) fn(0, 0, state); },
 });
-const s = new TestScene();
 const sprite = { visible: true, texture: '', frame: -1, tint: 0xffffff,
   setOrigin() { return this; }, setDepth() { return this; },
   setTexture(texture, frame) { this.texture = texture; this.frame = frame; return this; },

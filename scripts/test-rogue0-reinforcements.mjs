@@ -1,8 +1,7 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('reinforcements');
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import ts from 'typescript';
+import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 // Direct import: the selection/floor policy has no renderer dependencies.
 import {
   REINFORCEMENT_MIN_DISTANCE,
@@ -16,15 +15,6 @@ import {
   reinforceFloor
 } from '../src/games/rogue0/monsterReinforcements.ts';
 import { REGION_SIZE } from '../src/games/rogue0/progression.ts';
-
-function load(path, bindings = {}) {
-  const source = fs.readFileSync(path, 'utf8').replace(/^import[\s\S]*?;\s*/gm, '');
-  const exports = {};
-  new Function('exports', ...Object.keys(bindings), ts.transpile(source, {
-    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
-  }))(exports, ...Object.values(bindings));
-  return exports;
-}
 
 // --- What counts as the floor's monster population --------------------------
 const player = { type: 'player', isDecoy: false, healthPoints: 10 };

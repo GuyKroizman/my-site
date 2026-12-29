@@ -254,57 +254,52 @@ const FALL_WOUND_DURATION = 7;
 // Weighted SPD-style loot table: [item class, weight].
 type LootClass = any;
 
-const LOOT_TABLE: Array<[LootClass, number]> = [
-  [Antidote, 16],
-  // Potion of Healing is the dungeon's only healing potion and a rare floor
-  // find: swarms of flies are its reliable source. Keep this weight low.
-  [PotionOfHealing, 1],
-  [ScrollOfIdentify, 4],
-  // Bone piles are the main gear source; random armor and weapons are a third
-  // as likely as before, and armor is rarer still than weapons.
-  [TieredWeapon, 11 * NON_REMAINS_EQUIPMENT_SCALE],
-  [TieredArmor, 2 * NON_REMAINS_EQUIPMENT_SCALE],
-  // The scroll is the only way to lift a curse, and it now cleanses a single
-  // chosen item rather than the whole pack, so it carries the weight the Holy
-  // Potion used to contribute to the table.
-  [ScrollOfRemoveCurse, 5],
-  [PotionOfFrost, 3],
-  [PotionOfHaste, 2],
-  [PotionOfLiquidFlame, 3],
-  [PotionOfToxicGas, 2],
-  [PotionOfInvisibility, 2],
-  [PotionOfMonsterDetection, 2],
-  [PotionOfExperience, 2],
-  [ScrollOfTeleport, 2],
-  [ScrollOfRage, 2],
-  [ScrollOfBeckoning, 2],
-  [ScrollOfTerror, 2],
-  [ScrollOfRecharging, 2],
-  [ScrollOfMapping, 2],
-  // Wands and rings are rare floor finds (weight 1 each); mimics, shops and
-  // the Wand Factory are their more reliable sources.
-  [WandOfFirebolt, 1],
-  [WandOfFrost, 1],
-  [WandOfLightning, 1],
-  [WandOfBlast, 1],
-  [RingOfAccuracy, 1],
-  [RingOfEvasion, 1],
-  [RingOfElements, 1],
-  [RingOfHaste, 1],
-  [RingOfMight, 1],
-  [ChaliceOfNutrition, 1],
-  [FangOfTheBeast, 1]
-];
-
-// The floor's random loot table. Levitation is deliberately absent while the
-// dungeon still teaches the chasm rule through a chasm room: floors 1-7 only
-// ever hand it out as that floor's guaranteed reward, now placed at a random
-// floor position. Once the teaching floors are behind the hero it joins
-// ordinary loot, room or no room.
+// Resolve item constructors once per generated floor, not at scene import time.
 function floorLootTable(floor: number): Array<[LootClass, number]> {
-  return floorRollsLevitationLoot(floor)
-    ? [...LOOT_TABLE, [PotionOfLevitation, 2] as [LootClass, number]]
-    : LOOT_TABLE;
+  const LOOT_TABLE: Array<[LootClass, number]> = [
+    [Antidote, 16],
+    // Potion of Healing is the dungeon's only healing potion and a rare floor
+    // find: swarms of flies are its reliable source. Keep this weight low.
+    [PotionOfHealing, 1],
+    [ScrollOfIdentify, 4],
+    // Bone piles are the main gear source; random armor and weapons are a third
+    // as likely as before, and armor is rarer still than weapons.
+    [TieredWeapon, 11 * NON_REMAINS_EQUIPMENT_SCALE],
+    [TieredArmor, 2 * NON_REMAINS_EQUIPMENT_SCALE],
+    // The scroll is the only way to lift a curse, and it now cleanses a single
+    // chosen item rather than the whole pack, so it carries the weight the Holy
+    // Potion used to contribute to the table.
+    [ScrollOfRemoveCurse, 5],
+    [PotionOfFrost, 3],
+    [PotionOfHaste, 2],
+    [PotionOfLiquidFlame, 3],
+    [PotionOfToxicGas, 2],
+    [PotionOfInvisibility, 2],
+    [PotionOfMonsterDetection, 2],
+    [PotionOfExperience, 2],
+    [ScrollOfTeleport, 2],
+    [ScrollOfRage, 2],
+    [ScrollOfBeckoning, 2],
+    [ScrollOfTerror, 2],
+    [ScrollOfRecharging, 2],
+    [ScrollOfMapping, 2],
+    // Wands and rings are rare floor finds (weight 1 each); mimics, shops and
+    // the Wand Factory are their more reliable sources.
+    [WandOfFirebolt, 1],
+    [WandOfFrost, 1],
+    [WandOfLightning, 1],
+    [WandOfBlast, 1],
+    [RingOfAccuracy, 1],
+    [RingOfEvasion, 1],
+    [RingOfElements, 1],
+    [RingOfHaste, 1],
+    [RingOfMight, 1],
+    [ChaliceOfNutrition, 1],
+    [FangOfTheBeast, 1]
+  ];
+  // On floors 1–7 levitation is reserved for the chasm room reward.
+  if (floorRollsLevitationLoot(floor)) LOOT_TABLE.push([PotionOfLevitation, 2]);
+  return LOOT_TABLE;
 }
 
 function weightedPick(table: Array<[LootClass, number]>): LootClass {

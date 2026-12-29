@@ -1,7 +1,6 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('factory-gate');
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 import { createTerrain } from '../src/games/rogue0/terrain.ts';
 import { blocksProjectile, blocksSight } from '../src/games/rogue0/fov.ts';
@@ -325,7 +324,7 @@ const sceneSfx = Object.fromEntries(
 const sceneTerrain = createTerrain();
 let sceneRemoved = [];
 const sceneBindings = {
-  Phaser, dungeon: sceneDungeon, sfx: sceneSfx,
+  Phaser, dungeon: sceneDungeon, sfx: sceneSfx, PotionOfLiquidFlame: FakeFlask,
   terrainFor: () => sceneTerrain,
   gateDecaySteps, distillerReadyAt, countLiquidFlameFlasks, stairsAccidentTriggers, factoryUpstairsLocked,
   FACTORY_GATE_MAX_HEIGHT: GATE_MAX_HEIGHT,
@@ -336,16 +335,6 @@ const sceneBindings = {
   createBurningEffect: (duration) => ({ id: 'burning', duration }),
   removeEntity: (_context, entity) => sceneRemoved.push(entity)
 };
-// The scene's loot table references every item/monster class at load time;
-// bind lightweight stand-ins like the progression suite does.
-const sceneSource = fs.readFileSync('src/games/rogue0/scene0.ts', 'utf8');
-for (const match of sceneSource.matchAll(/import (\w+) from "\.\/(?:items|monsters)\/[^";]+";/g)) {
-  sceneBindings[match[1]] = class { constructor(context, x, y) { Object.assign(this, { context, x, y }); } };
-}
-sceneBindings.PotionOfLiquidFlame = FakeFlask;
-sceneBindings.TieredWeapon = class { constructor(context, x, y) { Object.assign(this, { context, x, y }); } };
-sceneBindings.TieredArmor = sceneBindings.TieredWeapon;
-sceneBindings.NON_REMAINS_EQUIPMENT_SCALE = 1;
 const { Scene0 } = load('src/games/rogue0/scene0.ts', sceneBindings);
 function factoryScene() {
   sceneTerrain.clearAllFeatures();
