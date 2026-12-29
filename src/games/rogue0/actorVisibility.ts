@@ -13,6 +13,8 @@ type Positioned = {
   y?: number;
   footprint?: { width: number; height: number; originX: number; originY: number };
   bodyRadius?: number;
+  // Chests and mimics stand above grass on their own tile.
+  visibleAboveGrass?: boolean;
 };
 
 export type ConcealmentTest = (x: number, y: number) => boolean;
@@ -34,7 +36,7 @@ export function actorIsConcealed(
 ): boolean {
   if (actor.x === undefined || actor.y === undefined) return true;
   for (const [x, y] of footprintTiles(actorFootprint(actor), actor.x, actor.y)) {
-    if (!isConcealed(x, y)) return false;
+    if (!entityIsGrassConcealed(actor, x, y, isConcealed)) return false;
   }
   return true;
 }
@@ -48,7 +50,7 @@ export function actorIsVisible(
 ): boolean {
   if (actor.x === undefined || actor.y === undefined) return false;
   for (const [x, y] of footprintTiles(actorFootprint(actor), actor.x, actor.y)) {
-    if (visibleTiles.has(`${x},${y}`) && !isConcealed(x, y)) return true;
+    if (visibleTiles.has(`${x},${y}`) && !entityIsGrassConcealed(actor, x, y, isConcealed)) return true;
   }
   return false;
 }
@@ -99,15 +101,13 @@ export type RenderedEntity = Positioned & {
   type: string;
   moving?: boolean;
   sprite?: { x: number; y: number };
-  // Tall objects: chests and mimics. Getter on Entity, so restored saves keep it.
-  visibleAboveGrass?: boolean;
 };
 
 /** The grass directly under a tall object does not hide its occupant: a chest
  * or mimic shows over it. Grass elsewhere is still handled by the FOV, which
  * keeps tiles past it out of `visibleTiles`. */
 export function entityIsGrassConcealed(
-  entity: RenderedEntity, x: number | undefined, y: number | undefined,
+  entity: Positioned, x: number | undefined, y: number | undefined,
   isConcealed: ConcealmentTest
 ): boolean {
   if (entity.visibleAboveGrass || x === undefined || y === undefined) return false;
@@ -141,10 +141,10 @@ export function resolveEntityVisibility(
   // Sprite anchors use 16px tiles, including the centre-anchored 3x3 Maw.
   const body = entity.moving && entity.sprite
     ? { x: Math.round(entity.sprite.x / 16), y: Math.round(entity.sprite.y / 16),
-      footprint: actorFootprint(entity) }
+      footprint: actorFootprint(entity), visibleAboveGrass: entity.visibleAboveGrass }
     : entity;
   const visible = entity.type === 'enemy'
-    ? actorIsVisible(body, options.visibleTiles, concealed)
+    ? actorIsVisible(body, options.visibleTiles, options.isGrassConcealed)
     : options.visibleTiles.has(`${entity.x},${entity.y}`) && !concealed(entity.x, entity.y);
   const revealed = entity.type === 'enemy'
     ? visible

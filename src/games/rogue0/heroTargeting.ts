@@ -4,8 +4,8 @@ import type { InspectChoice } from './context.ts';
 import type { HeroControlHost, HeroControlServices } from './heroControlTypes';
 import { cursorDirection, isHostile } from './heroControlRules.ts';
 import { actorFootprint, bodyDistance } from './actorBodies.ts';
-import { actorIsVisible } from './actorVisibility.ts';
-import { footprintContains, footprintTiles } from './footprint.ts';
+import { actorIsVisible, entityIsGrassConcealed } from './actorVisibility.ts';
+import { footprintContains } from './footprint.ts';
 
 // Inspect/aim mode transitions are free. Projectile resolution remains on the
 // hero; this module selects a target without consuming charges or action time.
@@ -90,6 +90,7 @@ export function createHeroTargeting(services: HeroControlServices) {
       context.inspectedTerrain = undefined;
       context.inspectedTerrainIllustration = undefined;
       const tileVisible = context.visibleTiles.has(`${x},${y}`);
+      const concealed = (tx: number, ty: number) => isGrassConcealed(tx, ty, hero.x, hero.y);
       const entities = (context.entities ?? []).filter(entity => {
         if (!entity.sprite || entity.type === 'player' ||
             entity.x === undefined || entity.y === undefined) return false;
@@ -102,14 +103,9 @@ export function createHeroTargeting(services: HeroControlServices) {
         if (!covers) return false;
         // Inspect judges the selected cell, not the whole body: an exposed
         // limb is describable even if the centre stands in tall grass.
-        if (isGrassConcealed(x, y, hero.x, hero.y)) return false;
-        if (tileVisible) return true;
-        // A large body stays inspectable from any of its visible cells, even
-        // when the tapped cell itself is still dark.
-        for (const [tx, ty] of footprintTiles(actorFootprint(entity), entity.x, entity.y)) {
-          if (context.visibleTiles.has(`${tx},${ty}`)) return true;
-        }
-        return false;
+        if (entityIsGrassConcealed(entity, x, y, concealed)) return false;
+        // A wide creature may also be visible through another exposed cell.
+        return tileVisible || actorIsVisible(entity, context.visibleTiles, concealed);
       });
       // Never reveal terrain the hero cannot see, even when a wide body is
       // visible through a different cell.

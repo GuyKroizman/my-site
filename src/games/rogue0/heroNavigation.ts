@@ -1,7 +1,7 @@
 import type { Entity } from './entity';
 import type { HeroControlHost, HeroControlServices, TilePosition } from './heroControlTypes';
 import { hostileBodyAtTile, isHostile, pickupMessage } from './heroControlRules.ts';
-import { actorHasVisibleTile, actorIsConcealed } from './actorVisibility.ts';
+import { actorIsVisible } from './actorVisibility.ts';
 
 // Any deliberate click/tap interrupts auto-walk. Map-tap handlers call this
 // first and plan a replacement route only when no route was running; UI taps
@@ -20,6 +20,8 @@ export function cancelAutoWalk(
 export function createHeroNavigation(services: HeroControlServices) {
   const { dungeon, hasEffect, isGrassConcealed, isModalOpen,
     actionCost, suppressionDamageDuring, terrainFeatureAt } = services;
+  const visibleToHero = (hero: HeroControlHost, entity: Entity): boolean =>
+    actorIsVisible(entity, hero.context.visibleTiles, (x, y) => isGrassConcealed(x, y, hero.x, hero.y));
   // Count a tile the hero actually walked onto toward familiarity of the
   // worn armor and the wielded weapon. Forced displacement, teleports and
   // falls do not end on the intended tile, so they never reach either
@@ -58,9 +60,7 @@ export function createHeroNavigation(services: HeroControlServices) {
       // A new command acknowledges current threats, never enemies discovered
       // later on the route. Track identities, not their last seen positions.
       hero.acknowledgedWalkEnemies = new Set(hero.context.entities.filter(entity =>
-        isHostile(entity) && entity.healthPoints > 0 &&
-        hero.context.visibleTiles.has(`${entity.x},${entity.y}`) &&
-        !isGrassConcealed(entity.x, entity.y, hero.x, hero.y)));
+        isHostile(entity) && entity.healthPoints > 0 && visibleToHero(hero, entity)));
       // A tap on Dwij's statue cannot path onto its (blocking) tile, so route
       // to the nearest neighbouring tile and append the statue as a final
       // bump step; stepAutoWalk engages him on arrival, like a manual bump.
@@ -75,9 +75,7 @@ export function createHeroNavigation(services: HeroControlServices) {
     stepAutoWalk(hero: HeroControlHost): void {
       if (isModalOpen(hero.context) || hero.walkPath.length === 0) return;
       if (hero.context.entities.some(entity => isHostile(entity) && entity.healthPoints > 0 &&
-          !hero.acknowledgedWalkEnemies.has(entity) &&
-          hero.context.visibleTiles.has(`${entity.x},${entity.y}`) &&
-          !isGrassConcealed(entity.x, entity.y, hero.x, hero.y))) {
+          !hero.acknowledgedWalkEnemies.has(entity) && visibleToHero(hero, entity))) {
         hero.walkPath = [];
         hero.walkTargetEntity = undefined;
         return;
@@ -95,9 +93,7 @@ export function createHeroNavigation(services: HeroControlServices) {
           hero.walkPath = [];
           return;
         }
-        if (!hero.context.visibleTiles || !actorHasVisibleTile(target, hero.context.visibleTiles) ||
-            actorIsConcealed(target,
-              (x, y) => isGrassConcealed(x, y, hero.x, hero.y))) {
+        if (!hero.context.visibleTiles || !visibleToHero(hero, target)) {
           hero.walkTargetEntity = undefined;
         } else {
           const path = dungeon.findPath(hero.x, hero.y, target.x!, target.y!, true, true, hero);

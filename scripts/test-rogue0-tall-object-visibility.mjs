@@ -5,6 +5,7 @@ import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
 import { createTerrain } from '../src/games/rogue0/terrain.ts';
 import { computeFOV } from '../src/games/rogue0/fov.ts';
 import { resolveEntityVisibility } from '../src/games/rogue0/actorVisibility.ts';
+import { createHeroTargeting } from '../src/games/rogue0/heroTargeting.ts';
 
 const { Entity } = load('src/games/rogue0/entity.ts');
 Entity.prototype.init = function(context, x, y) { Object.assign(this, { context, x, y }); };
@@ -64,6 +65,17 @@ function rendered(entity, x, y, overrides) {
   return resolveEntityVisibility(entity, view);
 }
 
+function inspectFromRange(entity) {
+  const hero = { x: 1, y: 4, context: { entities: [entity], visibleTiles: viewFrom(1, 4).visibleTiles } };
+  entity.sprite = {};
+  const targeting = createHeroTargeting({
+    isGrassConcealed: tiles.isGrassConcealed,
+    dungeon: { inspectTileInfo: () => ({ label: 'Grass', description: 'Tall grass', background: true }) },
+  });
+  targeting.inspectTile(hero, 4, 4);
+  return hero.context.inspectedEntity;
+}
+
 try {
   // Only tall chest-shaped objects opt out of the grass-under-foot rule.
   assert.equal(chest.visibleAboveGrass, true, 'a chest stands above its grass');
@@ -79,6 +91,8 @@ try {
   assert.equal(tiles.isGrassConcealed(4, 4, 1, 4), true, 'ordinary occupants are concealed at range');
   for (const [name, entity] of Object.entries(occupants)) {
     const result = rendered(entity, 1, 4);
+    assert.equal(inspectFromRange(entity), result.visible ? entity : undefined,
+      `${name} inspection agrees with visibility across the clearing`);
     assert.equal(result.rendered, name === 'chest' || name === 'mimic',
       `${name} ${name === 'chest' || name === 'mimic' ? 'is drawn' : 'stays concealed'} on grass at range`);
   }
@@ -89,6 +103,7 @@ try {
   view = viewFrom(1, 4);
   assert.ok(!view.visibleTiles.has('4,4'), 'grass before the object hides its tile');
   for (const name of ['chest', 'mimic']) {
+    assert.equal(inspectFromRange(occupants[name]), undefined, 'cannot inspect through intervening grass');
     assert.equal(rendered(occupants[name], 1, 4).rendered, false,
       `${name} hidden behind intervening grass`);
   }
