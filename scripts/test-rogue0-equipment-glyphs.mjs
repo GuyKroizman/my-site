@@ -126,9 +126,12 @@ assert.equal(glyphs.rollRandomGlyph(armorLike, seq([0.999])), 'push');
   dungeon.procWeaponGlyph.call(fakeDungeon, ctx, attacker, victim, 5);
   assert.deepEqual(pushed, [[victim, 1, 0]],
     'a push weapon knocks the target directly away');
-  victim.y = 2;
-  dungeon.procWeaponGlyph.call(fakeDungeon, ctx, attacker, victim, 5);
-  assert.deepEqual(pushed.at(-1), [victim, 1, 0], 'diagonal contact pushes horizontally');
+  for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    victim.x = attacker.x + dx;
+    victim.y = attacker.y + dy;
+    dungeon.procWeaponGlyph.call(fakeDungeon, ctx, attacker, victim, 5);
+    assert.deepEqual(pushed.at(-1), [victim, dx, dy], 'weapon pushes along the attack diagonal');
+  }
 
   applied.length = 0;
   pushed.length = 0;

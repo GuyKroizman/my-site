@@ -1484,9 +1484,8 @@ const dungeon = {
     } else if (glyph === "push") {
       if (attacker.x === undefined || attacker.y === undefined ||
           victim.x === undefined || victim.y === undefined) return;
-      // Like geysers, diagonal contact uses the horizontal component.
       const dx = Math.sign(victim.x - attacker.x);
-      const dy = dx ? 0 : Math.sign(victim.y - attacker.y);
+      const dy = Math.sign(victim.y - attacker.y);
       if (!dx && !dy) return;
       this.knockback(context, victim, dx, dy);
     }
