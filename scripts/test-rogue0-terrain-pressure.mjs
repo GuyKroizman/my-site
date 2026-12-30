@@ -386,10 +386,13 @@ function setup(actors) {
 }
 let player = actor('player', 1, 3), enemy = actor('enemy', 4, 3, 20);
 let ctx = setup([player, enemy, actor('item', 3, 3), actor('enemy', 3, 3, 0)]);
+const trapSounds = [];
+ctx.onSound = (cue, tile) => trapSounds.push([cue, tile]);
 assert.equal(dungeon.triggerArrowTrap(ctx, 3, 3), true);
 assert.equal(enemy.healthPoints, 10, 'floor 1 arrow deals doubled 10 damage');
 assert.equal(player.healthPoints, 10);
 assert.equal(dungeon.triggerArrowTrap(ctx, 3, 3), false);
+assert.deepEqual(trapSounds, [['plate', { x: 3, y: 3 }]], 'spent plates stay silent');
 // Deeper floors hit harder: floor 6 adds one per floor past floor 1 (15 total).
 ctx = setup([actor('enemy', 4, 3, 30)]);
 ctx.floor = 6;

@@ -52,6 +52,13 @@ function bossSealsFloor(context: GameContext): boolean {
   return !(context.bossesSlain?.has(floor) ?? false);
 }
 
+// The same latch moves for footfalls, thrown objects and forced movement.
+function pressPlate(context: GameContext, x: number, y: number): boolean {
+  if (!terrainFor(context).activateTrap(x, y)) return false;
+  context.onSound?.('plate', { x, y });
+  return true;
+}
+
 // Short hops stay snappy, long shots stay readable. The simulation waits out
 // this flight, so it is capped well below a single action's worth of time.
 function arrowFlightDuration(fromX: number, fromY: number, toX: number, toY: number): number {
@@ -527,7 +534,7 @@ const dungeon = {
     const tiles = terrainFor(context);
     const state = tiles.getTileState(x, y);
     if (state?.feature !== "trap" || state.trapKind !== "arrow" || state.trap === "triggered") return false;
-    if (!tiles.activateTrap(x, y)) return false;
+    if (!pressPlate(context, x, y)) return false;
     this.onTerrainChanged?.();
     const actors = context.entities.filter(e =>
       (e.type === "player" || e.type === "enemy") && e.healthPoints > 0 &&
@@ -597,7 +604,7 @@ const dungeon = {
     const tiles = terrainFor(context);
     const state = tiles.getTileState(x, y);
     if (state?.feature !== "trap" || state.trapKind !== "fire" || state.trap === "triggered") return false;
-    if (!tiles.activateTrap(x, y)) return false;
+    if (!pressPlate(context, x, y)) return false;
     this.onTerrainChanged?.();
     this.log(context, "The fire trap fires!");
     this.igniteGrass(context, undefined, x, y);
@@ -629,7 +636,7 @@ const dungeon = {
     const kind = state.trapKind ?? "dart";
     if (kind === "arrow") return this.triggerArrowTrap(context, x, y);
     if (kind === "fire") return this.triggerFireTrap(context, x, y);
-    if (!tiles.activateTrap(x, y)) return false;
+    if (!pressPlate(context, x, y)) return false;
     this.onTerrainChanged?.();
 
     const occupants = (context.entities ?? []).filter(other =>
@@ -1112,7 +1119,7 @@ const dungeon = {
     if (entering && !flying && entity.type !== "item" && entity.healthPoints > 0 &&
         oldX !== undefined && oldY !== undefined && entryTile?.feature === "trap" &&
         entryTile.trapKind === "geyser" && entryTile.trap !== "triggered") {
-      tiles.activateTrap(destX, destY);
+      pressPlate(context, destX, destY);
       this.onTerrainChanged?.();
       // Reserve the pressure plate before applying forced movement. Resolve it
       // synchronously, never from a tween callback or a second actor action.
@@ -1159,7 +1166,7 @@ const dungeon = {
         !flying && entering) {
       const state = tiles.getTileState(destX, destY);
       if (state && state.feature === "trap" && state.trapKind !== "arrow" && state.trap !== "triggered") {
-        tiles.activateTrap(destX, destY);
+        pressPlate(context, destX, destY);
         this.onTerrainChanged?.();
 
         const kind = state.trapKind ?? "dart";

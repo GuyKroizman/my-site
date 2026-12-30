@@ -44,6 +44,10 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  plate: { label: 'Pressure plate', peak: .2, layers: [
+    air(0, .044, .7, 2350, 900), voice(0, .055, .55, 813, 480),
+    air(.024, .089, .91, 540, 160), voice(.025, .081, .76, 253, 124), voice(.03, .065, .27, 1280),
+  ] },
   grassStep: { label: 'Grass footstep', peak: .096, layers: [
     air(0, .12, .66, 2350, 1100, .015), air(.024, .13, .73, 750, 380),
     air(.038, .12, .52, 3300, 4280, .013), air(.008, .093, .46, 220, 145),
