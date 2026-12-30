@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Rogue0 · Sound workshop</title>
+    <style>
+      :root { color-scheme: dark; --mint: #87e3c4; --gold: #ffca7e; --line: #363445; --quiet: #b3afc5; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: radial-gradient(ellipse at top left, #242034, transparent 42rem), #11111a; color: #f3f2f8; font: 1rem/1.5 system-ui,sans-serif; }
+      main { max-width: 840px; padding: 32px 20px 80px; margin: auto; }
+      header { display: flex; align-items: center; gap: 16px; }
+      svg { color: var(--gold); width: 56px; }
+      h1 { margin: 0; font-size: clamp(1.5rem,5vw,2.05rem); line-height: 1.22; letter-spacing: -.04em; }
+      small, h2, .source, output, #status { font: 13px/1.5 ui-monospace,monospace; }
+      small, h2 { color: var(--gold); text-transform: uppercase; letter-spacing: .12em; font-weight: bold; }
+      p, label { color: var(--quiet); font-size: .9rem; }
+      .tools, .controls { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+      .tools { position: sticky; top: 0; z-index: 1; background: #191925; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+      button, select, input { font: inherit; accent-color: var(--mint); cursor: pointer; }
+      button, select, input[type=search] { padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: #252435; color: inherit; }
+      button:hover, select:hover, .row.active { background: #243437; color: var(--mint); }
+      :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+      input[type=search] { flex: 1; width: 100%; min-width: 120px; background: #12121c; cursor: text; }
+      #sequence { background: var(--mint); color: #11231f; font-weight: 650; }
+      #status { flex: 1 0 100%; color: var(--mint); }
+      .controls { padding: 16px 0 4px; }
+      #reset { margin-left: auto; font-size: .84rem; }
+      h2 { margin: 22px 0 8px; }
+      .row { display: grid; grid-template-columns: 1fr 80px minmax(90px, 22%) 52px; align-items: center; gap: 10px; background: #1c1c28; border-bottom: 1px solid var(--line); padding-right: 14px; }
+      .row button { background: transparent; border: 0; text-align: left; padding: 14px 12px; font-size: .95rem; font-weight: 550; display: flex; align-items: center; gap: 12px; }
+      .row button::before { content: '▶'; font-size: .78rem; color: var(--mint); }
+      .source { color: var(--quiet); font-size: .75rem; }
+      input[type=range] { width: 100%; margin: 0; min-height: 28px; }
+      output { color: var(--mint); text-align: right; }
+      [hidden] { display: none; }
+      @media (max-width: 580px) {
+        main { padding: 20px 10px 48px; } .tools, .controls { gap: 8px; } .tools { padding: 9px; }
+        .row { grid-template-columns: 1fr 23% 40px; gap: 5px; padding-right: 9px; }
+        .source { display: none; } .row button { font-size: .87rem; gap: 8px; padding: 12px 8px; }
+        button, select, input[type=search] { font-size: .87rem; padding: 9px; } #reset { margin-left: 0; }
+        #search { flex-basis: 100%; order: 1; } #status { order: 2; } #bank { flex: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+          <path d="M2 9h4V7h3V5h3V3h3v22h-3v-2H9v-2H6v-2H2z"/>
+          <path fill="var(--mint)" d="M18 10h2v8h-2zM22 7h2v3h2v8h-2v3h-2v-4h2v-6h-2z"/>
+        </svg>
+        <div><small>Rogue0 / Audio</small><h1>Sound workshop</h1></div>
+      </header>
+      <p>Click a name to play a sound, or play the list in order. Level changes affect previews only, not the game.</p>
+      <div class="tools">
+        <select id="bank" aria-label="Sound bank">
+          <option value="new">New effects</option><option value="classic">Existing effects</option><option value="all">All effects</option>
+        </select>
+        <input type="search" id="search" placeholder="Find a sound…" aria-label="Find a sound" />
+        <button id="sequence">Play list</button>
+        <div id="status" role="status"></div>
+      </div>
+      <div class="controls">
+        <label>New effects <select id="variation"><option value="">Cycle pitches</option></select></label>
+        <label><input type="checkbox" id="fallback" /> Use synth backups</label>
+        <button id="reset">Reset levels</button>
+      </div>
+      <div id="library"></div>
+      <template id="track">
+        <div class="row">
+          <button></button><span class="source"></span>
+          <input type="range" min="0" max="150" step="5" value="100" /><output>100%</output>
+        </div>
+      </template>
+    </main>
+    <script type="module" src="/src/games/rogue0/soundTestPage.ts"></script>
+  </body>
+</html>

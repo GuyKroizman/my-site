@@ -9,10 +9,10 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     rollupOptions: {
-      // Multi-page build. `music-test.html` is shipped but unlisted (no links;
-      // reachable by typing `/music-test.html`).
+      // Both audio test pages ship unlisted, accessible by direct URL.
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        soundTest: fileURLToPath(new URL('./sound-test.html', import.meta.url)),
         musicTest: fileURLToPath(new URL('./music-test.html', import.meta.url)),
       },
       output: {

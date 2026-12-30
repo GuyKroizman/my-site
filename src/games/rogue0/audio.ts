@@ -15,6 +15,12 @@ export type { EquipSoundKind } from './inventory.ts';
 
 let ctx: AudioContext | null = null;
 let muted = false;
+// Applied at scheduling time so adjusting the next preview doesn't change a
+// previous sound's tail. Music has its own bus. The game defaults to unity.
+let sfxVolume = 1;
+export function setSfxVolume(value: number): void {
+  sfxVolume = Math.max(0, Math.min(1.5, value));
+}
 // True only while setAudioSuspended(true) has suspended ctx because the page
 // was hidden. Distinct from a browser/autoplay suspension: getCtx() must not
 // undo it, and only setAudioSuspended(false) resumes it.
@@ -106,7 +112,7 @@ function tone(
   slideTo?: number
 ): void {
   const c = getCtx();
-  if (!c || muted) return;
+  if (!c || muted || !sfxVolume) return;
 
   const t0 = c.currentTime + delay;
   const osc = c.createOscillator();
@@ -118,7 +124,7 @@ function tone(
     osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t0 + duration);
   }
 
-  gain.gain.setValueAtTime(volume, t0);
+  gain.gain.setValueAtTime(volume * sfxVolume, t0);
   gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
 
   osc.connect(gain);
@@ -129,7 +135,7 @@ function tone(
 
 function noise(duration: number, volume = 0.1, delay = 0): void {
   const c = getCtx();
-  if (!c || muted) return;
+  if (!c || muted || !sfxVolume) return;
 
   const t0 = c.currentTime + delay;
   const length = Math.max(1, Math.floor(c.sampleRate * duration));
@@ -142,7 +148,7 @@ function noise(duration: number, volume = 0.1, delay = 0): void {
   const src = c.createBufferSource();
   src.buffer = buffer;
   const gain = c.createGain();
-  gain.gain.setValueAtTime(volume, t0);
+  gain.gain.setValueAtTime(volume * sfxVolume, t0);
   gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
 
   src.connect(gain);
@@ -402,7 +408,7 @@ export function playSfxBuffer(key: string, volume = 0.64, delay = 0, rate = 1): 
   const gain = c.createGain();
   // The flask's sharp opening pop needs less gain than the skeleton's rattle.
   const clipVolume = key === 'flask-burst' ? volume * 0.65 : volume;
-  gain.gain.setValueAtTime(clipVolume, c.currentTime + delay);
+  gain.gain.setValueAtTime(clipVolume * sfxVolume, c.currentTime + delay);
   source.connect(gain);
   gain.connect(c.destination);
   source.start(c.currentTime + delay);
@@ -410,14 +416,14 @@ export function playSfxBuffer(key: string, volume = 0.64, delay = 0, rate = 1): 
 }
 
 // Rotate through subtle tuning variations without consuming gameplay randomness.
-const variations = [1, .956, 1.035, .982, 1.057];
+export const cueRates = [1, .956, 1.035, .982, 1.057] as const;
 const nextVariation = new Map<SoundCue, number>();
-export function playCue(id: SoundCue, volume = 1, variation?: number): void {
+export function playCue(id: SoundCue, options: { variation?: number; procedural?: boolean } = {}): void {
   if (muted) return;
   const c = getCtx();
   if (!c) return;
   // A late fetch can replace the fallback even after the first play.
-  const key = sfxBuffers.has(id) ? id : `cue:${id}`;
+  const key = !options.procedural && sfxBuffers.has(id) ? id : `cue:${id}`;
   if (!sfxBuffers.has(key)) {
     const cue = soundCues[id];
     const data = renderLayers(cue.layers, cue.peak);
@@ -425,9 +431,9 @@ export function playCue(id: SoundCue, volume = 1, variation?: number): void {
     buffer.copyToChannel(data, 0);
     sfxBuffers.set(key, buffer);
   }
-  const index = variation ?? nextVariation.get(id) ?? 0;
-  nextVariation.set(id, (index + 1) % variations.length);
-  playSfxBuffer(key, volume, 0, variations[index]);
+  const index = options.variation ?? nextVariation.get(id) ?? 0;
+  nextVariation.set(id, (index + 1) % cueRates.length);
+  playSfxBuffer(key, 1, 0, cueRates[index]);
 }
 
 // ---------------------------------------------------------------------------

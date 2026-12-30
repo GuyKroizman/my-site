@@ -3,6 +3,19 @@ Implementation of the game from the book [Roguelike Development with JavaScript]
 
 Deployed [here](https://hidden-smoke-7075.fly.dev/games/rogue0/rogue0)
 
+## Sound effects
+
+Run `npm run dev` and open `/sound-test.html` to audition new or existing
+sounds alone or in sequence. Try a fixed playback rate to compare levels,
+or switch the six physical samples to their procedural backups. All level
+changes are preview-only. The page is also built for production but unlisted.
+
+`context.onSound` sends cues to the scene. Pass a tile for world interactions;
+actor effects use actor visibility instead. `soundCues.ts` defines the mono
+synthesis layers and peak levels. Run `node scripts/render-rogue0-sounds.mjs`
+(with ffmpeg) to rebuild the OGG files after editing a sampled cue. The game
+uses the shorter procedural version until decoding finishes or if it fails.
+
 ## Development boundaries
 
 - `combat.ts` resolves attack attempts and rolls damage. `combatApplication.ts`
