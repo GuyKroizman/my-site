@@ -18,6 +18,7 @@ import * as placement from '../../src/games/rogue0/placement.ts';
 import { stashChasmFallen } from '../../src/games/rogue0/chasmDrops.ts';
 import { potionSplashCells } from '../../src/games/rogue0/potionSplash.ts';
 import * as combatFeedback from '../../src/games/rogue0/combatFeedback.ts';
+import { showFireAbsorption } from '../../src/games/rogue0/floatingText.ts';
 import * as tilePresentation from '../../src/games/rogue0/tiles.ts';
 import { retireGemsFromSave } from '../../src/games/rogue0/saveRetiredGems.ts';
 // Plain key constants; the module only imports Phaser as a type.
@@ -96,7 +97,7 @@ export function loadLogic(path, bindings = {}) {
     terrainFor: () => bindings.tiles ?? bindings, ...tilePresentation, ...actorBodies, ...footprint, ...placement, ...combatFeedback,
     forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, statusDurationLabel, bossArenaLayout, dialogBubbleWrapWidth, layoutDialogBubble, playMonsterDeath, ...equipmentGlyphs, addItemIcon, tryReviveHero: () => false,
     // Headless fixtures have no Phaser scene; real floating text is a visual no-op.
-    spawnEntityFloatingText: () => {}, tryBlessShoeRitual: () => false, ...bindings };
+    showFireAbsorption, spawnEntityFloatingText: () => {}, tryBlessShoeRitual: () => false, ...bindings };
   const module = { exports: {} };
   // Keep fallback bindings outside the module scope. A module can declare its
   // own constants with the same names that we inject for its consumers.

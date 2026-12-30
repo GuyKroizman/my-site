@@ -16,7 +16,7 @@ export class FireElemental extends Monster {
     super(context, {
       name: "Fire Elemental",
       musicCue: 'fireElemental',
-      description: "A living flame that burns whatever it touches.",
+      description: "A living flame that burns whatever it touches. Fire heals it, but ice deals extra damage.",
       textureKey: FIRE_ELEMENTAL_TEXTURE,
       ...monsterStats('elemental', context.floor),
       movementSpeed: 1,
@@ -25,11 +25,15 @@ export class FireElemental extends Monster {
       protection: 0,
       xp: MONSTER_XP.elemental,
       range: 0,
-      resistance: { fire: 2 },
       vulnerability: { ice: 1 }
     }, x, y);
 
     this.damageType = "fire";
+  }
+
+  fireHealing(amount: number): number {
+    if (this.healthPoints <= 0) return 0;
+    return Math.max(0, Math.min(amount, this.maxHealthPoints - this.healthPoints));
   }
 
   onHitEffects() {

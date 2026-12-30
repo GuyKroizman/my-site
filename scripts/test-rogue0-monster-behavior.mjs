@@ -447,6 +447,39 @@ assert.equal(ice.resistance.ice, 2);
 assert.equal(ice.vulnerability.fire, 1);
 assert.notEqual(ice.spriteFrame, 6 * 49 + 9, 'the chest tile is no longer drawn for ice elementals');
 
+// A Fire Elemental feeds on both the initial hit and each Burning tick.
+{
+  const { context, player } = setup();
+  const target = new FireElemental(context, 5, 5);
+  target.awareOfPlayer = true;
+  target.resistance.fire = 2; // Older saves retain this resistance.
+  target.healthPoints = target.maxHealthPoints - 4;
+  context.visibleTiles.add('5,5');
+  const effects = load('src/games/rogue0/effects.ts');
+  const { resolveAttack } = load('src/games/rogue0/combat.ts', effects);
+  const combat = load('src/games/rogue0/dungeon.ts', { ...effects, resolveAttack }).default;
+  Object.assign(player, { accuracy: 100, attack: () => 2, onHitEffects: () => [effects.createBurningEffect()] });
+  const random = Math.random;
+  try {
+    Math.random = () => 0.5;
+    combat.resolveAndApplyAttack(context, player, target, 1, 'fire');
+    assert.equal(target.healthPoints, target.maxHealthPoints - 2, 'even a weak fire hit heals in full');
+    assert.ok(context.messages.some(line => line.includes('recovers 2 HP')));
+    context.simulationTime++;
+    target.tickEffects();
+    assert.equal(target.healthPoints, target.maxHealthPoints - 1, 'Burning restores one HP per turn');
+    player.attack = () => 8;
+    combat.resolveAndApplyAttack(context, player, target, 1, 'fire');
+    assert.equal(target.healthPoints, target.maxHealthPoints, 'direct healing caps at maximum HP');
+    combat.resolveAndApplyAttack(context, player, target, 1, 'fire');
+    assert.equal(target.healthPoints, target.maxHealthPoints, 'a full target still absorbs strong fire hits');
+    context.simulationTime++;
+    target.tickEffects();
+    assert.equal(target.healthPoints, target.maxHealthPoints, 'Burning cannot overheal or harm a full target');
+    assert.equal(resolveAttack(context, player, target, { baseDamage: 2, damageType: 'ice' }).damage, 3);
+  } finally { Math.random = random; }
+}
+
 // Fire wand projectiles are super effective against ice-elemental enemies.
 {
   const Wand = load('src/games/rogue0/items/wand.ts', {

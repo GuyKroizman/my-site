@@ -30,7 +30,8 @@ export function applyAttackResult(
 ): void {
   if (!result.hit) return;
 
-  if (result.damage > 0 || hooks.applyZeroDamage) victim.takeDamage(result.damage);
+  if (result.fireHealing !== undefined) victim.healthPoints += result.fireHealing;
+  else if (result.damage > 0 || hooks.applyZeroDamage) victim.takeDamage(result.damage);
   if (result.damage > 0) {
     if (attacker.type === 'player' && attacker.effects.some(effect => effect.id === 'invisible')) {
       hooks.removeEffect(attacker, 'invisible');

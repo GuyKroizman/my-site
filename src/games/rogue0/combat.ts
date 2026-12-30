@@ -28,6 +28,8 @@ export type CombatOptions = {
 export type CombatResult = {
   hit: boolean;
   damage: number;
+  // Present even at full HP, when the target absorbs fire but heals for zero.
+  fireHealing?: number;
   // Physical damage stopped by the defender's armor (net of resistance and
   // vulnerability, capped at the armor's own protection). Zero for misses
   // and non-physical damage.
@@ -180,6 +182,10 @@ export function resolveAttack(
     appliedEffects.push(effect);
   }
 
+  // Convert the whole hit before resistance, including on older saves that
+  // still have the Fire Elemental's former two points of fire resistance.
+  const fireHealing = damageType === 'fire' ? defender.fireHealing?.(damage) : undefined;
+
   // Reduction: armor (physical only) + resistance, offset by vulnerability.
   const armor = damageType === "physical" ? defender.protection() : 0;
   const resistance = defender.resistance[damageType] ?? 0;
@@ -202,7 +208,8 @@ export function resolveAttack(
 
   return {
     hit: true,
-    damage,
+    damage: fireHealing === undefined ? damage : 0,
+    fireHealing,
     absorbedDamage,
     crit,
     surprise,

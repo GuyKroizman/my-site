@@ -11,7 +11,7 @@ import { GOBLIN_ARROW_TEXTURE } from './projectileTextures';
 import { resolveAttack } from "./combat";
 import { announceHit, isEnemyVisible } from './combatFeedback';
 import { applyAttackResult } from './combatApplication';
-import { spawnEntityFloatingText } from "./floatingText";
+import { showFireAbsorption, spawnEntityFloatingText } from "./floatingText";
 import { describeTile, describeTileLabel, isBackgroundTerrain } from './tiles';
 import { terrainFor } from './terrain';
 import { BOOT_RITUAL_ILLUSTRATION_TEXTURE } from './bootRitualIllustration';
@@ -1957,18 +1957,18 @@ const dungeon = {
         const attackNote = [result.surprise ? "Surprise" : "", result.crit ? "Critical" : ""].filter(Boolean).join(", ");
         const prefix = attackNote ? `${attackNote}! ` : "";
         const seenVictim = isEnemyVisible(context, victim);
-        if (result.damage > 0) {
+        if (result.fireHealing !== undefined) {
+          showFireAbsorption(victim, result.fireHealing);
+        } else if (result.damage > 0) {
           if (seenVictim) spawnEntityFloatingText(victim, `-${result.damage}`);
           announceHit(context, victim,
             `${prefix}${attacker.type === "player" ? "You hit" : `${attacker.name} hits`} ${victim.type === "player" ? "you" : victim.name} for ${result.damage} ${result.damageType} damage.`, true);
-          if (seenVictim) this.applyHitEffects(context, victim, result.surprise, true, result.crit);
         } else {
           announceHit(context, victim,
             `${prefix}${attacker.type === "player" ? "You hit" : `${attacker.name} hits`} ${victim.type === "player" ? "you" : victim.name} for no damage.`);
-          // A hit that lands but deals no damage still needs impact audio, just
-          // a different one from a wound. Hidden victims stay silent on screen.
-          if (seenVictim) this.applyHitEffects(context, victim, result.surprise, false);
         }
+        // Absorbed hits still get impact audio, but no wound visuals.
+        if (seenVictim) this.applyHitEffects(context, victim, result.surprise, result.damage > 0, result.crit);
         // Ordinary weapon attacks retain curse procs; throws/wands do not.
         if (victim.type === "player") this.procArmorCurse(context, victim);
         if (attacker.type === "player") this.procWeaponCurse(context, attacker, victim, result.damage);

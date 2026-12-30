@@ -1,8 +1,15 @@
 // Floating combat text: a number that pops above an entity and fades away,
 // Shattered-Pixel-Dungeon style ("-1" on damage, "+N" on healing).
-import Phaser from "phaser";
+import type Phaser from "phaser";
 import type { Entity } from "./entity";
-import { isEnemyVisible } from './combatFeedback';
+import { announceHit, isEnemyVisible } from './combatFeedback.ts';
+
+export function showFireAbsorption(entity: Entity, healed: number): void {
+  if (healed > 0) spawnEntityFloatingText(entity, `+${healed}`, '#6aff6a');
+  announceHit(entity.context, entity, healed > 0
+    ? `${entity.name} absorbs the fire and recovers ${healed} HP.`
+    : `${entity.name} absorbs the fire.`);
+}
 
 export function spawnFloatingText(
   scene: Phaser.Scene,

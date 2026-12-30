@@ -7,7 +7,7 @@
 
 import type { Entity } from "./entity";
 import type { GameContext } from "./context";
-import { spawnEntityFloatingText } from "./floatingText";
+import { showFireAbsorption, spawnEntityFloatingText } from "./floatingText";
 import { terrainFor } from './terrain';
 import { announceHit, isEnemyVisible } from './combatFeedback';
 import dungeon from "./dungeon";
@@ -220,6 +220,12 @@ export function createBurningEffect(duration = 9): StatusEffect {
         }
       }
       const amount = 1;
+      if (entity.fireHealing) {
+        const healed = entity.fireHealing(amount);
+        entity.healthPoints += healed;
+        if (healed > 0 && isEnemyVisible(context, entity)) showFireAbsorption(entity, healed);
+        return;
+      }
       entity.takeDamage(amount);
       if (showFloatingDamage(entity)) spawnEntityFloatingText(entity, `-${amount}`);
       logDamage(entity, `${entity.type === "player" ? "You burn" : `${entity.name} burns`} for ${amount} fire damage.`);

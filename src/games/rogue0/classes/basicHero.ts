@@ -45,7 +45,7 @@ import { hostileAtTile, isHostile } from '../heroControlRules';
 import { actorFootprint } from '../actorBodies.ts';
 import { footprintContains } from '../footprint.ts';
 import type { HeroControlHost, PointerPosition } from '../heroControlTypes';
-import { spawnEntityFloatingText } from "../floatingText";
+import { showFireAbsorption, spawnEntityFloatingText } from "../floatingText";
 import type { ActionKind } from "../timing";
 
 // A thrown Potion of Frost is especially dangerous to fire elementals: the
@@ -726,6 +726,10 @@ export default class BasicHero extends Entity implements HeroControlHost {
               ? (target, damage) => dungeon.conductShockAdjacent(context, target, damage)
               : undefined,
             onHit: () => {
+              if (result.fireHealing !== undefined) {
+                showFireAbsorption(enemy, result.fireHealing);
+                return;
+              }
               // Wand hits show damage next to the monster like a melee blow.
               if (result.damage > 0) spawnEntityFloatingText(enemy, `-${result.damage}`);
               announceHit(context, enemy,
