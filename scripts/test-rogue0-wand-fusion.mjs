@@ -215,6 +215,7 @@ function wand(Type, context, x, y, level = 0) {
 {
   const Hero = load('src/games/rogue0/classes/basicHero.ts', {
     Entity: EntityStub, Wand, dungeon, removeEntity, tryFuseWands,
+    identify: item => { item.identified = true; },
     tiles: { getFeature: () => undefined },
   }).default;
   const ctx = context();
@@ -231,6 +232,7 @@ function wand(Type, context, x, y, level = 0) {
   hero.placeItemOnGround = () => assert.fail('Liquid Flame must shatter, not land');
   hero.resolveThrowLanding(potion, 4, 3);
   assert.equal(ctx.entities.includes(potion), false, 'the flask is consumed');
+  assert.equal(potion.identified, true, 'a successful fusion still reveals the flask');
   assert.equal(ctx.entities.includes(left), false, 'the fire fused the pair');
   assert.equal(right.fusionCount, 2);
   assert.equal(events.length, 1);

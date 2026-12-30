@@ -996,6 +996,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
     context.onSound?.('shatter', origin);
     const fire = item.name === 'Potion of Liquid Flame';
     const frost = item.name === 'Potion of Frost';
+    if (fire && !item.identified) identify(item);
     if (fire || frost) {
       // Damage can remove actors. Snapshot and affect each wide body only once.
       const victims = context.entities.filter(actor =>

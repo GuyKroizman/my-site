@@ -331,6 +331,7 @@ const sceneBindings = {
   isModalOpen,
   startDialogue, advanceDialogue, DWIJ_STORY_DIALOG, DWIJ_AWAKENING_DIALOG,
   LIQUID_FLAME_POTION_NAME: 'Potion of Liquid Flame',
+  identify: item => { item.identified = true; },
   applyEffect: (target, effect) => appliedEffects.push({ target, effect }),
   createBurningEffect: (duration) => ({ id: 'burning', duration }),
   removeEntity: (_context, entity) => sceneRemoved.push(entity)
@@ -432,7 +433,7 @@ function accidentScene(floor, carriedCount) {
   appliedEffects.length = 0;
   sceneMessages.length = 0;
   sceneSounds.length = 0;
-  const flask = { name: 'Potion of Liquid Flame', type: 'item', count: carriedCount, x: undefined, y: undefined };
+  const flask = { name: 'Potion of Liquid Flame', type: 'item', count: carriedCount, identified: false };
   const backpack = carriedCount > 0 ? [flask] : [];
   const player = Object.assign(Object.create(Hero.prototype), {
     backpack, effects: [],
@@ -452,6 +453,7 @@ function accidentScene(floor, carriedCount) {
   const { scene, player, flask } = accidentScene(10, 7);
   scene.liquidFlameStairsAccident('down');
   assert.equal(player.backpack.length, 0, 'seven flasks down: every flask is gone');
+  assert.equal(flask.identified, true, 'the crash reveals the flask type');
   assert.equal(sceneRemoved.includes(flask), true, 'the shattered stack leaves the world');
   assert.deepEqual(appliedEffects.map(a => [a.effect.id, a.effect.duration]), [['burning', 12]],
     'the hero catches fire like drinking a flask');
@@ -459,8 +461,9 @@ function accidentScene(floor, carriedCount) {
   assert.deepEqual(sceneSounds, ['stairsCrash'], 'the accident sounds the shattering crash');
 }
 {
-  const { scene, player } = accidentScene(10, 6);
+  const { scene, player, flask } = accidentScene(10, 6);
   scene.liquidFlameStairsAccident('down');
+  assert.equal(flask.identified, false, 'safe crossing reveals nothing');
   assert.equal(player.backpack.length, 1, 'six flasks cross safely');
   assert.equal(appliedEffects.length, 0, 'no burning at the limit');
 }

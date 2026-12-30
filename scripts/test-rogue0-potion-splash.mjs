@@ -58,8 +58,10 @@ const dungeon = {
   openDoor(x, y) { this.opened ??= []; this.opened.push([x, y]); return true; },
   onTerrainChanged() { this.changed = true; }
 };
+const { Entity, identify } = loadLogic('src/games/rogue0/entity.ts');
+const LiquidFlame = loadLogic('src/games/rogue0/items/PotionOfLiquidFlame.ts', { Entity }).default;
 const Hero = loadLogic('src/games/rogue0/classes/basicHero.ts', {
-  Entity: class Entity { init() {} },
+  Entity, identify,
   dungeon,
   removeEntity: (_context, entity) => { removed.push(entity); },
   applyEffect: (entity, effect) => { applied.push({ entity, effect }); },
@@ -162,10 +164,14 @@ const potion = (name, texture = 'potion-3') => ({
   const { context, hero } = setup({ entities: [hit, neighbour, outside] });
   context.terrain.setFeature(4, 4, 'grass');
   context.terrain.setFeature(8, 8, 'grass');
-  const flask = potion('Potion of Liquid Flame', 'potion-red');
+  const flask = new LiquidFlame(context);
+  const spare = new LiquidFlame(context);
+  assert.equal(spare.identified, false);
   context.entities.push(flask);
   context.onCreatePoisonGas = () => assert.fail('fire does not release gas');
   hero.resolveThrowLanding(flask, 5, 5);
+  assert.equal(spare.identified, true, 'shattering one flask identifies the type');
+  assert.ok(logs.includes('Potion of Liquid Flame shatters on the floor.'));
   const burning = applied.filter(a => a.effect.id === 'burning').map(a => a.entity.name);
   assert.deepEqual(burning.sort(), ['Goblin', 'Rat'], 'the whole 4x4 splash ignites');
   assert.equal(applied.find(a => a.effect.id === 'burning').effect.duration, 12,
@@ -175,6 +181,20 @@ const potion = (name, texture = 'potion-3') => ({
   assert.equal(context.terrain.getFeature(8, 8), 'grass', 'grass outside is untouched');
   assert.deepEqual(removed, [flask], 'the flask is consumed');
   assert.deepEqual(traps, [[6, 5], [5, 5]], 'the doorway and splash probe traps');
+}
+
+// A fall leaves the flask intact. Breaking one on empty ground teaches the
+// type just once, including for flasks found later in the run.
+{
+  const { context, hero } = setup();
+  context.terrain.setFeature(6, 5, 'chasm');
+  hero.resolveThrowLanding(new LiquidFlame(context), 6, 5);
+  assert.equal(new LiquidFlame(context).identified, false);
+  hero.resolveThrowLanding(new LiquidFlame(context), 5, 5);
+  const next = new LiquidFlame(context);
+  assert.equal(next.identified, true);
+  hero.resolveThrowLanding(next, 5, 5);
+  assert.deepEqual(context.messages, ['Identified: Potion of Liquid Flame']);
 }
 
 // Frost chills a group, freezes the water in its own 4x4 area only, and keeps

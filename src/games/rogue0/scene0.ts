@@ -89,7 +89,7 @@ import { TRAP_ALPHA, TRAP_TEXTURE, generateTrapTextures, trapFrame } from './tra
 import { createPoisonGas, exposeToGas, nextGasEvent, tickGas, restoreGas } from "./gas";
 import { nextIceMeltEvent, shiftIceMeltTimers, tickIceMelt } from "./iceMelt";
 import { updateGasVisuals, clearGasVisuals } from './gasVisuals';
-import { removeEntity } from './entity';
+import { identify, removeEntity } from './entity';
 import { decodeRunSave, restoreRunState, type RunState, type SavedFloor } from './runPersistence';
 import { foregroundEntities, UPRIGHT_LIFT, worldDepth, doorPassage, wallOverhang, actorOriginY, fogFeatherRects, floorItemFanOffset, floorItemInset } from './rendering';
 import dungeon, { Sprites } from "./dungeon";
@@ -1645,6 +1645,7 @@ export class Scene0 extends Phaser.Scene {
     if (!crossesFactory || this.ended || !player) return;
     if (!stairsAccidentTriggers(countLiquidFlameFlasks(player.getAllItems()))) return;
     for (const item of player.getAllItems().filter(candidate => candidate.name === LIQUID_FLAME_POTION_NAME)) {
+      if (!item.identified) identify(item);
       while (player.getAllItems().includes(item)) player.removeItem(item);
       removeEntity(this.context, item);
     }
