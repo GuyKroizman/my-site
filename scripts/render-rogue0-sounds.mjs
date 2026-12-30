@@ -28,6 +28,11 @@ function droplets(count, start, span, gain) {
 
 render('waterStep', droplets(18, .002, .115, .32));
 
+// Many short, irregular blade transients rather than a sustained hiss.
+render('grassStep', Array.from({ length: 31 }, (_, i) =>
+  air(.003 + .116 * ((i * .75488) % 1) ** 2, .014 + .003 * (i % 5), .36 / (1 + .027 * i),
+    1250 + (i * 733) % 4600, 660 + (i * 927) % 2500)));
+
 // Glass fragments bounce at decreasing intervals and retain their own partials.
 const shards = droplets(24, .019, .17, .19);
 for (let i = 0; i < 15; i++) {

@@ -1108,10 +1108,10 @@ const dungeon = {
     let destY = y;
 
     const flying = entity.isFlying;
-    const entryTrap = tiles.getTileState(destX, destY);
+    const entryTile = tiles.getTileState(destX, destY);
     if (entering && !flying && entity.type !== "item" && entity.healthPoints > 0 &&
-        oldX !== undefined && oldY !== undefined && entryTrap?.feature === "trap" &&
-        entryTrap.trapKind === "geyser" && entryTrap.trap !== "triggered") {
+        oldX !== undefined && oldY !== undefined && entryTile?.feature === "trap" &&
+        entryTile.trapKind === "geyser" && entryTile.trap !== "triggered") {
       tiles.activateTrap(destX, destY);
       this.onTerrainChanged?.();
       // Reserve the pressure plate before applying forced movement. Resolve it
@@ -1155,7 +1155,7 @@ const dungeon = {
     // Confusion and frost plates affect either side; other ordinary traps
     // (darts, fire, teleport, summon, alarm) remain player-only.
     if ((entity.type === "player" || (entity.type === "enemy" &&
-        (entryTrap?.trapKind === "confusion" || entryTrap?.trapKind === "frost"))) &&
+        (entryTile?.trapKind === "confusion" || entryTile?.trapKind === "frost"))) &&
         !flying && entering) {
       const state = tiles.getTileState(destX, destY);
       if (state && state.feature === "trap" && state.trapKind !== "arrow" && state.trap !== "triggered") {
@@ -1241,7 +1241,9 @@ const dungeon = {
 
     if (entity.type === 'player' && entering && !flying && destX === x && destY === y) {
       if (tiles.getFeature(x, y) === 'water') context.onSound?.('waterStep');
-      else if (entryTrap?.feature !== 'chasm') sfx.step();
+      // Grass may have been trampled away during entry.
+      else if (entryTile?.feature === 'grass') context.onSound?.('grassStep');
+      else if (entryTile?.feature !== 'chasm') sfx.step();
     }
     // Unseen monsters should not make the player wait for invisible walk
     // animations. Keep animations when either endpoint is visible.

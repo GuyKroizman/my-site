@@ -813,7 +813,7 @@ function flightSetup() {
   assert.equal(flyer.actionReady, false);
   assert.equal(flightDungeon.isWalkableTile(ctx, 3, 2), false);
 }
-for (const [feature, cue] of Object.entries({ water: 'waterStep' })) {
+for (const [feature, cue] of Object.entries({ water: 'waterStep', grass: 'grassStep' })) {
   const { ctx, flyer } = flightSetup();
   const sounds = [];
   ctx.onSound = id => sounds.push(id);
