@@ -578,7 +578,7 @@ const statueAt = () => {
 {
   const { scene, player } = dialogScene(0);
   sceneSounds.length = 0;
-  assert.equal(scene.tryEngageDwij(2, 9), true, 'walking into the silent stone is consumed');
+  assert.equal(scene.tryTalk(2, 9), true, 'walking into the silent stone is consumed');
   assert.deepEqual(sceneSounds, ['stoneBump'], 'the silent stone answers with a dull bump');
   assert.equal(scene.context.dialog, undefined, 'a silent stone starts no conversation');
   assert.equal(player.x, 2, 'the hero never enters the statue tile');
@@ -587,7 +587,7 @@ const statueAt = () => {
 {
   const { scene, player } = dialogScene(1);
   sceneSounds.length = 0;
-  assert.equal(scene.tryEngageDwij(2, 9), true, 'walking into the listening statue engages Dwij');
+  assert.equal(scene.tryTalk(2, 9), true, 'walking into the listening statue engages Dwij');
   assert.deepEqual(sceneSounds, ['dialogPop'], 'opening the bubble pops');
   assert.equal(scene.context.dialog?.scriptId, 'dwij-story');
   assert.equal(scene.context.dialog?.index, 0);
@@ -602,22 +602,22 @@ const statueAt = () => {
     `the bubble fits a portrait phone screen (${portraitBounds.x}..${portraitBounds.x + portraitBounds.w} of 180)`);
   assert.equal(portraitBounds.w, 172, 'the bubble takes the full portrait width minus margins');
   sceneSounds.length = 0;
-  scene.advanceDwijDialog();
+  scene.advanceDialog();
   assert.deepEqual(sceneSounds, ['dialogTick'], 'advancing a line ticks');
   assert.equal(scene.context.dialog?.index, 1, 'advancing moves to the next line');
-  scene.advanceDwijDialog();
-  scene.advanceDwijDialog();
+  scene.advanceDialog();
+  scene.advanceDialog();
   assert.equal(scene.context.dialog, undefined, 'the last line closes the conversation');
   assert.equal(statueAt().stage, 2, 'having spoken, Dwij is ready to be woken');
-  assert.equal(scene.tryEngageDwij(2, 9), true);
+  assert.equal(scene.tryTalk(2, 9), true);
   assert.equal(scene.context.dialog, undefined, 'a spoken-to stone starts no new conversation');
 
   // Awake at last: engaging him teaches fusion, and ending that talk —
   // by leaving the last line or skipping — sends him walking upstairs.
   sceneTerrain.setFeature(2, 9, 'statue', { statueState: 3 });
-  assert.equal(scene.tryEngageDwij(2, 9), true);
+  assert.equal(scene.tryTalk(2, 9), true);
   assert.equal(scene.context.dialog?.scriptId, 'dwij-awakening');
-  scene.skipDwijDialog();
+  scene.finishDialog();
   assert.equal(scene.context.dialog, undefined);
   assert.equal(statueAt().stage, 4, 'finishing the awakening talk sets Dwij walking');
 

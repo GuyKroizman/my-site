@@ -228,7 +228,7 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
     throw new Error('Invalid saved run');
   }
   for (const [floor, data] of run.floors) {
-    if (!Number.isInteger(floor) || floor < 1 || floor > 25 || !data ||
+    if (!Number.isInteger(floor) || floor < 0 || floor > 25 || !data ||
         !Array.isArray(data.map) || !data.map.length || data.map.length > 256 ||
         !data.map.every((row: unknown) => Array.isArray(row) && row.length === data.map[0].length && row.length > 0 && row.length <= 256 && row.every(Number.isFinite)) ||
         !Array.isArray(data.features) || !Array.isArray(data.entities) || !Array.isArray(data.seen) ||

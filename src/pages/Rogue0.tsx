@@ -109,8 +109,8 @@ const HELP_PAGES = [
   },
   {
     title: 'Progress',
-    body: `• Use > (or .) to descend and < (or ,) to ascend. On mobile, tap the stairs while standing on them.\n• Visited floors keep their map, exploration, terrain changes, monsters and loot during your run. Inactive floors pause.\n• The entrance on floor 1 is sealed. Escape at the bottom floor.\n• Monsters drop gold and grant XP.\n• Floor 6 holds a store portal: move into the strange door to open it, then move into it again to shop. Time is paused inside.\n• Leveling up raises max HP and attack.\n• Dying ends the run — plan antidotes, health, and positioning.`,
-    touchBody: `• Tap the stairs while standing on them to descend; tap the upward stairs to ascend.\n• Visited floors keep their map, exploration, terrain changes, monsters and loot during your run. Inactive floors pause.\n• The entrance on floor 1 is sealed. Escape at the bottom floor.\n• Monsters drop gold and grant XP.\n• Floor 6 holds a store portal: move into the strange door to open it, then move into it again to shop. Time is paused inside.\n• Leveling up raises max HP and attack.\n• Dying ends the run — plan antidotes, health, and positioning.`,
+    body: `• Use > (or .) to descend and < (or ,) to ascend. On mobile, tap the stairs while standing on them.\n• Visited floors keep their map, exploration, terrain changes, monsters and loot during your run. Inactive floors pause.\n• On floor 0, walk into the scientist to get your dagger. Escape at the bottom floor.\n• Monsters drop gold and grant XP.\n• Floor 6 holds a store portal: move into the strange door to open it, then move into it again to shop. Time is paused inside.\n• Leveling up raises max HP and attack.\n• Dying ends the run — plan antidotes, health, and positioning.`,
+    touchBody: `• Tap the stairs while standing on them to descend; tap the upward stairs to ascend.\n• Visited floors keep their map, exploration, terrain changes, monsters and loot during your run. Inactive floors pause.\n• On floor 0, tap the scientist to get your dagger. Escape at the bottom floor.\n• Monsters drop gold and grant XP.\n• Floor 6 holds a store portal: move into the strange door to open it, then move into it again to shop. Time is paused inside.\n• Leveling up raises max HP and attack.\n• Dying ends the run — plan antidotes, health, and positioning.`,
   },
 ] as const
 
@@ -166,6 +166,7 @@ export default function Rogue0() {
   const [choosingNew, setChoosingNew] = useState(false)
   const [saveStatus, setSaveStatus] = useState('Progress is saved automatically on this browser.')
   const pendingSave = useRef<RunSave | undefined>(undefined)
+  const pendingHeroNumber = useRef(1)
   // Phase 17 dev tooling: an authored start state for the next scene boot.
   const pendingScenario = useRef<Scenario | undefined>(undefined)
   const [result, setResult] = useState<EndResult | null>(null)
@@ -329,6 +330,7 @@ export default function Rogue0() {
 
     const context = createGameContext()
     context.heroClass = heroClass
+    context.heroNumber = pendingHeroNumber.current
     context.savedRun = pendingSave.current
     // Local dev only: the scenario panel is the sole writer of this field.
     context.scenario = DEV_TOOLS ? pendingScenario.current : undefined
@@ -467,7 +469,9 @@ export default function Rogue0() {
     pendingSave.current = undefined
     pendingScenario.current = scenario
     if (scenario) writeScenarioDraft(scenario)
-    setRunStats(statsWithSave())
+    const previousRuns = statsWithSave()
+    pendingHeroNumber.current = previousRuns.runCount + 1
+    setRunStats(previousRuns)
     if (!clearRunSave()) setSaveStatus('Browser storage is blocked; this run may not be saved.')
     resetRunPlayTimeMs()
     setSaveInfo({})
@@ -666,7 +670,7 @@ export default function Rogue0() {
             <dt>Runs tracked</dt><dd>{stats.runCount}</dd>
             <dt>Longest run time</dt><dd>{stats.runCount ? formatPlayTime(stats.longestMs) : '—'}</dd>
             <dt>Average run time</dt><dd>{formatAverageRunTime(stats)}</dd>
-            <dt>Deepest level reached</dt><dd>{stats.deepestFloor ? `Floor ${stats.deepestFloor}` : '—'}</dd>
+            <dt>Deepest level reached</dt><dd>{stats.runCount || stats.deepestFloor ? `Floor ${stats.deepestFloor}` : '—'}</dd>
           </dl>
 
           <p className="rogue0-foot">

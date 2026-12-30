@@ -589,8 +589,9 @@ for (const name of ['warrior', 'cleric', 'dwarf', 'elf', 'wizard']) {
   }).default;
   const hero = new Hero({ messages: [] }, 0, 0);
   startingHeroes[name] = hero;
-  assert.ok(hero.weapon instanceof TieredWeapon);
-  assert.equal(hero.weapon.displayName, 'Dagger (Tier 1)', `${name} starts with an identified dagger`);
+  assert.equal(hero.weapon, undefined, `${name} starts unarmed`);
+  assert.ok(!hero.items.some(item => item instanceof TieredWeapon), 'no dagger in the backpack either');
+  assert.equal(TieredWeapon.startingDagger(hero.context).displayName, 'Dagger (Tier 1)', 'the lab dagger is identified');
   assert.equal(new TieredWeapon(hero.context).identified, false, 'other daggers remain unknown');
 }
 const { elf } = startingHeroes;

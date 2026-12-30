@@ -177,8 +177,9 @@ import {
   factoryUpstairsLocked, LIQUID_FLAME_POTION_NAME, DISTILLER_REFILL_TURNS
 } from './factoryGate';
 import {
-  startDialogue, advanceDialogue, DWIJ_STORY_DIALOG, DWIJ_AWAKENING_DIALOG
+  startDialogue, advanceDialogue, scientistDialog, DWIJ_STORY_DIALOG, DWIJ_AWAKENING_DIALOG
 } from './dialogue';
+import { generateLabTextures, labFrame } from './labVisuals';
 import { updateTargetTelegraphs, clearTargetTelegraphs, holdTargetTelegraph } from './targetTelegraphVisuals';
 import classes from "./classes";
 import type Monster from "./monsters/monster";
@@ -186,6 +187,7 @@ import { reinforceFloor, type ReinforcementKind } from "./monsterReinforcements"
 import { floorMonsterRoster, elementalKindsForFloor } from './monsterBalance';
 import {
   generateMap,
+  CELL_EXIT,
   bossArenaRoom,
   factoryGeometry,
   findFarthestWalkable,
@@ -381,7 +383,8 @@ export class Scene0 extends Phaser.Scene {
   // hall stays a single open fight instead of a loot scatter.
   private bossArena?: { x: number; y: number };
   private cursor!: Phaser.GameObjects.Graphics;
-  private zoom = 2;
+  private dungeonZoom = 2;
+  private labZoom?: number;
   private MIN_ZOOM = 0.2;
   private readonly MAX_ZOOM = 5;
   private activePointers = new Map<number, Phaser.Input.Pointer>();
@@ -495,7 +498,8 @@ export class Scene0 extends Phaser.Scene {
       this.dialogBubbleHint = undefined;
       this.dialogBubbleBounds = undefined;
       this.context.dialog = undefined;
-      this.context.onStatueBump = undefined;
+      this.context.cellOpening = false;
+      this.context.onCharacterBump = undefined;
       this.context.onDialogAdvance = undefined;
       this.context.onDialogSkip = undefined;
       this.gateParticleGraphics?.destroy();
@@ -526,7 +530,7 @@ export class Scene0 extends Phaser.Scene {
     const scenario = this.context.scenario;
     this.context.floor = scenario
       ? Math.max(1, Math.min(this.context.maxFloor, Math.floor(scenario.floor)))
-      : 1;
+      : 0;
     this.context.kills = 0;
     this.context.chasmFallenItems = undefined;
     this.ended = false;
@@ -549,6 +553,7 @@ export class Scene0 extends Phaser.Scene {
     generateFirePotionThrowerTexture(this);
     generateWandFactoryTextures(this);
     generateFactoryGateTextures(this);
+    generateLabTextures(this);
     generatePotionTextures(this);
     generateRingTextures(this);
     generateGlyphStoneTextures(this);
@@ -649,6 +654,8 @@ export class Scene0 extends Phaser.Scene {
     // its scheduler reset clears the equip action cost. A resumed run restores
     // its own hero instead, so a scenario never mixes with a saved run.
     if (scenario && !resumed) {
+      // Explicit dungeon starts bypass the scientist, not the default kit.
+      if (!scenario.inventory) this.giveStartingDagger();
       applyScenarioHero(player, scenario);
       for (const warning of applyScenarioInventory(player, scenario)) {
         dungeon.log(this.context, `Scenario: ${warning}`);
@@ -698,8 +705,8 @@ export class Scene0 extends Phaser.Scene {
     this.events.on("player-won", () => this.endGame(true));
 
     // Full-screen camera with empty panning margin around the map.
-    this.cameras.main.startFollow(this.context.player!.sprite!);
     this.resizeCamera();
+    this.resumeFollow();
     this.scale.on("resize", () => this.resizeCamera());
 
     // Enable multi-touch (two-finger pinch zoom).
@@ -709,9 +716,9 @@ export class Scene0 extends Phaser.Scene {
 
     // Mobile/tap descend hook.
     this.context.onPortalBump = (x, y) => this.tryStoreDoor(x, y);
-    this.context.onStatueBump = (x, y) => this.tryEngageDwij(x, y);
-    this.context.onDialogAdvance = () => this.advanceDwijDialog();
-    this.context.onDialogSkip = () => this.skipDwijDialog();
+    this.context.onCharacterBump = (x, y) => this.tryTalk(x, y);
+    this.context.onDialogAdvance = () => this.advanceDialog();
+    this.context.onDialogSkip = () => this.finishDialog();
     this.context.onGateImpact = (x, y, kind) => this.spawnGateImpact(x, y, kind);
     this.context.onDescend = () => this.tryDescend();
     this.context.onAscend = () => this.tryAscend();
@@ -766,10 +773,12 @@ export class Scene0 extends Phaser.Scene {
       // Death view (and victory teardown): no pan, pinch or tap handling.
       if (this.ended) return;
       if (this.context.dialog) {
+        // The release of a closing tap must not start a walk behind the bubble.
+        this.context.mapGesture = true;
         const bounds = this.dialogBubbleBounds;
         if (bounds && p.worldX >= bounds.x && p.worldX <= bounds.x + bounds.w &&
             p.worldY >= bounds.y && p.worldY <= bounds.y + bounds.h) {
-          this.advanceDwijDialog();
+          this.advanceDialog();
         }
         return;
       }
@@ -803,8 +812,8 @@ export class Scene0 extends Phaser.Scene {
         this.cameras.main.stopFollow();
       }
       if (this.panning) {
-        this.cameras.main.scrollX -= dx / this.zoom;
-        this.cameras.main.scrollY -= dy / this.zoom;
+        this.cameras.main.scrollX -= dx / this.cameras.main.zoom;
+        this.cameras.main.scrollY -= dy / this.cameras.main.zoom;
         this.panStartX = p.x;
         this.panStartY = p.y;
       }
@@ -839,7 +848,15 @@ export class Scene0 extends Phaser.Scene {
   private resumeFollow(): void {
     if (this.ended || this.panning) return;
     const sprite = this.context.player?.sprite;
-    if (sprite) this.cameras.main.startFollow(sprite);
+    const camera = this.cameras.main;
+    const map = this.context.map;
+    // Frame the cell and the lab together when they fit. At higher zoom
+    // follow the player as usual so the stairs can't scroll out of reach.
+    if (this.context.floor === 0 && map && camera.width >= (map.widthInPixels - 64) * camera.zoom &&
+        camera.height >= map.heightInPixels * camera.zoom) {
+      camera.stopFollow();
+      camera.centerOn(map.widthInPixels / 2, map.heightInPixels / 2);
+    } else if (sprite) camera.startFollow(sprite);
   }
 
   private forgetFloorMemory(): void {
@@ -888,8 +905,10 @@ export class Scene0 extends Phaser.Scene {
       mapWidth + PAN_MARGIN * 2,
       mapHeight + PAN_MARGIN * 2
     );
-    this.MIN_ZOOM = Math.max(0.15, Math.min(w / mapWidth, h / mapHeight));
-    this.setZoom(this.zoom);
+    // The tiny lab shouldn't force a high minimum zoom onto the dungeon.
+    this.MIN_ZOOM = this.context.floor === 0 ? 1 : Math.max(0.15, Math.min(w / mapWidth, h / mapHeight));
+    const labDefault = w >= 650 && h >= 760 ? 3 : 2;
+    this.setZoom(this.context.floor === 0 ? this.labZoom ?? labDefault : this.dungeonZoom);
   }
 
   private updatePinch(): void {
@@ -905,12 +924,14 @@ export class Scene0 extends Phaser.Scene {
 
   private zoomBy(factor: number): void {
     if (this.ended || isModalOpen(this.context)) return;
-    this.setZoom(this.zoom * factor);
+    this.setZoom(this.cameras.main.zoom * factor);
+    if (this.context.floor === 0) this.labZoom = this.cameras.main.zoom;
+    else this.dungeonZoom = this.cameras.main.zoom;
   }
 
   private setZoom(value: number): void {
-    this.zoom = Phaser.Math.Clamp(value, this.MIN_ZOOM, this.MAX_ZOOM);
-    this.cameras.main.setZoom(this.zoom);
+    this.cameras.main.setZoom(Phaser.Math.Clamp(value, this.MIN_ZOOM, this.MAX_ZOOM));
+    if (this.context.floor === 0) this.resumeFollow();
   }
 
   private updateMusicState(): void {
@@ -939,6 +960,11 @@ export class Scene0 extends Phaser.Scene {
     updateGasVisuals(this, this.context, this.time.now, isModalOpen(this.context));
     updateWandFactoryVisuals(this, this.time.now, isModalOpen(this.context), this.visible, this.factoryBottleFill());
     this.updateFactoryIdleVisuals();
+    if (this.context.floor === 0 && !isModalOpen(this.context)) {
+      for (const sprite of this.featureSprites.values()) {
+        sprite.setFrame(labFrame(this.time.now, sprite.texture.key));
+      }
+    }
     this.updateDistillerDripSound();
     // Use interpolated sprite positions so walking/lunging actors swap order
     // smoothly, including monsters and items spawned after floor creation.
@@ -1192,9 +1218,17 @@ export class Scene0 extends Phaser.Scene {
         entity.init(this.context, entity.x, entity.y);
         this.context.entities.push(entity);
       }
+    } else if (floor === 0) {
+      // The hero already knows the lab. Keep a single ring of walls around
+      // the two rooms in memory even where the cell corners interrupt sight.
+      this.seen = levelArray.map((row, y) => row.map((_, x) =>
+        levelArray.slice(Math.max(0, y - 1), y + 2).some(neighbour =>
+          neighbour.slice(Math.max(0, x - 1), x + 2).includes(0))));
+      this.openCell();
+    } else if (this.context.scenario) {
+      this.spawnScenarioContent(floor, levelArray, spawn);
     } else {
-      if (this.context.scenario) this.spawnScenarioContent(floor, levelArray, spawn);
-      else this.spawnFloorContent(floor, levelArray, spawn);
+      this.spawnFloorContent(floor, levelArray, spawn);
     }
     if (!restored && this.context.scenario) this.applyScenarioSetup(levelArray, spawn);
 
@@ -1229,12 +1263,27 @@ export class Scene0 extends Phaser.Scene {
       this.wakeDwijToListening();
     }
 
-    this.turnManager.reset(this.context.entities, !!restored || floor > 1);
+    this.turnManager.reset(this.context.entities, !!restored || floor > 0);
     this.recomputeFOV();
     // Older saves and saves from before this guard can contain a cleared floor.
     // Refill it on arrival rather than leaving the player with nothing to fight.
-    if (restored) this.reinforceEmptyFloor();
+    if (restored && floor !== 0) this.reinforceEmptyFloor();
     this.events.emit("floor-changed", { floor });
+  }
+
+  private openCell(): void {
+    // Only the sliding panel is temporary. It retracts behind the fixed bars
+    // and never reappears after a reload or a trip back upstairs.
+    this.context.cellOpening = true;
+    const y = CELL_EXIT.y * 16;
+    const panel = this.add.sprite(CELL_EXIT.x * 16, y, 'cellBars', 0);
+    panel.setOrigin(0, actorOriginY(panel.height)).setDepth(worldDepth(y, 'terrain'));
+    this.tweens.add({ targets: panel, x: panel.x - 16, delay: 200, duration: 600,
+      ease: 'Sine.easeInOut', onStart: () => sfx.gateRise(1), onComplete: () => {
+        panel.destroy();
+        this.context.cellOpening = false;
+      } });
+    dungeon.log(this.context, 'The bars slide aside. Walk into the scientist in the white coat or tap them to talk.');
   }
 
   private generateLevel(floor = 1): {
@@ -1791,13 +1840,11 @@ export class Scene0 extends Phaser.Scene {
     return true;
   }
 
-  // Dwij engages only when the hero tries to move onto his tile: the attempt
-  // is consumed (the hero stays on his neighbouring tile) and, when Dwij has
-  // something to say, his speech bubble opens. No turn is spent talking.
-  private tryEngageDwij(x: number, y: number): boolean {
+  // Talking is free. The first handoff uses the ordinary equip action.
+  private tryTalk(x: number, y: number): boolean {
     const context = this.context;
     const tile = terrainFor(context).getTileState(x, y);
-    if (tile?.feature !== 'statue') return false;
+    if (tile?.feature !== 'statue' && tile?.feature !== 'scientist') return false;
     const player = context.player;
     const adjacent = player !== undefined && player.x !== undefined && player.y !== undefined &&
       Math.max(Math.abs(player.x - x), Math.abs(player.y - y)) === 1;
@@ -1806,40 +1853,50 @@ export class Scene0 extends Phaser.Scene {
         context.entities.some(entity => entity.moving)) return true;
     player.inputBuffer = []; player.walkPath = []; player.walkTargetEntity = undefined;
     const stage = tile.statueState ?? 0;
-    if (stage === 1) {
+    if (tile.feature === 'scientist') {
+      context.dialog = startDialogue(scientistDialog(player.heroNumber, player.receivedLabDagger));
+    } else if (stage === 1) {
       context.dialog = startDialogue(DWIJ_STORY_DIALOG);
-      sfx.dialogPop();
-      this.syncDialogBubble();
     } else if (stage === 3) {
       context.dialog = startDialogue(DWIJ_AWAKENING_DIALOG);
-      sfx.dialogPop();
-      this.syncDialogBubble();
     } else if (stage === 0) {
       sfx.stoneBump();
+    }
+    if (context.dialog) {
+      sfx.dialogPop();
+      this.syncDialogBubble();
     }
     return true;
   }
 
-  private advanceDwijDialog(): void {
+  private advanceDialog(): void {
     const dialog = this.context.dialog;
     if (!dialog) return;
     const result = advanceDialogue(dialog);
-    if (result.completed) {
-      this.context.dialog = undefined;
-      this.finishDwijDialog(dialog.scriptId);
-    } else {
-      this.context.dialog = result.dialog;
-      sfx.dialogTick();
-    }
+    if (result.completed) return this.finishDialog();
+    this.context.dialog = result.dialog;
+    sfx.dialogTick();
     this.syncDialogBubble();
   }
 
-  private skipDwijDialog(): void {
+  private finishDialog(): void {
     const dialog = this.context.dialog;
     if (!dialog) return;
     this.context.dialog = undefined;
-    this.finishDwijDialog(dialog.scriptId);
+    if (dialog.scriptId === 'lab-scientist') this.giveStartingDagger();
+    else this.finishDwijDialog(dialog.scriptId);
     this.syncDialogBubble();
+  }
+
+  private giveStartingDagger(): void {
+    const player = this.context.player!;
+    if (player.receivedLabDagger) return;
+    const dagger = TieredWeapon.startingDagger(this.context);
+    if (!player.addItem(dagger)) return;
+    player.receivedLabDagger = true;
+    // A hero who bypassed the lab may already be wielding better gear.
+    if (!player.weapon) player.equipItem(dagger);
+    else dungeon.log(this.context, 'You put the dagger in your backpack.');
   }
 
   // Finishing (or skipping) Dwij's story leaves him spoken-to and his glyph
@@ -1860,9 +1917,7 @@ export class Scene0 extends Phaser.Scene {
     }
   }
 
-  // The speech bubble floats beside Dwij's head, wherever he stands, and
-  // follows the current line. It is world art in this scene (not the HUD
-  // scene) so it can anchor to his tile; the UI scene only forwards keys.
+  // World art anchored beside the speaker; the UI scene only forwards keys.
   private syncDialogBubble(): void {
     const context = this.context;
     const dialog = context.dialog;
@@ -1872,12 +1927,12 @@ export class Scene0 extends Phaser.Scene {
       this.dialogBubbleBounds = undefined;
       return;
     }
-    let statue: { x: number; y: number } | undefined;
+    let speaker: { x: number; y: number } | undefined;
     terrainFor(context).forEachFeature((x, y, tile) => {
-      if (tile.feature === 'statue') statue = { x, y };
+      if (tile.feature === 'statue' || tile.feature === 'scientist') speaker = { x, y };
     });
     const line = dialog.lines[dialog.index];
-    if (!statue || !line) {
+    if (!speaker || !line) {
       this.dialogBubble?.setVisible(false);
       this.dialogBubbleBounds = undefined;
       return;
@@ -1899,8 +1954,8 @@ export class Scene0 extends Phaser.Scene {
       this.dialogBubbleHint = hint;
     }
     const text = this.dialogBubbleText!;
-    const tileX = map.tileToWorldX(statue.x)!;
-    const tileY = map.tileToWorldY(statue.y)!;
+    const tileX = map.tileToWorldX(speaker.x)!;
+    const tileY = map.tileToWorldY(speaker.y)!;
     const view = this.cameras.main.worldView;
     // Re-wrap to the visible world width before measuring: in phone portrait
     // the visible world is narrower than the bubble's natural width, so the
@@ -1934,7 +1989,8 @@ export class Scene0 extends Phaser.Scene {
     const hint = this.dialogBubbleHint;
     if (hint) {
       hint.setText(dialog.index >= dialog.lines.length - 1 ? '▸ tap' : '▸');
-      hint.setPosition(w - hint.width - 8, h - hint.height - 6);
+      // Share the speaker heading, never the last line of wrapped dialogue.
+      hint.setPosition(w - hint.width - 8, 8);
     }
     this.dialogBubble.setPosition(bx, by);
     this.dialogBubble.setVisible(true);
@@ -2135,7 +2191,7 @@ export class Scene0 extends Phaser.Scene {
     const p = this.context.player;
     if (this.ended || isModalOpen(this.context) || !p?.canAct() ||
         this.context.entities.some(entity => entity.moving)) return;
-    if (p.x !== this.context.upstairsX || p.y !== this.context.upstairsY) {
+    if (this.context.floor === 0 || p.x !== this.context.upstairsX || p.y !== this.context.upstairsY) {
       dungeon.log(this.context, 'You are not standing on the upstairs.');
       return;
     }
@@ -2165,6 +2221,9 @@ export class Scene0 extends Phaser.Scene {
       if (!this.stairsHinted) {
         this.stairsHinted = true;
         const isExit = this.context.floor >= this.context.maxFloor;
+        if (this.context.floor === 0 && !player.receivedLabDagger) {
+          dungeon.log(this.context, 'The scientist has a weapon for you. Talk to them before heading down.');
+        }
         dungeon.log(
           this.context,
           bossSealsFloor(this.context)
@@ -2403,6 +2462,8 @@ export class Scene0 extends Phaser.Scene {
     tint?: number;
   } {
     switch (state.feature) {
+      case 'scientist': case 'cellBars': case 'labTank': case 'labStill': case 'labClock':
+        return { textureKey: state.feature };
       case 'secretDoor':
         throw new Error('secret doors draw their disguise through the wall');
       case 'portal': {
@@ -2550,7 +2611,7 @@ export class Scene0 extends Phaser.Scene {
         ? { textureKey: state.door === 'open' ? doorKeys.thresholdSide : doorKeys.side }
         : this.featureVisual(state, y);
       const visible = state.feature !== "trap" || state.trap !== "hidden";
-      const upright = state.feature === 'portal' || state.feature === 'grass' || (state.feature === 'door' && state.door !== 'open')
+      const upright = this.context.floor === 0 || state.feature === 'portal' || state.feature === 'grass' || (state.feature === 'door' && state.door !== 'open')
         || state.feature === 'gate'
         || state.feature === 'glyph'
         || (state.feature === 'statue' && (state.statueState ?? 0) < 5);
@@ -2723,6 +2784,7 @@ export class Scene0 extends Phaser.Scene {
   private renderStairs(x: number, y: number) {
     this.stairsLabel?.destroy();
     this.upstairsLabel?.destroy();
+    this.upstairsLabel = undefined;
 
     if (!this.context.map) return;
 
@@ -2742,6 +2804,7 @@ export class Scene0 extends Phaser.Scene {
     g.fillRect(wx + 3, wy + 12, 4, 1);
     g.setDepth(0.5);
     this.stairsLabel = g;
+    if (this.context.floor === 0) return;
     const ux = this.context.map.tileToWorldX(this.context.upstairsX!)!;
     const uy = this.context.map.tileToWorldY(this.context.upstairsY!)!;
     const up = this.add.graphics().setDepth(0.5);

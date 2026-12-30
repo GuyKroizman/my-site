@@ -155,7 +155,8 @@ export function createTerrain() {
     if (!tile) return false;
     if (tile.feature === 'door' && tile.door === 'closed') return true;
     if (tile.feature === 'gate') return (tile.gateHeight ?? 0) < 6;
-    if (tile.feature === 'glyph') return true;
+    if (tile.feature === 'glyph' || tile.feature === 'scientist' || tile.feature === 'cellBars' ||
+        tile.feature === 'labTank' || tile.feature === 'labStill' || tile.feature === 'labClock') return true;
     if (tile.feature === 'statue') return (tile.statueState ?? 0) < 5;
     return tile.feature === 'chasm' || tile.feature === 'secretDoor' || tile.feature === 'portal';
   }

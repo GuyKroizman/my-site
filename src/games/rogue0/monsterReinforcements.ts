@@ -50,7 +50,7 @@ export function floorIsEmptyOfMonsters(entities: Entity[]): boolean {
 // without the renderer, and mirrors progression.isBossFloor.
 export const REINFORCEMENT_BOSS_FLOOR_EVERY = 5;
 export function floorAllowsReinforcements(floor: number): boolean {
-  return !(Number.isInteger(floor) && floor > 0 && floor % REINFORCEMENT_BOSS_FLOOR_EVERY === 0);
+  return floor > 0 && floor % REINFORCEMENT_BOSS_FLOOR_EVERY !== 0;
 }
 
 export function reinforcementCount(

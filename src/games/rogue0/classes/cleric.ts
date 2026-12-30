@@ -1,7 +1,6 @@
 // TypeScript errors after site migration - ignoring for game functionality
 import BasicHero from "./basicHero";
 import type { GameContext } from "../context";
-import { TieredWeapon } from "../items/tieredEquipment";
 
 export default class Cleric extends BasicHero {
 
@@ -14,10 +13,6 @@ export default class Cleric extends BasicHero {
       "A holy healer. Passive (Divine Mending): heal 1 HP each turn unless the evil affliction is Critical."
     this.healthPoints = 40
     this.maxHealthPoints = 40
-
-    const weapon = TieredWeapon.startingDagger(context)
-    this.addItem(weapon)
-    this.equipItem(weapon)
 
     this.resistance = { magic: 1 };
 

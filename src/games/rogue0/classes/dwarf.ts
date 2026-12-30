@@ -1,6 +1,6 @@
 // TypeScript errors after site migration - ignoring for game functionality
 import type { GameContext } from "../context";
-import { TieredWeapon, TieredArmor } from "../items/tieredEquipment";
+import { TieredArmor } from "../items/tieredEquipment";
 import BasicHero from "./basicHero";
 
 export default class Dwarf extends BasicHero {
@@ -14,11 +14,8 @@ export default class Dwarf extends BasicHero {
     this.healthPoints = 35;
     this.maxHealthPoints = 35;
 
-    const weapon = TieredWeapon.startingDagger(context);
     const armor = new TieredArmor(context, undefined, undefined, 1);
-    this.addItem(weapon);
     this.addItem(armor);
-    this.equipItem(weapon);
     this.equipItem(armor);
 
     this.resistance = { physical: 1 };

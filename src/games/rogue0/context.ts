@@ -61,6 +61,10 @@ export type GameContext = {
   maxFloor: number;
   kills: number;
   heroClass: string;
+  // One-based run number supplied by the title screen for a new hero.
+  heroNumber?: number;
+  // Input can queue during the opening animation, but no turns pass.
+  cellOpening?: boolean;
   stairsX?: number;
   stairsY?: number;
   upstairsX?: number;
@@ -126,8 +130,8 @@ export type GameContext = {
   onOpenTalentTree?: () => void;
   portal?: import('./store/portal').StorePortal;
   onPortalBump?: (x: number, y: number) => boolean;
-  // Walking into Dwij's tile engages him without entering it. Runtime-only.
-  onStatueBump?: (x: number, y: number) => boolean;
+  // Talk to a stationary character without entering their tile. Runtime-only.
+  onCharacterBump?: (x: number, y: number) => boolean;
   // The conversation currently showing as a speech bubble, if any.
   // Runtime-only, never serialized: reloading mid-talk restarts the talk.
   dialog?: ActiveDialog;
@@ -269,7 +273,7 @@ export function createGameContext(): GameContext {
     panning: false,
     mapGesture: false,
     simulationTime: 0,
-    floor: 1,
+    floor: 0,
     bossesSlain: new Set(),
     maxFloor: 25,
     kills: 0,

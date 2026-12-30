@@ -65,6 +65,7 @@ export function floorMonsterRoster(
     brute: 0, cultist: 0, wraith: 0, elemental: 0, mimic: 0, boss: 0,
     firePotionThrower: 0,
   };
+  if (floor === 0) return roster;
   if (isWandFactoryFloor(floor)) {
     // The factory's "clear every hostile" win condition needs a small guard
     // force as well as the throwers, but still no boss or Mimic.

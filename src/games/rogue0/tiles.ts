@@ -6,7 +6,8 @@
 // carry per-tile state without turning the base map into a tile enum.
 
 
-export type TerrainFeature = "door" | "secretDoor" | "trap" | "grass" | "water" | "ice" | "chasm" | "portal" | "gate" | "glyph" | "statue" | "distillerTray";
+export type TerrainFeature = "door" | "secretDoor" | "trap" | "grass" | "water" | "ice" | "chasm" | "portal" | "gate" | "glyph" | "statue" | "distillerTray"
+  | "scientist" | "cellBars" | "labTank" | "labStill" | "labClock";
 
 export type DoorState = "open" | "closed";
 export type TrapState = "hidden" | "visible" | "triggered";
@@ -107,6 +108,11 @@ export function describeTileLabel(
 ): string | undefined {
   if (!state) return undefined;
   switch (state.feature) {
+    case 'scientist': return 'Scientist';
+    case 'cellBars': return 'Cell bars';
+    case 'labTank': return 'Specimen tank';
+    case 'labStill': return 'Potion still';
+    case 'labClock': return 'Control panel';
     case "portal":
       return state.portal === 'open' ? 'Store portal' : 'Strange door';
     case "secretDoor":
@@ -147,6 +153,11 @@ export function describeTile(
 ): string {
   if (state) {
     switch (state.feature) {
+      case 'scientist': return 'A scientist in a white lab coat. Walk into them or tap them to talk.';
+      case 'cellBars': return 'Heavy iron bars. The middle section has slid aside.';
+      case 'labTank': return 'Bubbles rise through luminous fluid in a sealed glass tank.';
+      case 'labStill': return 'A potion boils over a low flame. Hot vapour curls from the flask.';
+      case 'labClock': return 'A ticking clock and a bank of pressure dials.';
       case "portal":
         return state.portal === 'open'
           ? 'An open door with a swirling portal inside. Move toward it to enter the store. Only the hero can enter.'

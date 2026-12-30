@@ -2,6 +2,7 @@ import type { FeaturePlacement, TrapKind } from './tiles';
 import type { Terrain } from './terrain';
 import { bossArenaLayout } from './bossArenas.ts';
 
+export const CELL_EXIT = { x: 7, y: 6 } as const;
 export const MAP_WIDTH = 80;
 export const MAP_HEIGHT = 50;
 export const INTRO_FLOOR_WIDTH = 50;
@@ -18,7 +19,7 @@ const NON_BOSS_FLOOR_MIN_HEIGHT = 33;
 // not on every floor. Keep this deterministic so tests and run pacing stay
 // predictable.
 export function floorHasSecretRoom(floor: number): boolean {
-  return floor % 5 === 0;
+  return floor > 0 && floor % 5 === 0;
 }
 
 // Boss floors are one arena hall, not a network of rooms, and every boss floor
@@ -35,6 +36,7 @@ export function floorIsBossArena(floor: number): boolean {
 // caps can push the product just outside the promised range, so the width
 // is nudged back until the footprint is within 2,000-4,000 tiles again.
 export function floorDimensions(floor: number): { width: number; height: number } {
+  if (floor === 0) return { width: 15, height: 15 };
   if (floor === 1) return { width: INTRO_FLOOR_WIDTH, height: INTRO_FLOOR_HEIGHT };
   if (floorIsBossArena(floor)) return { width: MAP_WIDTH, height: MAP_HEIGHT };
 
@@ -72,6 +74,7 @@ export function floorVisibleTrapQuota(floor: number): VisibleTrapQuota[] {
 }
 
 export function floorArrowPlateCount(floor: number): number {
+  if (floor === 0) return 0;
   return floor === TRAP_HEAVY_FLOOR ? 2 : 1;
 }
 
@@ -1103,6 +1106,26 @@ export function generateMap(
     Array(width).fill(1)
   );
   const rooms: Room[] = [];
+
+  if (floor === 0) {
+    const cell = { x: 5, y: 3, w: 5, h: 3, cx: 7, cy: 4 };
+    const lab = { x: 3, y: 7, w: 9, h: 5, cx: 7, cy: 9 };
+    carve(map, cell);
+    carve(map, lab);
+    // The middle panel slides away on arrival. Only the fixed bars persist.
+    const features: FeaturePlacement[] = [];
+    for (let x = cell.x; x < cell.x + cell.w; x++) {
+      map[CELL_EXIT.y][x] = 0;
+      if (x !== CELL_EXIT.x) features.push({ x, y: CELL_EXIT.y, feature: 'cellBars' });
+    }
+    features.push(
+      { x: 4, y: 8, feature: 'labTank' }, { x: 5, y: 8, feature: 'labClock' },
+      { x: 7, y: 8, feature: 'scientist' },
+      { x: 9, y: 8, feature: 'labStill' }, { x: 10, y: 8, feature: 'labTank' }
+    );
+    return { map, rooms: [cell, lab], features,
+      spawn: { x: cell.cx, y: cell.cy }, stairs: { x: 7, y: 10 } };
+  }
 
   // A boss floor is one vast arena: no room network and no chasm chamber.
   const arenaFloor = floorIsBossArena(floor);

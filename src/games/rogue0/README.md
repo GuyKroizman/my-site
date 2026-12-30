@@ -201,9 +201,18 @@ play a run in one tab at a time.
 
 Regression tests: `npm run test:rogue0:save` (also in `npm run test:rogue0`).
 
+## Floor 0 — the laboratory
+
+New runs begin unarmed at 30/100 Suppression. The cell bars slide aside
+without spending a turn. Tap the scientist in the white coat or walk into
+them to talk. Finishing or skipping the conversation grants the identified
+tier-1 dagger once. The hero number counts tracked runs including this one;
+Continue keeps the same number. The lab has no encounters, reinforcements or
+random loot. Its stairs lead to the ordinary floor 1 and work both ways.
+
 ## Treasure chests and mimics
 
-Newly generated floors contain two real treasure chests (separate from the mimic
+Newly generated dungeon floors (1–25) contain two real treasure chests (separate from the mimic
 encounter on floors 2+). Walk into a chest using movement keys, or tap it to walk
 over and open it. Opening takes one use-action turn without moving the hero;
 its reward appears on the floor for normal pickup, even if the backpack is full.
@@ -942,8 +951,9 @@ wands may generate plain or upgraded at +1, +2 or +3 — never higher (70/20/8/2
 of finds). Scrolls of Upgrade can still push an item beyond +3.
 Weapon damage at tier `t`,
 upgrade `u` ranges from `t + u` to `5t + (t + 1)u`; armor absorbs `2t + tu`.
-Every class, including the playable **Warrior**, starts with an identified
-tier-1 Dagger equipped. The Wizard also carries two scrolls (Fireball and
+The lab scientist equips the playable **Warrior** with an identified
+tier-1 Dagger. Dev scenarios that skip the lab get the dagger by default
+unless a custom inventory replaces it. The Wizard also carries two scrolls (Fireball and
 Lightning) and a Potion of Healing in the backpack. The scrolls are weapon-slot
 items, so equipping one swaps it in for the dagger. The Dwarf also equips
 tier-1 Cloth Armor. Upgrade scrolls support all of it, and every weapon and

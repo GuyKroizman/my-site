@@ -20,7 +20,7 @@ function isValidRunSave(save: unknown): save is RunSave {
   if (!save || typeof save !== 'object') return false;
   const candidate = save as RunSave;
   return candidate.version === 2 && HEROES.includes(candidate.heroClass) &&
-    Number.isInteger(candidate.floor) && candidate.floor >= 1 && candidate.floor <= 25 &&
+    Number.isInteger(candidate.floor) && candidate.floor >= 0 && candidate.floor <= 25 &&
     !!candidate.graph && Array.isArray(candidate.graph.nodes);
 }
 

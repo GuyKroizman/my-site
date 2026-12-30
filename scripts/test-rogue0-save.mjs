@@ -217,6 +217,21 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   });
   const save = { version: 2, heroClass: 'Warrior', floor: 1, graph };
   const run = decodeRunSave(save, {});
+  {
+    const lab = mapgen.generateMap(0, 2);
+    const labHero = Object.assign(new SavedHero(), hero, lab.spawn, {
+      heroNumber: 12, receivedLabDagger: true, suppression: 29, weapon: undefined,
+    });
+    const floors = new Map([[0, { map: lab.map, seen: [], features: lab.features,
+      entities: [], savedAt: 4, up: lab.spawn, down: lab.stairs }]]);
+    const labGraph = encodeGraph({ player: labHero, floor: 0, time: 4, nextTick: 5,
+      messages: [], knowledge: { appearances: [], known: [] }, floors }, registry);
+    const continued = decodeRunSave({ ...save, floor: 0, graph: labGraph }, {});
+    assert.equal(continued.player.heroNumber, 12);
+    assert.equal(continued.player.receivedLabDagger, true, 'removing the dagger before saving does not reset the gift');
+    assert.equal(continued.player.suppression, 29);
+    assert.deepEqual(continued.floors.get(0).features, lab.features);
+  }
   assert.deepEqual([...run.bossesSlain], [5, 10], 'slain boss floors survive the save graph');
   for (const item of run.player.backpack.filter(item => item instanceof TieredWeapon)) {
     assert.equal(item.textureKey, WEAPON_TEXTURES[item.tier - 1], 'legacy weapons acquire tier art');
@@ -451,6 +466,8 @@ const localStorage = {
 const { SAVE_KEY, PREVIOUS_SAVE_KEY, readRunSave, readPreviousRunSave, writeRunSave, clearRunSave } = load('src/games/rogue0/saveStorage.ts', { localStorage });
 assert.deepEqual(readRunSave(), {});
 const save = { version: 2, heroClass: 'Warrior', floor: 1, savedAt: new Date().toISOString(), graph: encoded };
+assert.equal(writeRunSave({ ...save, floor: 0 }), true);
+assert.equal(readRunSave().save.floor, 0, 'Continue accepts the laboratory');
 assert.equal(writeRunSave(save), true);
 assert.deepEqual(readRunSave().save, save);
 blocked = true;

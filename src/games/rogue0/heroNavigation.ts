@@ -32,9 +32,12 @@ export function createHeroNavigation(services: HeroControlServices) {
       (hero as { weapon?: Entity }).weapon?.learnWeaponFromStep?.();
     }
   };
-  // Route to the nearest tile beside a blocking statue, with the statue tile
-  // itself appended as a final bump step (see stepAutoWalk).
-  const statueWalkPath = (hero: HeroControlHost, tx: number, ty: number): TilePosition[] => {
+  const characterAt = (x: number, y: number) => {
+    const feature = terrainFeatureAt?.(x, y);
+    return feature === 'statue' || feature === 'scientist';
+  };
+  // Route beside the character, then append a final bump to talk.
+  const characterWalkPath = (hero: HeroControlHost, tx: number, ty: number): TilePosition[] => {
     let approach: ReturnType<typeof dungeon.findPath> | undefined;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (dx === 0 && dy === 0) continue;
@@ -61,11 +64,8 @@ export function createHeroNavigation(services: HeroControlServices) {
       // later on the route. Track identities, not their last seen positions.
       hero.acknowledgedWalkEnemies = new Set(hero.context.entities.filter(entity =>
         isHostile(entity) && entity.healthPoints > 0 && visibleToHero(hero, entity)));
-      // A tap on Dwij's statue cannot path onto its (blocking) tile, so route
-      // to the nearest neighbouring tile and append the statue as a final
-      // bump step; stepAutoWalk engages him on arrival, like a manual bump.
-      if (terrainFeatureAt?.(tx, ty) === 'statue') {
-        hero.walkPath = statueWalkPath(hero, tx, ty);
+      if (characterAt(tx, ty)) {
+        hero.walkPath = characterWalkPath(hero, tx, ty);
         return;
       }
       const path = dungeon.findPath(hero.x, hero.y, tx, ty, true, true, hero);
@@ -105,26 +105,25 @@ export function createHeroNavigation(services: HeroControlServices) {
         }
       }
       const destination = hero.walkPath[hero.walkPath.length - 1];
-      // Arriving beside a tapped statue engages Dwij instead of trying (and
-      // failing) to path onto its blocking tile.
+      // Arriving beside a tapped character starts the conversation.
       if (destination && hero.x !== undefined && hero.y !== undefined &&
           Math.max(Math.abs(hero.x - destination.x), Math.abs(hero.y - destination.y)) === 1 &&
           !hasEffect(hero, 'rooted') && !hasEffect(hero, 'confused') &&
-          hero.context.onStatueBump?.(destination.x, destination.y)) {
+          hero.context.onCharacterBump?.(destination.x, destination.y)) {
         hero.walkPath = [];
         hero.walkTargetEntity = undefined;
         return;
       }
-      // No path exists onto the blocking statue tile, so follow the planned
+      // No path exists onto the character's tile, so follow the planned
       // approach steps instead of replanning toward it (replanning if the
       // hero was displaced away from the next planned step).
       let step: TilePosition | null = null;
       if (destination) {
-        if (terrainFeatureAt?.(destination.x, destination.y) === 'statue') {
+        if (characterAt(destination.x, destination.y)) {
           const planned = hero.walkPath[0];
           const plannedAdjacent = planned && hero.x !== undefined && hero.y !== undefined &&
             Math.max(Math.abs(hero.x - planned.x), Math.abs(hero.y - planned.y)) === 1;
-          if (!plannedAdjacent) hero.walkPath = statueWalkPath(hero, destination.x, destination.y);
+          if (!plannedAdjacent) hero.walkPath = characterWalkPath(hero, destination.x, destination.y);
           step = hero.walkPath[0] ?? null;
         } else {
           step = hero.nextStepToward(destination.x, destination.y);
@@ -240,7 +239,7 @@ export function createHeroNavigation(services: HeroControlServices) {
       // the movement trigger it. Only automatic navigation routes around traps.
       if (hasEffect(hero, 'rooted') && dungeon.entityAtTile(context, newX, newY)?.type !== 'enemy') return;
       if (context.onPortalBump?.(newX, newY)) return;
-      if (context.onStatueBump?.(newX, newY)) return;
+      if (context.onCharacterBump?.(newX, newY)) return;
       if (hero.tryStepIntoChasm(newX, newY)) return;
       if (dungeon.openDoor(newX, newY)) {
         hero.spendTurn('openDoor');

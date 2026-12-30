@@ -124,7 +124,7 @@ export function createHeroInput(services: HeroControlServices) {
         return;
       }
       if (x !== null && y !== null && hero.x === x && hero.y === y &&
-          x === context.upstairsX && y === context.upstairsY) {
+          context.floor !== 0 && x === context.upstairsX && y === context.upstairsY) {
         context.onAscend?.();
         return;
       }

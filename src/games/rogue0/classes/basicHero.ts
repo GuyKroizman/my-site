@@ -70,7 +70,9 @@ export default class BasicHero extends Entity implements HeroControlHost {
   actionReady: boolean = true;
   healthPoints: number = 30;
   maxHealthPoints: number = 30;
-  suppression: number = 100;
+  heroNumber: number;
+  receivedLabDagger = false;
+  suppression: number = 30;
   maxSuppression: number = 100;
   gold: number = 0;
   private suppressionWarned: boolean = false;
@@ -192,6 +194,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
     // Make the context available before init() so subclasses can add their
     // starting gear in their constructors.
     this.context = context;
+    this.heroNumber = context.heroNumber ?? 1;
 
     this.bindInput();
   }
@@ -228,7 +231,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
   }
 
   canAct(): boolean {
-    return this.actionReady && !this.moving && !hasEffect(this, "frozen") && !hasEffect(this, "stunned");
+    return this.actionReady && !this.moving && !this.context.cellOpening && !hasEffect(this, "frozen") && !hasEffect(this, "stunned");
   }
 
   spendTurn(action: ActionKind = "wait"): void {

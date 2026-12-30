@@ -88,7 +88,7 @@ function fixture() {
   const services = { dungeon, hasEffect, isModalOpen, actionCost, suppressionDamageDuring,
     getTrapState: () => state.trap,
     getDoorState: () => state.door ? 'closed' : undefined,
-    terrainFeatureAt: (x, y) => state.statueTiles.has(`${x},${y}`) ? 'statue' : undefined,
+    terrainFeatureAt: (x, y) => state.statueTiles.has(`${x},${y}`) ? state.character : undefined,
     isGrassConcealed: (x, y) => state.hidden.has(`${x},${y}`),
     hasLineOfSight: (_map, _sx, _sy, tx, ty) => !state.blockedLOS.has(`${tx},${ty}`),
   };
@@ -597,7 +597,12 @@ for (const kind of ['empty', 'dark', 'grass']) {
   let down = 0, up = 0;
   f.context.stairsX = 1; f.context.stairsY = 1; f.context.onDescend = () => down++;
   f.hero.processTouchInput(f.context, { worldX: 1, worldY: 1 }); assert.equal(down, 1);
+  f.context.stairsX = 5;
   f.context.upstairsX = 1; f.context.upstairsY = 1; f.context.onAscend = () => up++;
+  f.context.floor = 0;
+  f.hero.processTouchInput(f.context, { worldX: 1, worldY: 1 });
+  assert.equal(up, 0, 'the starting cell has no upstairs');
+  f.context.floor = 1;
   f.hero.processTouchInput(f.context, { worldX: 1, worldY: 1 }); assert.equal(up, 1);
   assert.deepEqual(f.hero.actions, []);
 }
@@ -638,13 +643,13 @@ for (const kind of ['empty', 'dark', 'grass']) {
   f.hero.processTouchInput(f.context, { worldX: 4, worldY: 1 });
   assert.deepEqual(f.hero.walkPath.at(-1), { x: 4, y: 1 }, 'once stopped, the next floor tap walks');
 }
-// Tapping Dwij's statue (floor 10) walks beside it and engages, like a
-// manual bump; the statue tile itself is never entered.
-{
+// A tap approaches either character, but never enters their tile.
+for (const character of ['statue', 'scientist']) {
   const f = fixture();
+  f.state.character = character;
   f.state.statueTiles.add('4,1');
   const contacts = [];
-  f.context.onStatueBump = (x, y) => {
+  f.context.onCharacterBump = (x, y) => {
     const adjacent = Math.max(Math.abs(f.hero.x - x), Math.abs(f.hero.y - y)) === 1;
     const isStatue = f.state.statueTiles.has(`${x},${y}`);
     if (adjacent && isStatue) contacts.push([x, y]);

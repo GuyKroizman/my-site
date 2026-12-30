@@ -15,6 +15,17 @@ export type ActiveDialog = {
   index: number;
 };
 
+export function scientistDialog(heroNumber: number, receivedDagger: boolean): DialogScript {
+  const scientist = (text: string): DialogLine => ({ speaker: 'Scientist', text });
+  return {
+    id: 'lab-scientist',
+    lines: [
+      scientist(`Hello, hero #${heroNumber}.${receivedDagger ? '' : ' Here’s a weapon.'}`),
+      scientist('Your health will soon diminish. You need the antidote. Good luck!')
+    ]
+  };
+}
+
 const dwij = (text: string): DialogLine => ({ speaker: 'Dwij', text });
 
 /** Dwij speaking from inside the stone, before he can be woken. */
