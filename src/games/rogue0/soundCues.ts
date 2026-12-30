@@ -44,6 +44,12 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  gold: { label: 'Gold pickup', peak: .155, layers: [
+    ...[1490, 2030, 1790, 2420].flatMap((hz, i) => {
+      const t = [0, .045, .071, .127][i];
+      return [voice(t, .22, .52, hz), voice(t, .115, .24, hz * 2.32), air(t, .038, .55, 3300)];
+    }),
+  ] },
   shatter: { label: 'Potion shatter', peak: .245, layers: [
     air(0, .077, 1, 4800, 1200), voice(0, .19, .43, 1920), voice(.006, .11, .31, 3180),
     air(.016, .24, .8, 950, 280, .023), air(.04, .19, .51, 2650, 570),

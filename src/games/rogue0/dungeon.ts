@@ -736,7 +736,8 @@ const dungeon = {
   },
 
   itemPicked: function (entity: Entity): void {
-    sfx.pickup();
+    if (entity.goldAmount > 0) entity.context.onSound?.('gold');
+    else sfx.pickup();
     if (entity.sprite) {
       entity.context.scene?.tweens.killTweensOf(entity.sprite);
       entity.sprite.destroy();
