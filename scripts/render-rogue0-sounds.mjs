@@ -38,3 +38,20 @@ for (let i = 0; i < 15; i++) {
   }
 }
 render('shatter', shards);
+
+// Dry hinges stick and slip. Each pulse excites the same wooden body, but
+// the spacing and high resonances change with the speed of the swing.
+function hinge(at, duration, pitch) {
+  const layers = [];
+  for (let x = 0; x < 1; x += .022 + .06 * x * x) {
+    const t = at + duration * x;
+    const hz = pitch * (1.25 - .48 * x + .07 * Math.sin(37 * x));
+    const gain = .33 * Math.sin(x * Math.PI) ** .6;
+    layers.push(voice(t, .054, gain, hz, hz * .91), voice(t, .034, gain * .5, hz * 2.07),
+      air(t, .028, gain * .73, 1450), voice(t, .059, gain * .81, 181));
+  }
+  return layers;
+}
+render('doorOpen', hinge(.052, .32, 424));
+render('doorClose', [voice(.042, .2, .34, 356), voice(.044, .16, .28, 491),
+  air(.083, .03, .61, 2360), voice(.084, .094, .4, 728), air(.105, .084, .43, 340)]);

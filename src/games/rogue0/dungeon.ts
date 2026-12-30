@@ -404,9 +404,7 @@ const dungeon = {
     this.pathGrid?.setWalkableAt(x, y, true);
     this.onTerrainChanged?.();
 
-    if (this.context) {
-      // Opening an ordinary door is visible on the map.
-    }
+    this.context?.onSound?.('doorOpen', { x, y });
     return true;
   },
 
@@ -1102,6 +1100,7 @@ const dungeon = {
       if (context.entities.some(e => e !== entity && e.sprite &&
           e.x === oldX && e.y === oldY)) return;
       tiles.setDoorState(oldX, oldY, "closed");
+      context.onSound?.('doorClose', { x: oldX, y: oldY });
       this.pathGrid?.setWalkableAt(oldX, oldY, false);
       this.onTerrainChanged?.();
     };

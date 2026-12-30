@@ -44,6 +44,15 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  doorOpen: { label: 'Door opening', peak: .215, layers: [
+    air(0, .048, .92, 2100), voice(.001, .085, .53, 674, 310),
+    air(.043, .18, .86, 320, 156), voice(.042, .16, .65, 226, 128),
+    air(.074, .37, .33, 760, 460, .07), voice(.073, .33, .17, 410, 223, .07),
+  ] },
+  doorClose: { label: 'Door closing', peak: .23, layers: [
+    air(0, .1, .43, 460, 250, .036), air(.041, .13, .96, 420, 190),
+    voice(.04, .22, .88, 147, 80), voice(.041, .14, .51, 230, 202), air(.071, .073, .59, 1700),
+  ] },
   gold: { label: 'Gold pickup', peak: .155, layers: [
     ...[1490, 2030, 1790, 2420].flatMap((hz, i) => {
       const t = [0, .045, .071, .127][i];
