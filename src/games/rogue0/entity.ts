@@ -853,9 +853,9 @@ export function removeEntity(context: GameContext, entity: Entity) {
   // until after it has run.
   entity.onDestroy();
 
-  if (entity.type === "enemy" && !entity.isDecoy) {
-    // A recorded clip plays when it is loaded; otherwise fall back to the
-    // procedural sound so a kill is never silent.
+  // A chasm fall owns its audio from the rim onward. Don't cover the fading
+  // cry with a second, close-up death sound when the sprite disappears.
+  if (entity.type === "enemy" && !entity.isDecoy && !entity.fellIntoChasm) {
     if (!(entity.deathSfxKey && playSfxBuffer(entity.deathSfxKey))) sfx.death();
   }
 

@@ -54,7 +54,15 @@ export const soundCues = {
     voice(.057, .25, .43, 916, 932), voice(.125, .27, .38, 1398),
     voice(.166, .33, .28, 1864), voice(.174, .28, .16, 1872),
   ] },
-  fall: { label: 'Chasm fall', peak: .215, layers: [
+  monsterFall: { label: 'Monster chasm fall', peak: .235, layers: [
+    // A startled, descending call with a much quieter return from below.
+    air(0, .18, .52, 1950, 760, .015), air(.056, .68, .64, 1230, 145, .115),
+    voice(.006, .56, .46, 376, 94, .066), voice(.006, .56, .37, 752, 188, .066),
+    voice(.006, .56, .28, 1128, 282, .066), voice(.008, .49, .19, 188, 47, .065),
+    voice(.219, .54, .13, 323, 81, .068), air(.234, .62, .26, 690, 108, .081),
+    air(.574, .38, .22, 355, 93, .019), voice(.578, .29, .12, 139, 58),
+  ] },
+  fall: { label: 'Player chasm fall', peak: .215, layers: [
     air(0, .56, .72, 1470, 120, .055), voice(.006, .57, .52, 740, 65, .06),
     voice(.08, .57, .19, 694, 49, .048), air(.332, .44, .42, 420, 82, .017),
     voice(.338, .32, .29, 144, 48), air(.472, .36, .16, 276, 72),

@@ -1072,8 +1072,9 @@ const dungeon = {
       }
     } else if (entity.type === "enemy") {
       // Killed by the fall: loot drops into the chasm, not onto the void tile.
-      if (isEnemyVisible(context, entity)) context.onSound?.('fall');
+      if (entity.fellIntoChasm) return;
       entity.fellIntoChasm = true;
+      if (isEnemyVisible(context, entity)) context.onSound?.('monsterFall');
       const sprite = entity.sprite;
       if (sprite && context.scene) {
         // Like a thrown item falling out of sight, the monster shrinks and

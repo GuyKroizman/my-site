@@ -12,7 +12,8 @@ import * as fov from '../src/games/rogue0/fov.ts';
 import { resolveEntityVisibility } from '../src/games/rogue0/actorVisibility.ts';
 
 const load = (name, bindings = {}) => loadLogic(`src/games/rogue0/${name}.ts`, bindings);
-const sfx = { step() {}, death() {} };
+let deathSounds = 0;
+const sfx = { step() {}, death() { deathSounds++; } };
 const Phaser = { Math: { Between: min => min } };
 const floatingTexts = [];
 const { Entity, removeEntity } = load('entity', { sfx, actionCost });
@@ -342,6 +343,28 @@ for (const anchored of [false, true]) {
   assert.equal(f.hero.canAct(), false);
 }
 
+// Start the cry at the rim, not on launch or when the death hook runs.
+for (const visible of [true, false]) {
+  const f = fixture();
+  f.tiles.setFeature(6, 5, 'chasm');
+  if (!visible) f.context.visibleTiles.clear();
+  const sounds = [], tweens = [];
+  f.context.onSound = id => sounds.push(id);
+  f.context.scene.tweens.add = tween => tweens.push(tween);
+  f.enemy.sprite = { x: 80, y: 80, setPosition(x, y) { this.x = x; this.y = y; } };
+  const before = deathSounds;
+  dungeon.blastPush(f.context, f.enemy, 1, 0, 3);
+  assert.deepEqual(sounds, []);
+  if (visible) tweens.shift().onComplete(); // Slide reaches the edge.
+  assert.deepEqual(sounds, visible ? ['monsterFall'] : []);
+  dungeon.fallIntoChasm(f.context, f.enemy);
+  assert.equal(tweens.length, 1, 'one shrink animation even if re-entered');
+  tweens.shift().onComplete();
+  assert.deepEqual(sounds, visible ? ['monsterFall'] : []);
+  assert.equal(deathSounds, before, 'no second death sound over the fall');
+  assert.equal(f.context.kills, 1);
+}
+
 // Adjacent hits recoil even if the enemy falls/dies; normal monster death queues
 // actual loot and XP exactly once, and the lower floor distributes it safely.
 {
@@ -349,7 +372,10 @@ for (const anchored of [false, true]) {
   f.tiles.setFeature(5, 5, 'chasm');
   f.tiles.setFeature(2, 5, 'chasm');
   f.hero.walkPath = [[8, 5]]; f.hero.inputBuffer = ['right'];
+  const heard = [];
+  f.context.onSound = id => heard.push(id);
   f.fire(); f.impact();
+  assert.deepEqual(heard, ['blast', 'monsterFall', 'fall'], 'recoil has a separate player fall');
   assert.equal(f.enemy.healthPoints, 0);
   assert.equal(f.context.entities.includes(f.enemy), false);
   assert.equal(f.context.kills, 1);

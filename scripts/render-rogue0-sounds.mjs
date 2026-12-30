@@ -9,11 +9,43 @@ const output = fileURLToPath(new URL('../src/games/rogue0/assets/audio/cues/', i
 mkdirSync(output, { recursive: true });
 function render(id, details) {
   const { peak, layers } = soundCues[id];
-  const pcm = renderLayers([...layers, ...details], peak);
+  writeClip(id, renderLayers([...layers, ...details], peak));
+}
+function writeClip(id, pcm) {
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', `${CUE_RATE}`, '-ac', '1',
     '-i', '-', '-c:a', 'libvorbis', '-q:a', '6', '-fflags', '+bitexact', '-flags:a', '+bitexact',
     `${output}${id}.ogg`], { input: Buffer.from(pcm.buffer) });
 }
+
+// Shape a rough, nonverbal yelp around two moving vocal resonances. The
+// pitch catches briefly, then drops away; rock reflections trail behind it.
+function renderMonsterFall() {
+  const { layers, peak } = soundCues.monsterFall;
+  const pcm = renderLayers(layers, .13);
+  let phase = 0;
+  for (let i = 0; i < .58 * CUE_RATE; i++) {
+    const t = i / CUE_RATE;
+    const pitch = (210 + 156 * (1 - Math.exp(-55 * t))) * Math.exp(-2.5 * t)
+      + 5 * Math.sin(92 * t) + 3 * Math.sin(175 * t);
+    phase += 2 * Math.PI * pitch / CUE_RATE;
+    const mouth = Math.exp(-2.9 * t);
+    let cry = .24 * Math.sin(phase / 2) + .32 * Math.sin(phase);
+    for (let n = 2; n <= 18; n++) {
+      const hz = pitch * n;
+      const vowel = Math.exp(-(((hz - 430 - 470 * mouth) / 220) ** 2))
+        + .6 * Math.exp(-(((hz - 930 - 620 * mouth) / 300) ** 2));
+      cry += vowel * Math.sin(n * phase) / Math.sqrt(n);
+    }
+    const envelope = Math.min(1, t / .036) * Math.exp(-5.8 * t) * Math.min(1, (.58 - t) / .08);
+    const sample = Math.tanh(cry * 1.7) * envelope * (.82 + .18 * Math.sin(phase / 2));
+    pcm[i] += sample;
+    pcm[i + Math.round(.137 * CUE_RATE)] += .24 * sample;
+    pcm[i + Math.round(.313 * CUE_RATE)] += .099 * sample;
+  }
+  const maximum = pcm.reduce((p, v) => Math.max(p, Math.abs(v)), 0);
+  writeClip('monsterFall', pcm.map(v => v * peak / maximum));
+}
+renderMonsterFall();
 
 // Uneven droplets, each with an upward bubble chirp under the splash.
 function droplets(count, start, span, gain) {
