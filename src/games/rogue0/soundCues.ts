@@ -127,11 +127,12 @@ export const soundCues = {
     voice(.18, .23, .41, 1010), voice(.222, .28, .29, 1520), voice(.271, .27, .2, 2020),
   ] },
   doorOpen: { label: 'Door opening', peak: .175, layers: doorOpening },
-  storeDoor: { label: 'Store door opening', peak: .175, layers: [
-    ...doorOpening,
-    // A small brass bell swings once, then taps more softly on the return.
-    voice(.115, .78, .31, 1180), voice(.116, .55, .14, 2426), voice(.115, .24, .09, 3630),
-    voice(.264, .69, .17, 1183), voice(.265, .39, .075, 2429), air(.264, .033, .12, 2800),
+  storeDoor: { label: 'Store portal opening', peak: .15, layers: [
+    // Air draws inward, then opens out under a slowly shimmering portal.
+    air(0, .4, .55, 1550, 235, .115), air(.085, .56, .48, 340, 2350, .137),
+    voice(0, .5, .42, 115, 235, .105), voice(.048, .56, .3, 430, 233, .128),
+    voice(.139, .76, .28, 692, 704, .085), voice(.151, .76, .25, 710, 702, .09),
+    voice(.212, .67, .12, 1410, 1404, .087), air(.223, .68, .2, 1900, 470, .092),
   ] },
   doorClose: { label: 'Door closing', peak: .23, layers: [
     air(0, .1, .43, 460, 250, .036), air(.041, .13, .96, 420, 190),
