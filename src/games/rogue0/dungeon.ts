@@ -499,7 +499,10 @@ const dungeon = {
       }
     }
 
-    if (found > 0) this.onTerrainChanged?.();
+    if (found > 0) {
+      this.context?.onSound?.('discovery');
+      this.onTerrainChanged?.();
+    }
     return found;
   },
 
@@ -526,7 +529,10 @@ const dungeon = {
       this.pathGrid?.setWalkableAt(x, y, false);
     }
 
-    if (secrets.length > 0) this.onTerrainChanged?.();
+    if (secrets.length > 0) {
+      context.onSound?.('discovery');
+      this.onTerrainChanged?.();
+    }
     return secrets.length;
   },
 

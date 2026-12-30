@@ -327,6 +327,8 @@ for (let i = 0; i < 200; i++) {
     // Other generated traps may be nearby; only the secret must stay hidden.
     dungeon.searchAround(x, y + 2);
     assert.equal(tiles.getFeature(x, y), 'secretDoor', 'search cannot reveal a distant secret');
+    const discoveries = [];
+    dungeon.context.onSound = id => discoveries.push(id);
     const changesBeforeSearch = changes;
     tiles.setFeature(x + 1, y + 1, 'trap', { trap: 'hidden' });
     assert.equal(dungeon.searchAround(x, y + 1), 2, 'search preserves trap discovery');
@@ -339,7 +341,9 @@ for (let i = 0; i < 200; i++) {
     assert.equal(fov.blocksSight(map, x, y), true);
     assert.equal(dungeon.findPath(x, y + 1, x, y - 1, true).length, 3);
     assert.equal(dungeon.searchAround(x, y + 1), 0);
+    assert.deepEqual(discoveries, ['discovery'], 'one sound for two discoveries, none for the empty search');
     dungeon.openDoor(x, y);
+    assert.deepEqual(discoveries, ['discovery', 'doorOpen']);
     assert.equal(fov.blocksSight(map, x, y), false);
     assert.equal(dungeon.pathGrid.isWalkableAt(x, y), true);
     assert.ok(dungeon.findPath(x, y + 1, secretRoom.cx, secretRoom.cy).length > 0, 'searching and opening the door reaches the treasure room');
