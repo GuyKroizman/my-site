@@ -197,7 +197,7 @@ import {
 import type { ChasmRoom } from "./mapgen";
 import { computeFOV, resolveVision } from "./fov";
 import { applyEffect, createBurningEffect, createWoundedEffect, hasEffect, removeEffect } from "./effects";
-import { loadSfxBuffers, setMusicDucked, sfx, updateMusic } from "./audio";
+import { loadSfxBuffers, playCue, setMusicDucked, sfx, updateMusic } from "./audio";
 import { DEATH_SOUNDS } from "./deathSounds";
 import { selectMusicState, sameMusicState, type MusicState } from "./musicState.ts";
 import { generatePotionTextures, generateDoorThresholdTexture, generateUnknownItemTextures } from "./potionTextures";
@@ -501,6 +501,7 @@ export class Scene0 extends Phaser.Scene {
       this.gateParticles = [];
       this.context.onGateImpact = undefined;
       this.context.onGrassBurn = undefined;
+      this.context.onSound = undefined;
       this.context.onWandZap = undefined;
       this.context.onShockArc = undefined;
       this.context.onLiquidFlameShatter = undefined;
@@ -609,6 +610,9 @@ export class Scene0 extends Phaser.Scene {
     };
     this.context.onSurpriseAttack = (target) => showSurpriseVisual(this, target);
     this.context.onGrassBurn = cells => showGrassBurn(this, this.context, cells);
+    this.context.onSound = (cue, tile) => {
+      if (!tile || this.context.visibleTiles.has(`${tile.x},${tile.y}`)) playCue(cue);
+    };
     this.context.onWandZap = (zap, onImpact) => showWandZap(this, this.context, zap, onImpact);
     this.context.onShockArc = zap => showShockArc(this, this.context, zap);
     this.context.onPotionSplash = ({ cells, kind }) => {

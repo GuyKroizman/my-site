@@ -66,6 +66,8 @@ export type GameContext = {
   upstairsX?: number;
   upstairsY?: number;
   onAscend?: () => void;
+  // World sounds supply a tile so the scene can suppress unseen events.
+  onSound?: (cue: import('./soundCues').SoundCue, tile?: { x: number; y: number }) => void;
   // Scene owns monster construction; terrain requests one bounded reinforcement.
   onSummonTrap?: (x: number, y: number) => boolean;
   // Fires after a real monster (never an item or decoy) is removed. The scene

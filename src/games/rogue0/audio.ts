@@ -1,4 +1,4 @@
-// Procedural retro sound effects using the Web Audio API (no audio files),
+// Procedural and sampled sound effects using the Web Audio API,
 // plus a music engine that plays real instrument samples sequenced in code.
 
 // The .ts extension is required by the node test loader; the repo already
@@ -7,6 +7,7 @@ import { loadInstruments, playNote, stopAllInstruments } from './musicInstrument
 import { musicProvider, resetMusicComposer, setMusicState } from './musicComposer.ts';
 import type { MusicNoteEvent } from './musicComposer.ts';
 import type { MusicState } from './musicState.ts';
+import { CUE_RATE, renderLayers, soundCues, type SoundCue } from './soundCues.ts';
 import type { EquipSoundKind } from './inventory.ts';
 
 export type { MusicNoteEvent } from './musicComposer.ts';
@@ -390,13 +391,14 @@ export function loadSfxBuffers(entries: Record<string, string>): Promise<void> {
 // Recorded clips are normalized to full scale, so the default gain is kept
 // below 1. The skeleton death clip was tuned down to 0.64 (80% of the
 // original 0.8) after playtesting it as too loud next to the procedural SFX.
-export function playSfxBuffer(key: string, volume = 0.64, delay = 0): boolean {
+export function playSfxBuffer(key: string, volume = 0.64, delay = 0, rate = 1): boolean {
   const c = getCtx();
   if (!c || muted) return false;
   const buffer = sfxBuffers.get(key);
   if (!buffer) return false;
   const source = c.createBufferSource();
   source.buffer = buffer;
+  source.playbackRate.value = rate;
   const gain = c.createGain();
   // The flask's sharp opening pop needs less gain than the skeleton's rattle.
   const clipVolume = key === 'flask-burst' ? volume * 0.65 : volume;
@@ -405,6 +407,26 @@ export function playSfxBuffer(key: string, volume = 0.64, delay = 0): boolean {
   gain.connect(c.destination);
   source.start(c.currentTime + delay);
   return true;
+}
+
+// Rotate through subtle tuning variations without consuming gameplay randomness.
+const variations = [1, .956, 1.035, .982, 1.057];
+const nextVariation = new Map<SoundCue, number>();
+export function playCue(id: SoundCue, volume = 1, variation?: number): void {
+  if (muted) return;
+  const c = getCtx();
+  if (!c) return;
+  const key = `cue:${id}`;
+  if (!sfxBuffers.has(key)) {
+    const cue = soundCues[id];
+    const data = renderLayers(cue.layers, cue.peak);
+    const buffer = c.createBuffer(1, data.length, CUE_RATE);
+    buffer.copyToChannel(data, 0);
+    sfxBuffers.set(key, buffer);
+  }
+  const index = variation ?? nextVariation.get(id) ?? 0;
+  nextVariation.set(id, (index + 1) % variations.length);
+  playSfxBuffer(key, volume, 0, variations[index]);
 }
 
 // ---------------------------------------------------------------------------

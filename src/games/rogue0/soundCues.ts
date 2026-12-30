@@ -1,0 +1,53 @@
+// Short mono one-shots, rendered once per cue. Seconds, Hz, linear amplitude.
+// A fixed noise seed keeps sound design reproducible and out of combat RNG.
+export const CUE_RATE = 44100;
+export function voice(at: number, duration: number, gain: number, from: number, to = from, attack = .001, noise = 0) {
+  return { at, duration, gain, from, to, attack, noise };
+}
+export function air(at: number, duration: number, gain: number, from: number, to = from, attack = .001) {
+  return voice(at, duration, gain, from, to, attack, 1);
+}
+export type Layer = ReturnType<typeof voice>;
+
+export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayBuffer> {
+  const samples = new Float32Array(Math.ceil(CUE_RATE * Math.max(...layers.map(l => l.at + l.duration))));
+  let seed = 317;
+  for (const l of layers) {
+    const start = Math.round(l.at * CUE_RATE);
+    const length = Math.floor(l.duration * CUE_RATE);
+    const attack = Math.max(1, l.attack * CUE_RATE);
+    let phase = 0, low = 0, band = 0;
+    const ratio = (l.to / l.from) ** (1 / length);
+    let hz = l.from;
+    for (let i = 0; i < length; i++, hz *= ratio) {
+      const envelope = i < attack ? i / attack : Math.exp(-6 * (i - attack) / (length - attack));
+      const radians = 2 * Math.PI * hz / CUE_RATE;
+      let value: number;
+      if (l.noise) {
+        // Swept band-pass. Limit the state-variable filter to its stable range.
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const f = Math.min(.9, radians);
+        low += f * band;
+        band += f * (seed / 2147483648 - 1 - low - .65 * band);
+        value = band / Math.sqrt(f);
+      } else {
+        phase += radians;
+        value = Math.sin(phase);
+      }
+      samples[start + i] += l.gain * envelope * value;
+    }
+  }
+  let maximum = 0;
+  for (const value of samples) maximum = Math.max(maximum, Math.abs(value));
+  if (maximum) for (let i = 0; i < samples.length; i++) samples[i] *= peak / maximum;
+  return samples;
+}
+
+export const soundCues = {
+  lightning: { label: 'Wand of Lightning', peak: .32, layers: [
+    air(0, .072, 1, 5200, 1800), voice(0, .095, .6, 1850, 165),
+    air(.014, .29, .85, 340, 82), air(.038, .039, .7, 3900),
+    air(.073, .057, .42, 2800), voice(.074, .11, .28, 960, 90),
+  ] },
+};
+export type SoundCue = keyof typeof soundCues;
