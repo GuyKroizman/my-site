@@ -59,6 +59,7 @@ export default class Chest extends Entity {
         Math.max(Math.abs(player.x - this.x), Math.abs(player.y - this.y)) > 1 ||
         !dungeon.canStepBetween(player.x, player.y, this.x, this.y, player)) return false;
     this.opened = true;
+    context.onSound?.('chest');
     player.walkPath = [];
     player.inputBuffer = [];
     const index = context.entities.indexOf(this);

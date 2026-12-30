@@ -1,7 +1,8 @@
+import chest from './assets/audio/cues/chest.ogg';
 import doorOpen from './assets/audio/cues/doorOpen.ogg';
 import doorClose from './assets/audio/cues/doorClose.ogg';
 import shatter from './assets/audio/cues/shatter.ogg';
 import type { SoundCue } from './soundCues';
 
 // Keep URL imports separate from the browser-independent sound renderer.
-export const cueSamples = { shatter, doorOpen, doorClose } satisfies Partial<Record<SoundCue, string>>;
+export const cueSamples = { shatter, doorOpen, doorClose, chest } satisfies Partial<Record<SoundCue, string>>;

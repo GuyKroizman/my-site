@@ -44,6 +44,11 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  chest: { label: 'Treasure chest', peak: .19, layers: [
+    air(0, .04, .66, 1800), voice(.004, .12, .45, 950, 790), air(.026, .084, .79, 690),
+    voice(.03, .117, .54, 310, 163), air(.078, .19, .27, 390, 760, .043),
+    voice(.18, .23, .41, 1010), voice(.222, .28, .29, 1520), voice(.271, .27, .2, 2020),
+  ] },
   doorOpen: { label: 'Door opening', peak: .215, layers: [
     air(0, .048, .92, 2100), voice(.001, .085, .53, 674, 310),
     air(.043, .18, .86, 320, 156), voice(.042, .16, .65, 226, 128),

@@ -53,5 +53,6 @@ function hinge(at, duration, pitch) {
   return layers;
 }
 render('doorOpen', hinge(.052, .32, 424));
+render('chest', [...hinge(.036, .146, 645), air(.16, .083, .55, 445), voice(.16, .13, .55, 220, 144)]);
 render('doorClose', [voice(.042, .2, .34, 356), voice(.044, .16, .28, 491),
   air(.083, .03, .61, 2360), voice(.084, .094, .4, 728), air(.105, .084, .43, 340)]);

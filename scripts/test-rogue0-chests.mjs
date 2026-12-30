@@ -95,6 +95,8 @@ try {
     assert.equal(chest.textureKey, 'chest-closed', 'chests draw the generated chest art');
     assert.equal(chest.spriteFrame, 0, 'the generated texture is a single frame');
     assert.equal(player.addItem(chest), false, 'chests cannot enter inventory');
+    const heard = [];
+    context.onSound = id => heard.push(id);
     ready(false); assert.equal(chest.openContainer(), false); ready(true);
     player.x = 0; assert.equal(chest.openContainer(), false, 'must be adjacent'); player.x = 1;
     passable = false; assert.equal(chest.openContainer(), false, 'cannot open diagonally through blocked corners'); passable = true;
@@ -104,6 +106,7 @@ try {
     assert.deepEqual(context.entities, [content]);
     assert.deepEqual([content.x, content.y], [2, 1]);
     ready(true); assert.equal(chest.openContainer(), false, 'cannot collect a chest twice');
+    assert.deepEqual(heard, ['chest'], 'only a successful open moves the latch');
     assert.equal(turns(), 1);
   }
   for (const mode of ['keyboard', 'auto-walk']) {
