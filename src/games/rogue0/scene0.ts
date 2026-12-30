@@ -1773,6 +1773,7 @@ export class Scene0 extends Phaser.Scene {
     player.inputBuffer = []; player.walkPath = []; player.walkTargetEntity = undefined;
     if (terrain.getTileState(x, y)?.portal !== 'open') {
       terrain.setFeature(x, y, 'portal', { portal: 'open' });
+      context.onSound?.('storeDoor');
       this.syncFeatures();
       dungeon.log(context, 'The strange door opens, revealing a swirling portal. Move toward it again to enter.');
       player.spendTurn('openDoor');

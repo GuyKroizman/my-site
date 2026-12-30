@@ -1,6 +1,7 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('portal');
 import assert from 'node:assert/strict';
+import { loadLogic } from './lib/rogue0-logic-loader.mjs';
 import { placeStorePortal } from '../src/games/rogue0/store/portal.ts';
 import { generateMap } from '../src/games/rogue0/mapgen.ts';
 import { createTerrain } from '../src/games/rogue0/terrain.ts';
@@ -69,6 +70,31 @@ for (let floor = 1; floor <= 26; floor++) {
     assert.equal(placeStorePortal(floor, blank(), features, spawn), undefined, `no store on floor ${floor}`);
     assert.deepEqual(features, []);
   }
+}
+// The first bump opens the door; the second enters an already open store.
+{
+  const terrain = createTerrain();
+  terrain.setFeature(5, 5, 'portal', { portal: 'closed' });
+  const { Scene0 } = loadLogic('src/games/rogue0/scene0.ts', {
+    Phaser: { Scene: class {} }, terrainFor: () => terrain, isModalOpen,
+    dungeon: { log() {} }, ensureShopState() {},
+  });
+  const heard = [];
+  const player = { x: 5, y: 6, canAct: () => true, spendTurn() {}, exitCursorModes() {} };
+  const scene = Object.create(Scene0.prototype);
+  scene.context = { player, entities: [player], portal: { x: 5, y: 5 }, onSound: cue => heard.push(cue) };
+  scene.syncFeatures = () => {};
+  scene.scene = { sleep() {}, launch() {}, bringToTop() {}, pause() {} };
+  player.moving = true;
+  scene.tryStoreDoor(5, 5);
+  assert.deepEqual(heard, [], 'a blocked bump is silent');
+  player.moving = false;
+  scene.tryStoreDoor(5, 5);
+  assert.equal(terrain.getTileState(5, 5).portal, 'open');
+  assert.deepEqual(heard, ['storeDoor']);
+  scene.tryStoreDoor(5, 5);
+  assert.equal(scene.context.storeOpen, true);
+  assert.deepEqual(heard, ['storeDoor'], 'entering does not ring the bell again');
 }
 const generated7 = generateMap(7);
 assert.equal(placeStorePortal(7, generated7.map, generated7.features.slice(), { x: 20, y: 20 }), undefined);

@@ -43,6 +43,17 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
   return samples;
 }
 
+const doorOpening = [
+  // Handle takes up slack, then the latch slides clear of the strike plate.
+  air(0, .039, .41, 2250, 1430, .002), voice(.002, .047, .27, 1050, 995),
+  air(.012, .081, .3, 890, 1720, .026), air(.052, .049, .55, 2800, 1250, .002),
+  voice(.053, .064, .35, 716, 685), voice(.054, .039, .17, 1640, 1600),
+  voice(.057, .085, .32, 422, 399, .004),
+  // Light friction as the leaf swings free. No closing thump or end stop.
+  air(.071, .265, .26, 620, 990, .037), air(.088, .375, .18, 1450, 780, .097),
+  air(.119, .35, .18, 490, 670, .098),
+];
+
 export const soundCues = {
   uiClick: { label: 'Button / tab', peak: .043, layers: [
     // A soft wooden key: rounded attack, very little high-frequency noise.
@@ -115,15 +126,12 @@ export const soundCues = {
     voice(.03, .117, .54, 310, 163), air(.078, .19, .27, 390, 760, .043),
     voice(.18, .23, .41, 1010), voice(.222, .28, .29, 1520), voice(.271, .27, .2, 2020),
   ] },
-  doorOpen: { label: 'Door opening', peak: .175, layers: [
-    // Handle takes up slack, then the latch slides clear of the strike plate.
-    air(0, .039, .41, 2250, 1430, .002), voice(.002, .047, .27, 1050, 995),
-    air(.012, .081, .3, 890, 1720, .026), air(.052, .049, .55, 2800, 1250, .002),
-    voice(.053, .064, .35, 716, 685), voice(.054, .039, .17, 1640, 1600),
-    voice(.057, .085, .32, 422, 399, .004),
-    // Light friction as the leaf swings free. No closing thump or end stop.
-    air(.071, .265, .26, 620, 990, .037), air(.088, .375, .18, 1450, 780, .097),
-    air(.119, .35, .18, 490, 670, .098),
+  doorOpen: { label: 'Door opening', peak: .175, layers: doorOpening },
+  storeDoor: { label: 'Store door opening', peak: .175, layers: [
+    ...doorOpening,
+    // A small brass bell swings once, then taps more softly on the return.
+    voice(.115, .78, .31, 1180), voice(.116, .55, .14, 2426), voice(.115, .24, .09, 3630),
+    voice(.264, .69, .17, 1183), voice(.265, .39, .075, 2429), air(.264, .033, .12, 2800),
   ] },
   doorClose: { label: 'Door closing', peak: .23, layers: [
     air(0, .1, .43, 460, 250, .036), air(.041, .13, .96, 420, 190),

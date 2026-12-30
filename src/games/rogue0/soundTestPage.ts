@@ -17,7 +17,7 @@ cueRates.forEach((rate, index) => variation.add(new Option(`${rate.toFixed(3)}×
 const groups = {
   'Wands': ['lightning', 'firebolt', 'frost', 'blast'],
   'Combat & magic': ['miss', 'critical', 'wallSlam', 'shatter', 'ignite', 'freeze', 'teleport', 'arrow'],
-  'Exploration': ['gold', 'doorOpen', 'doorClose', 'chest', 'waterStep', 'grassStep', 'discovery'],
+  'Exploration': ['gold', 'doorOpen', 'doorClose', 'storeDoor', 'chest', 'waterStep', 'grassStep', 'discovery'],
   'Hazards': ['plate', 'alarm', 'monsterFall', 'fall', 'itemFall'],
   'Interface': ['uiClick'],
 } satisfies Record<string, SoundCue[]>;
