@@ -167,7 +167,7 @@ for (const id of Object.keys(registry)) {
     hit: () => calls.push('hit'), surpriseHit: () => calls.push('surpriseHit'),
   };
   const dungeon = loadLogic('src/games/rogue0/dungeon.ts', { sfx }).default;
-  const context = { scene: {} };
+  const context = { scene: {}, onSound: id => calls.push(id) };
   const player = { type: 'player' };
   dungeon.applyHitEffects(context, player);
   assert.deepEqual(calls, ['hurt'], 'damaging player hits play the hurt sound');
@@ -175,6 +175,10 @@ for (const id of Object.keys(registry)) {
   assert.deepEqual(calls, ['hurt', 'deflect'], 'absorbed player hits play the deflect sound instead');
   dungeon.applyHitEffects(context, { type: 'enemy' });
   assert.deepEqual(calls, ['hurt', 'deflect', 'hit'], 'monster hits keep their existing impact sound');
+  calls.length = 0;
+  dungeon.applyHitEffects(context, player, false, true, true);
+  dungeon.applyHitEffects(context, player, false, false, true);
+  assert.deepEqual(calls, ['critical', 'hurt', 'deflect'], 'accent only damaging critical strikes');
 }
 
 console.log('Rogue0 combat pipeline: hook order, misses, absorption, invisibility, death, explicit wand policy, damage overrides, bonus damage, hit audio and stable save aliases passed');

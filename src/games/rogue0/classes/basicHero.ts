@@ -732,7 +732,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
                 result.damage > 0);
             },
             afterEffects: () => {
-              if (isEnemyVisible(context, enemy)) dungeon.applyHitEffects(context, enemy, result.surprise);
+              if (isEnemyVisible(context, enemy)) dungeon.applyHitEffects(context, enemy, result.surprise, result.damage > 0, result.crit);
             }
           });
         } else if (isGateGlyph && gateZapRaises(item.damageType, damage)) {

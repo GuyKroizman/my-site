@@ -44,6 +44,11 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  critical: { label: 'Critical hit • accent', peak: .29, layers: [
+    voice(0, .23, 1, 215, 51), air(.003, .17, .9, 700, 90),
+    air(.024, .068, .85, 3200, 900), voice(.024, .16, .33, 1370, 890),
+    voice(.025, .13, .14, 2270, 1750), voice(.033, .21, .55, 125, 46),
+  ] },
   miss: { label: 'Attack miss', peak: .135, layers: [
     air(0, .15, 1, 1750, 270, .038), air(.017, .11, .34, 4500, 1100, .025),
     voice(.006, .125, .17, 480, 116, .035),

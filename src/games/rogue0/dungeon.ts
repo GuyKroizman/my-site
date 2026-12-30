@@ -1917,7 +1917,7 @@ const dungeon = {
           if (seenVictim) spawnEntityFloatingText(victim, `-${result.damage}`);
           announceHit(context, victim,
             `${prefix}${attacker.type === "player" ? "You hit" : `${attacker.name} hits`} ${victim.type === "player" ? "you" : victim.name} for ${result.damage} ${result.damageType} damage.`, true);
-          if (seenVictim) this.applyHitEffects(context, victim, result.surprise);
+          if (seenVictim) this.applyHitEffects(context, victim, result.surprise, true, result.crit);
         } else {
           announceHit(context, victim,
             `${prefix}${attacker.type === "player" ? "You hit" : `${attacker.name} hits`} ${victim.type === "player" ? "you" : victim.name} for no damage.`);
@@ -1956,8 +1956,9 @@ const dungeon = {
     context.messages = context.messages.slice(0, 20);
   },
 
-  applyHitEffects: function (context: GameContext, victim: Entity, surprise = false, damaged = true): void {
+  applyHitEffects: function (context: GameContext, victim: Entity, surprise = false, damaged = true, critical = false): void {
     if (!context.scene) return;
+    if (critical && damaged) context.onSound?.('critical');
 
     if (victim.type === "player") {
       if (damaged) sfx.hurt();
