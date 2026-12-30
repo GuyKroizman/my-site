@@ -7,7 +7,7 @@
 import type { Entity } from "./entity";
 import type { GameContext } from "./context";
 import { canSee } from "./fov";
-import { announceMiss } from './combatFeedback';
+import { announceMiss, isEnemyVisible } from './combatFeedback';
 import { terrainFor } from './terrain';
 import {
   hasEffect,
@@ -121,6 +121,9 @@ export function resolveAttack(
     const evasion = defender.effectiveEvasion ?? defender.evasion;
     if (roll >= accuracy - evasion) {
       const playerAttack = attacker.type === "player" && defender.type === "enemy";
+      if (defender.type === 'player' || (playerAttack && isEnemyVisible(context, defender))) {
+        context.onSound?.('miss');
+      }
       if (evasion > 0) {
         const text = `${defender.type === "player" ? "You dodge" : `${defender.name} dodges`} ${attacker.type === "player" ? "your" : `${attacker.name}'s`} attack.`;
         if (playerAttack) announceMiss(context, defender, text);

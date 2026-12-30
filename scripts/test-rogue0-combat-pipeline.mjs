@@ -108,6 +108,13 @@ try {
   assert.equal(rolls, 1);
   attacker.accuracy = 0;
   assert.equal(resolveAttack(context, attacker, target, { baseDamage: roll }).hit, false);
+  const sounds = [];
+  context.onSound = id => sounds.push(id);
+  resolveAttack(context, attacker, target);
+  assert.deepEqual(sounds, [], 'misses beyond sight do not play a nearby swish');
+  context.visibleTiles.add('2,1');
+  resolveAttack(context, attacker, target);
+  assert.deepEqual(sounds, ['miss']);
   assert.equal(rolls, 1, 'missed throws do not consume another random damage roll');
   attacker.accuracy = 100;
   attacker.effects = [{ id: 'weakened' }];
