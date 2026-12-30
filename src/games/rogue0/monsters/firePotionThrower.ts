@@ -166,15 +166,17 @@ export default class FirePotionThrower extends Monster {
       tryFuseWands(context, cell.x, cell.y);
     }
     // The flask is thrown; the floor splash follows the flight.
+    const impact = { x: this.targetX, y: this.targetY };
     let arrived = false;
     const splash = () => {
       if (arrived) return;
       arrived = true;
+      context.onSound?.('shatter', impact);
       context.onPotionSplash?.({ cells, kind: 'fire' });
     };
     context.onFirePotionThrown?.({
       from: { x: this.x!, y: this.y! },
-      to: { x: this.targetX, y: this.targetY },
+      to: impact,
       onArrived: splash,
     });
     if (!context.onFirePotionThrown) splash();

@@ -138,7 +138,10 @@ for (const kind of ['ScrollOfUpgrade', 'antidote']) {
   const { context, hero } = setup(enemy);
   const potion = { type: 'item', name: 'Potion of Healing', displayName: 'Potion of Healing',
     consumable: true, count: 1 };
+  const sounds = [];
+  context.onSound = (id, tile) => sounds.push([id, tile]);
   hero.resolveThrowLanding(potion, 3, 3);
+  assert.deepEqual(sounds, [['shatter', { x: 3, y: 3 }]]);
   assert.equal(enemy.healthPoints, 12);
   assert.deepEqual(removed, [potion], 'a potion is consumed by its splash');
   assert.equal(context.entities.includes(potion), false);

@@ -44,6 +44,10 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  shatter: { label: 'Potion shatter', peak: .245, layers: [
+    air(0, .077, 1, 4800, 1200), voice(0, .19, .43, 1920), voice(.006, .11, .31, 3180),
+    air(.016, .24, .8, 950, 280, .023), air(.04, .19, .51, 2650, 570),
+  ] },
   critical: { label: 'Critical hit • accent', peak: .29, layers: [
     voice(0, .23, 1, 215, 51), air(.003, .17, .9, 700, 90),
     air(.024, .068, .85, 3200, 900), voice(.024, .16, .33, 1370, 890),

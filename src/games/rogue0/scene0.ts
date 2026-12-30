@@ -198,6 +198,7 @@ import type { ChasmRoom } from "./mapgen";
 import { computeFOV, resolveVision } from "./fov";
 import { applyEffect, createBurningEffect, createWoundedEffect, hasEffect, removeEffect } from "./effects";
 import { loadSfxBuffers, playCue, setMusicDucked, sfx, updateMusic } from "./audio";
+import { cueSamples } from './cueSamples';
 import { DEATH_SOUNDS } from "./deathSounds";
 import { selectMusicState, sameMusicState, type MusicState } from "./musicState.ts";
 import { generatePotionTextures, generateDoorThresholdTexture, generateUnknownItemTextures } from "./potionTextures";
@@ -465,9 +466,9 @@ export class Scene0 extends Phaser.Scene {
 
   create() {
     generatePortalTexture(this);
-    // Preload recorded death clips now so the first kill plays instantly.
-    void loadSfxBuffers(DEATH_SOUNDS).catch((error) => {
-      console.warn('Death sound clips could not be preloaded:', error);
+    // Short procedural fallbacks cover slow or unsupported OGG decoding.
+    void loadSfxBuffers({ ...DEATH_SOUNDS, ...cueSamples }).catch((error) => {
+      console.warn('Sound clips could not be preloaded:', error);
     });
     this.events.once("shutdown", () => {
       clearMonsterSleepVisuals(this);

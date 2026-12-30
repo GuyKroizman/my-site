@@ -416,7 +416,8 @@ export function playCue(id: SoundCue, volume = 1, variation?: number): void {
   if (muted) return;
   const c = getCtx();
   if (!c) return;
-  const key = `cue:${id}`;
+  // A late fetch can replace the fallback even after the first play.
+  const key = sfxBuffers.has(id) ? id : `cue:${id}`;
   if (!sfxBuffers.has(key)) {
     const cue = soundCues[id];
     const data = renderLayers(cue.layers, cue.peak);

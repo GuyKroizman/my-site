@@ -984,6 +984,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
     const terrain = terrainFor(context);
     const level = context.currentLevel?.length ? context.currentLevel : (dungeon.getCurrentLevel?.() ?? []);
     const { origin, cells } = potionSplashCells(level, terrain, x, y, this.x!, this.y!);
+    context.onSound?.('shatter', origin);
     const fire = item.name === 'Potion of Liquid Flame';
     const frost = item.name === 'Potion of Frost';
     if (fire || frost) {
