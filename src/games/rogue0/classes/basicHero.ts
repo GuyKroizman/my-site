@@ -813,9 +813,13 @@ export default class BasicHero extends Entity implements HeroControlHost {
       this.zapping = false;
       this.spendTurn("use");
 
-      if (item.damageType === 'shock') context.onSound?.('lightning');
-      if (item.damageType === 'fire') context.onSound?.('firebolt');
-      if (item.damageType === 'ice') context.onSound?.('frost');
+      // Launch sound belongs to the caster, even when the target is unseen.
+      switch (item.damageType) {
+        case 'shock': context.onSound?.('lightning'); break;
+        case 'fire': context.onSound?.('firebolt'); break;
+        case 'ice': context.onSound?.('frost'); break;
+        case 'magic': context.onSound?.('blast'); break;
+      }
       if (context.onWandZap) {
         this.moving = true;
         context.onWandZap({ fromX: this.x, fromY: this.y, toX: tx, toY: ty, damageType: item.damageType }, applyImpact);

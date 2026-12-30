@@ -44,6 +44,10 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  blast: { label: 'Wand of Blast', peak: .34, layers: [
+    air(0, .095, .8, 1600, 350), voice(.002, .31, .92, 205, 42, .005),
+    air(.01, .41, 1, 260, 62), voice(.018, .24, .41, 370, 71), air(.095, .26, .22, 540, 120, .013),
+  ] },
   frost: { label: 'Wand of Frost', peak: .21, layers: [
     air(0, .28, .48, 3600, 730, .025), voice(0, .21, .4, 1700, 630, .008),
     ...[1290, 1980, 3080, 3960].map((hz, i) => voice(.018 * i, .32, .36 - .05 * i, hz, hz * 1.015)),

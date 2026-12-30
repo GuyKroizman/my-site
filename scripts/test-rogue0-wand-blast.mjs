@@ -71,6 +71,21 @@ function fixture(enemyX = 5, enemyY = 5, width = 14, height = 12) {
   return { context, hero, enemy, wand, level, tiles: terrainFor(context), fire, impact: () => impact?.() };
 }
 
+// Announce the cast, not a later, possibly hidden impact.
+for (const [element, cue] of Object.entries({ magic: 'blast', ice: 'frost', fire: 'firebolt', shock: 'lightning' })) {
+  const f = fixture();
+  const heard = [];
+  f.context.onSound = id => heard.push(id);
+  f.hero.cancelThrow = () => {};
+  f.wand.damageType = element;
+  f.wand.charges = 0;
+  f.fire();
+  assert.deepEqual(heard, []);
+  f.wand.charges = 1;
+  f.fire();
+  assert.deepEqual(heard, [cue]);
+}
+
 // Full firing route: one charge/action, bolt landing gates displacement, no damage.
 {
   const f = fixture();
