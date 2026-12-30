@@ -235,11 +235,14 @@ body {
   padding: 30px 34px 32px;
 }
 
-/* Intro screen: no bounding box; content sits directly on the scene. */
+/* Keep the artwork visible around the menu and through its dark backing. */
 .rogue0-panel.rogue0-intro {
+  --r0-muted: #d5cbbc;
+  max-width: 400px;
+  text-align: center;
   border: none;
-  box-shadow: none;
-  background: transparent;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  background: rgba(13, 11, 16, 0.82);
   position: relative;
   z-index: 1;
 }
@@ -502,6 +505,7 @@ body {
 
 .rogue0-run-stats {
   display: grid;
+  text-align: left;
   grid-template-columns: 1fr auto;
   gap: 2px 16px;
   width: min(100%, 280px);
