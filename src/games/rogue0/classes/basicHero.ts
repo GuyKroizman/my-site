@@ -814,6 +814,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
       this.spendTurn("use");
 
       if (item.damageType === 'shock') context.onSound?.('lightning');
+      if (item.damageType === 'fire') context.onSound?.('firebolt');
       if (context.onWandZap) {
         this.moving = true;
         context.onWandZap({ fromX: this.x, fromY: this.y, toX: tx, toY: ty, damageType: item.damageType }, applyImpact);

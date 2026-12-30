@@ -44,6 +44,11 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  firebolt: { label: 'Wand of Firebolt', peak: .28, layers: [
+    air(0, .24, .65, 360, 2600, .054), voice(.004, .15, .26, 150, 660, .02),
+    air(.064, .38, 1, 470, 85, .009), voice(.064, .22, .44, 152, 48),
+    air(.083, .09, .27, 3700), air(.118, .06, .23, 2350), air(.19, .086, .16, 3200),
+  ] },
   lightning: { label: 'Wand of Lightning', peak: .32, layers: [
     air(0, .072, 1, 5200, 1800), voice(0, .095, .6, 1850, 165),
     air(.014, .29, .85, 340, 82), air(.038, .039, .7, 3900),
