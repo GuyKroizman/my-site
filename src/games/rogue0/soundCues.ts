@@ -44,6 +44,15 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  fall: { label: 'Chasm fall', peak: .215, layers: [
+    air(0, .56, .72, 1470, 120, .055), voice(.006, .57, .52, 740, 65, .06),
+    voice(.08, .57, .19, 694, 49, .048), air(.332, .44, .42, 420, 82, .017),
+    voice(.338, .32, .29, 144, 48), air(.472, .36, .16, 276, 72),
+  ] },
+  itemFall: { label: 'Item into chasm', peak: .115, layers: [
+    voice(0, .36, .5, 1280, 164, .023), air(.006, .34, .43, 1760, 340, .028),
+    air(.229, .11, .24, 880, 310), voice(.228, .18, .16, 359, 267),
+  ] },
   arrow: { label: 'Arrow release', peak: .2, layers: [
     air(.009, .044, .93, 2400, 920), voice(.009, .12, .64, 350, 152),
     voice(.011, .101, .39, 706, 311), voice(.012, .085, .32, 1060, 461),

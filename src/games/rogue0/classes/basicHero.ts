@@ -964,6 +964,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
     // Items that land in a chasm drop through to the floor below. Checked
     // before the terrain potions so a flask can't splash the void from the rim.
     if (terrainFor(this.context).getFeature(tx, ty) === "chasm") {
+      context.onSound?.('itemFall', { x: tx, y: ty });
       const landsBelow = stashChasmFallen(context, item);
       removeEntity(context, item);
       dungeon.log(context, landsBelow

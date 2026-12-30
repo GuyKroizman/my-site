@@ -876,6 +876,8 @@ for (const feature of ['water', 'grass', 'dart', 'arrow']) {
 // Confirmed chasm steps share contacts and the existing fall path.
 {
   const { ctx, flyer } = flightSetup();
+  const heard = [];
+  ctx.onSound = id => heard.push(id);
   assert.equal(flightDungeon.stepIntoChasm(ctx, flyer, 4, 2), false, 'no distant steps');
   assert.equal(flightDungeon.stepIntoChasm(ctx, flyer, 2, 1), false, 'no walls');
   assert.equal(flightDungeon.stepIntoChasm(ctx, flyer, 1, 2), false, 'only chasms');
@@ -892,6 +894,7 @@ for (const feature of ['water', 'grass', 'dart', 'arrow']) {
   assert.equal(flightDungeon.stepIntoChasm(ctx, flyer, 3, 2), true);
   assert.deepEqual([flyer.x, flyer.y], [3, 2]);
   assert.equal(ctx.pendingFall, true, 'fall deferred out of the scheduler');
+  assert.deepEqual(heard, ['doorClose', 'fall'], 'only the actual fall sounds, after the door closes');
   assert.equal(flyer.healthPoints, 10, 'arrival resolves damage exactly once, not here');
   assert.equal(tiles.getDoorState(2, 2), 'closed', 'stepping out closes the departure door');
   assert.equal(flightDungeon.pathGrid.isWalkableAt(3, 2), false);

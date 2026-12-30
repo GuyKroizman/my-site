@@ -1025,6 +1025,7 @@ const dungeon = {
       }
       if (context.pendingFall) return;
       context.pendingFall = true;
+      context.onSound?.('fall');
       entity.actionReady = false;
       const sprite = entity.sprite;
       if (sprite && context.scene?.tweens?.add &&
@@ -1055,6 +1056,7 @@ const dungeon = {
       }
     } else if (entity.type === "enemy") {
       // Killed by the fall: loot drops into the chasm, not onto the void tile.
+      if (isEnemyVisible(context, entity)) context.onSound?.('fall');
       entity.fellIntoChasm = true;
       const sprite = entity.sprite;
       if (sprite && context.scene) {

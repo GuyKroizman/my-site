@@ -1316,7 +1316,8 @@ export class Scene0 extends Phaser.Scene {
     if (blinkFall) {
       // The stone is consumed by the throw; the hero is carried through the
       // chasm unharmed and set down at a random walkable spot below.
-      this.descend();
+      this.context.onSound?.('fall');
+      this.descend('fall');
       if (this.ended) return;
       const tile = player.x !== undefined && player.y !== undefined
         ? dungeon.randomWalkableTile(this.context, player.x, player.y)
@@ -1327,7 +1328,7 @@ export class Scene0 extends Phaser.Scene {
       return;
     }
     const damage = Math.max(1, Math.ceil(player.maxHealthPoints * FALL_DAMAGE_FRACTION));
-    this.descend();
+    this.descend('fall');
     dungeon.log(this.context,
       `You fall to floor ${this.context.floor} and take ${damage} damage! Your wounds will keep bleeding.`);
     player.takeDamage(damage);
@@ -1342,7 +1343,7 @@ export class Scene0 extends Phaser.Scene {
       FALL_WOUND_DURATION, woundDamageForFloor(this.context.floor)));
   }
 
-  private descend() {
+  private descend(via: 'stairs' | 'fall' = 'stairs') {
     if (this.ended) return;
 
     if (bossSealsFloor(this.context)) {
@@ -1364,7 +1365,7 @@ export class Scene0 extends Phaser.Scene {
     if (saved) {
       this.restoreFloor(next, saved, saved.up);
       this.resetCameraToPlayer();
-      sfx.stairs();
+      if (via === 'stairs') sfx.stairs();
       dungeon.log(this.context, `You descend to floor ${next}.`);
       return;
     }
@@ -1377,7 +1378,7 @@ export class Scene0 extends Phaser.Scene {
     dungeon.initialize(this.context, levelArray);
     this.setupFloor(next, levelArray, spawn, stairs);
     this.resetCameraToPlayer();
-    sfx.stairs();
+    if (via === 'stairs') sfx.stairs();
     dungeon.log(this.context, `You descend to floor ${next}.`);
   }
 
