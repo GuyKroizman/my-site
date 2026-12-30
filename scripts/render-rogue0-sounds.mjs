@@ -78,6 +78,34 @@ for (let i = 0; i < 15; i++) {
 }
 render('shatter', shards);
 
+// The door moves in a single swing, unlike the chest's rattling lid. Excite
+// a pair of narrow resonances with noise for a soft, airy hinge creak rather
+// than a pitched oscillator or a series of low knocks.
+function renderDoorOpen() {
+  const { layers, peak } = soundCues.doorOpen;
+  const pcm = renderLayers(layers, 1);
+  let seed = 9187;
+  for (const [frequency, width, gain] of [[455, 27, .082], [971, 54, .045]]) {
+    const radius = Math.exp(-Math.PI * width / CUE_RATE);
+    let prev = 0, older = 0;
+    const start = Math.round(.081 * CUE_RATE);
+    const length = Math.round(.329 * CUE_RATE);
+    for (let i = 0; i < length; i++) {
+      const x = i / length;
+      const hz = frequency * (1 + .23 * Math.sin(Math.PI * x) + .09 * x);
+      const angle = 2 * Math.PI * hz / CUE_RATE;
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const excitation = (seed / 2147483648 - 1) * 2 * Math.sqrt(1 - radius) * Math.sin(angle);
+      const value = excitation + 2 * radius * Math.cos(angle) * prev - radius * radius * older;
+      older = prev;
+      prev = value;
+      pcm[start + i] += value * gain * Math.sin(Math.PI * x) ** 2;
+    }
+  }
+  writeClip('doorOpen', pcm.map(v => v * peak));
+}
+renderDoorOpen();
+
 // Dry hinges stick and slip. Each pulse excites the same wooden body, but
 // the spacing and high resonances change with the speed of the swing.
 function hinge(at, duration, pitch) {
@@ -91,7 +119,6 @@ function hinge(at, duration, pitch) {
   }
   return layers;
 }
-render('doorOpen', hinge(.052, .32, 424));
 render('chest', [...hinge(.036, .146, 645), air(.16, .083, .55, 445), voice(.16, .13, .55, 220, 144)]);
 render('doorClose', [voice(.042, .2, .34, 356), voice(.044, .16, .28, 491),
   air(.083, .03, .61, 2360), voice(.084, .094, .4, 728), air(.105, .084, .43, 340)]);

@@ -115,10 +115,15 @@ export const soundCues = {
     voice(.03, .117, .54, 310, 163), air(.078, .19, .27, 390, 760, .043),
     voice(.18, .23, .41, 1010), voice(.222, .28, .29, 1520), voice(.271, .27, .2, 2020),
   ] },
-  doorOpen: { label: 'Door opening', peak: .215, layers: [
-    air(0, .048, .92, 2100), voice(.001, .085, .53, 674, 310),
-    air(.043, .18, .86, 320, 156), voice(.042, .16, .65, 226, 128),
-    air(.074, .37, .33, 760, 460, .07), voice(.073, .33, .17, 410, 223, .07),
+  doorOpen: { label: 'Door opening', peak: .175, layers: [
+    // Handle takes up slack, then the latch slides clear of the strike plate.
+    air(0, .039, .41, 2250, 1430, .002), voice(.002, .047, .27, 1050, 995),
+    air(.012, .081, .3, 890, 1720, .026), air(.052, .049, .55, 2800, 1250, .002),
+    voice(.053, .064, .35, 716, 685), voice(.054, .039, .17, 1640, 1600),
+    voice(.057, .085, .32, 422, 399, .004),
+    // Light friction as the leaf swings free. No closing thump or end stop.
+    air(.071, .265, .26, 620, 990, .037), air(.088, .375, .18, 1450, 780, .097),
+    air(.119, .35, .18, 490, 670, .098),
   ] },
   doorClose: { label: 'Door closing', peak: .23, layers: [
     air(0, .1, .43, 460, 250, .036), air(.041, .13, .96, 420, 190),
