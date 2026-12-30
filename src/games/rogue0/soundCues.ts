@@ -44,6 +44,11 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  arrow: { label: 'Arrow release', peak: .2, layers: [
+    air(.009, .044, .93, 2400, 920), voice(.009, .12, .64, 350, 152),
+    voice(.011, .101, .39, 706, 311), voice(.012, .085, .32, 1060, 461),
+    air(.026, .17, .57, 4600, 760, .024), voice(.033, .13, .155, 2140, 480, .011),
+  ] },
   teleport: { label: 'Teleportation', peak: .188, layers: [
     voice(0, .15, .49, 1430, 134, .026), voice(0, .15, .38, 1420, 90, .029),
     air(0, .19, .48, 2500, 330, .048), air(.103, .26, .47, 340, 3400, .044),

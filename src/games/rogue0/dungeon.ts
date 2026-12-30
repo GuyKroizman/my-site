@@ -7,6 +7,7 @@ import { removeEntity } from "./entity";
 import MirrorImage from "./monsters/mirrorImage";
 import { CURSE_PROC_CHANCE } from "./curseData";
 import { sfx } from "./audio";
+import { GOBLIN_ARROW_TEXTURE } from './projectileTextures';
 import { resolveAttack } from "./combat";
 import { announceHit, isEnemyVisible } from './combatFeedback';
 import { applyAttackResult } from './combatApplication';
@@ -548,6 +549,7 @@ const dungeon = {
     actors.sort((a, b) => Math.hypot(a.x! - x, a.y! - y) - Math.hypot(b.x! - x, b.y! - y));
     const target = actors[0];
     this.log(context, "The arrow trap fires!");
+    context.onSound?.('arrow', { x, y });
     if (!target) return true;
     let endX = x, endY = y;
     let victim: Entity | undefined;
@@ -1873,6 +1875,9 @@ const dungeon = {
         attacker.tweens -= 1;
         this.resolveAndApplyAttack(context, attacker, victim, rangedAttack, damageType);
         return;
+      }
+      if (projectileTexture === GOBLIN_ARROW_TEXTURE && isEnemyVisible(context, attacker)) {
+        context.onSound?.('arrow');
       }
       const targetX = context.map.tileToWorldX(victim.x!)!;
       const targetY = context.map.tileToWorldY(victim.y!)!;

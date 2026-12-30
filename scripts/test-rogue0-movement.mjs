@@ -685,7 +685,7 @@ assert.equal(huntAI.enemyCanSeePlayer(hunter), false);
 // Real eight-way pathfinding: room corners, obstacles, doors and trap avoidance.
 const features = new Map();
 const realDungeon = load('src/games/rogue0/dungeon.ts', {
-  PF, bresenhamLine: sight.bresenhamLine, hasEffect,
+  PF, bresenhamLine: sight.bresenhamLine, hasEffect, GOBLIN_ARROW_TEXTURE: 'goblin-arrow',
   tiles: {
     getFeature() {}, getDoorState() {}, getTileState() {}, isBlocking: () => false,
     forEachFeature(fn) { for (const [key, state] of features) fn(...key.split(',').map(Number), state); }
@@ -774,10 +774,17 @@ shotContext.map = { tileToWorldX: x => x * 16, tileToWorldY: y => y * 16 };
 shooter.currentWeapon = () => ({ projectileTexture: 'test-bolt' });
 const originalResolve = realDungeon.resolveAndApplyAttack;
 realDungeon.resolveAndApplyAttack = (ctx, attacker, victim) => { hitVictim = victim; };
+const shotSounds = [];
+shotContext.onSound = id => shotSounds.push(id);
 realDungeon.attackEntity(shotContext, shooter, rear, 1);
+assert.deepEqual(shotSounds, [], 'magic bolts do not twang');
 assert.equal(shotTween.x, 40, 'animation stops at the blocking monster (32 + half-tile origin)');
 shotTween.onComplete();
 assert.equal(hitVictim, front, 'damage targets the blocking monster');
+rear.projectileTexture = 'goblin-arrow';
+realDungeon.attackEntity(shotContext, rear, shooter, 1);
+assert.deepEqual(shotSounds, ['arrow'], 'archers twang at launch');
+shotTween.onComplete();
 realDungeon.resolveAndApplyAttack = originalResolve;
 
 let rangedShots = 0;
