@@ -54,8 +54,10 @@ function bossSealsFloor(context: GameContext): boolean {
 
 // The same latch moves for footfalls, thrown objects and forced movement.
 function pressPlate(context: GameContext, x: number, y: number): boolean {
-  if (!terrainFor(context).activateTrap(x, y)) return false;
+  const tiles = terrainFor(context);
+  if (!tiles.activateTrap(x, y)) return false;
   context.onSound?.('plate', { x, y });
+  if (tiles.getTileState(x, y)?.trapKind === 'alarm') context.onSound?.('alarm', { x, y });
   return true;
 }
 

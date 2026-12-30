@@ -1352,6 +1352,8 @@ for (const trapKind of ['dart', 'fire', 'frost', 'teleport', 'arrow', 'summon', 
     assert.match(tiles.describeTile(tiles.getTileState(2, 2), false),
       trapReusable ? /Reusable/ : /Single-use/);
     tiles.setTrapState(2, 2, 'hidden');
+    const heard = [];
+    ctx.onSound = id => heard.push(id);
     let activations = 0;
     flightDungeon.onTerrainChanged = () => activations++;
     const randomTile = flightDungeon.randomWalkableTile;
@@ -1395,6 +1397,8 @@ for (const trapKind of ['dart', 'fire', 'frost', 'teleport', 'arrow', 'summon', 
     }
     assert.equal(ctx.simulationTime, 0.5, 'no rearming timer or extra action cost');
     assert.equal(summons, trapKind === 'summon' ? (trapReusable ? 2 : 1) : 0);
+    assert.equal(heard.filter(id => id === 'plate').length, activations);
+    assert.equal(heard.filter(id => id === 'alarm').length, trapKind === 'alarm' ? activations : 0);
     if (trapKind === 'alarm') {
       assert.deepEqual([listeners[0].lastSeenX, listeners[0].lastSeenY], [2, 2], 'inclusive noise radius');
       assert.equal(listeners[0].awareOfPlayer, false, 'noise is not player vision');

@@ -44,6 +44,12 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  alarm: { label: 'Alarm trap', peak: .205, layers: [
+    ...[.043, .207, .371].flatMap(t => [
+      air(t, .038, .58, 2500), voice(t, .42, .52, 826), voice(t, .38, .38, 838),
+      voice(t, .26, .31, 1813), voice(t, .19, .22, 2920), voice(t, .12, .13, 4410),
+    ]),
+  ] },
   plate: { label: 'Pressure plate', peak: .2, layers: [
     air(0, .044, .7, 2350, 900), voice(0, .055, .55, 813, 480),
     air(.024, .089, .91, 540, 160), voice(.025, .081, .76, 253, 124), voice(.03, .065, .27, 1280),
