@@ -323,7 +323,9 @@ const sceneSfx = Object.fromEntries(
     .map(name => [name, () => sceneSounds.push(name)]));
 const sceneTerrain = createTerrain();
 let sceneRemoved = [];
+let touchFirst = false;
 const sceneBindings = {
+  isTouchFirstDevice: () => touchFirst,
   Phaser, dungeon: sceneDungeon, sfx: sceneSfx, PotionOfLiquidFlame: FakeFlask,
   terrainFor: () => sceneTerrain,
   gateDecaySteps, distillerReadyAt, countLiquidFlameFlasks, stairsAccidentTriggers, factoryUpstairsLocked,
@@ -566,7 +568,7 @@ function dialogScene(stage) {
   scene.add = {
     container: () => chain(),
     graphics: () => chain(),
-    text: () => chain({ width: 120, height: 36 })
+    text: (_x, _y, _text, style) => chain({ width: 120, height: 36, style })
   };
   scene.syncFeatures = () => {};
   return { scene, player };
@@ -596,6 +598,8 @@ const statueAt = () => {
   assert.equal(scene.context.dialog?.index, 0);
   assert.equal(player.x, 2, 'engaging leaves the hero on his own tile');
   assert.ok(scene.dialogBubbleBounds, 'the speech bubble is laid out beside Dwij');
+  assert.equal(scene.dialogBubbleText.style.fontSize, '12px');
+  assert.equal(scene.dialogBubbleHint.style.fontSize, '12px');
   // Phone portrait (360 CSS px at zoom 2 => 180 world units wide): the bubble
   // must re-wrap and stay fully on screen instead of spilling off the edge.
   scene.cameras.main.worldView = { x: 0, y: 0, width: 180, height: 422 };
@@ -642,6 +646,14 @@ const statueAt = () => {
   const last = walked.at(-1).split(',').map(Number);
   assert.ok(Math.abs(last[0] - 9) + Math.abs(last[1] - 9) === 1,
     'his last recorded tile stands next to the upstairs he disappears onto');
+}
+
+{
+  touchFirst = true;
+  const { scene } = dialogScene(1);
+  scene.tryTalk(2, 9);
+  assert.equal(scene.dialogBubbleText.style.fontSize, '9.6px');
+  assert.equal(scene.dialogBubbleHint.style.fontSize, '9.6px');
 }
 
 console.log('Factory gate: 6+ fire damage rule, decay and locking, distiller tray timing and cutoff, both-directions stairs accident, Dwij waking, bubble dialogue and departure passed');

@@ -10,7 +10,7 @@ import sandstoneTilesUrl from './assets/terrain/sandstone-tiles.png';
 import crystalTilesUrl from './assets/terrain/crystal-tiles.png';
 import volcanicTilesUrl from './assets/terrain/volcanic-tiles.png';
 import { doorStyleName, doorTextureKeys, dungeonThemeName, WALL_TILE } from './dungeonTheme';
-import { stairsHint } from './uiLabels';
+import { isTouchFirstDevice, stairsHint } from './uiLabels';
 import { dialogBubbleWrapWidth, layoutDialogBubble } from './dialogBubbleLayout';
 
 // One sheet per theme holds both the floor tile and the wall face. Loading it
@@ -1941,12 +1941,13 @@ export class Scene0 extends Phaser.Scene {
     if (!this.dialogBubble) {
       const container = this.add.container(0, 0).setDepth(290);
       const graphics = this.add.graphics();
+      const fontSize = isTouchFirstDevice() ? '9.6px' : '12px';
       const text = this.add.text(0, 0, '', {
-        fontFamily: 'monospace', fontSize: '12px', color: '#f2ead8',
+        fontFamily: 'monospace', fontSize, color: '#f2ead8',
         wordWrap: { width: 216 }
       });
       const hint = this.add.text(0, 0, '▸', {
-        fontFamily: 'monospace', fontSize: '12px', color: '#e3b969'
+        fontFamily: 'monospace', fontSize, color: '#e3b969'
       });
       container.add([graphics, text, hint]);
       this.dialogBubble = container;
