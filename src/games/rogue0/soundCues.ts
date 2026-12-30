@@ -44,6 +44,11 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  freeze: { label: 'Freezing', peak: .188, layers: [
+    air(0, .09, .6, 1100, 5200, .032), voice(.032, .084, .64, 476, 181),
+    air(.031, .06, .93, 3800, 800), air(.066, .06, .54, 2500, 900),
+    ...[1760, 2630, 2980, 3560, 4890].map((hz, i) => voice(.032 + .006 * i * i, .26, .35 - .047 * i, hz)),
+  ] },
   ignite: { label: 'Fire ignition', peak: .23, layers: [
     air(0, .23, .83, 290, 960, .024), air(.016, .38, 1, 510, 119, .026),
     ...[.004, .031, .067, .075, .125, .17, .183, .245].map((t, i) =>
@@ -129,7 +134,7 @@ export function sceneSounds(context: { visibleTiles: Set<string> }, play: (cue: 
   const last = new Map<SoundCue, number>();
   return (cue: SoundCue, tile?: { x: number; y: number }) => {
     if (tile && !context.visibleTiles.has(`${tile.x},${tile.y}`)) return;
-    if (cue === 'ignite') {
+    if (cue === 'ignite' || cue === 'freeze') {
       const time = now();
       if (time - (last.get(cue) ?? -Infinity) < 120) return;
       last.set(cue, time);

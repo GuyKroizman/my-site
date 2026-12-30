@@ -60,6 +60,7 @@ function pressPlate(context: GameContext, x: number, y: number): boolean {
   const kind = tiles.getTileState(x, y)?.trapKind;
   if (kind === 'alarm') context.onSound?.('alarm', { x, y });
   if (kind === 'fire') context.onSound?.('ignite', { x, y });
+  if (kind === 'frost') context.onSound?.('freeze', { x, y });
   return true;
 }
 
@@ -1621,6 +1622,7 @@ const dungeon = {
       const nx = x + dx, ny = y + dy;
       if (this.currentLevel[ny]?.[nx] !== 0 || tiles.getFeature(nx, ny) !== "water") continue;
       tiles.setFeature(nx, ny, "ice", { iceFrozenAt: context.simulationTime ?? 0, iceMeltStage: 0 });
+      context.onSound?.('freeze', { x: nx, y: ny });
       count++;
     }
     if (count) {

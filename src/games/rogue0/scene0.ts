@@ -621,8 +621,8 @@ export class Scene0 extends Phaser.Scene {
     this.context.onPotionSplash = ({ cells, kind }) => {
       const map = this.context.map;
       if (!map) return;
-      if (kind === 'fire' && cells.some(cell => this.context.visibleTiles.has(`${cell.x},${cell.y}`))) {
-        this.context.onSound?.('ignite');
+      if (cells.some(cell => this.context.visibleTiles.has(`${cell.x},${cell.y}`))) {
+        this.context.onSound?.(kind === 'fire' ? 'ignite' : 'freeze');
       }
       const splash = this.add.graphics().setDepth(249);
       splash.fillStyle(kind === 'fire' ? 0xff7722 : 0x99ddff, 0.55);

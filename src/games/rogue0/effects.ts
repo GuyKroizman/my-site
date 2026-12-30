@@ -142,7 +142,9 @@ export function applyEffect(entity: Entity, effect: StatusEffect, affectTerrain 
     nextTick: (entity.context.simulationTime ?? 0) + 1
   };
   entity.effects.push(applied);
-  if (effect.id === 'burning' && isEnemyVisible(entity.context, entity)) entity.context.onSound?.('ignite');
+  if ((effect.id === 'burning' || effect.id === 'frozen') && isEnemyVisible(entity.context, entity)) {
+    entity.context.onSound?.(effect.id === 'burning' ? 'ignite' : 'freeze');
+  }
   applied.apply?.(entity, entity.context);
   log(entity, `${entity.type === "player" ? "You are" : `${entity.name} is`} ${applied.name}.`);
 }
