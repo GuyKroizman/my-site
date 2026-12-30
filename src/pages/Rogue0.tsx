@@ -23,6 +23,7 @@ import {
 } from '../games/rogue0/audio'
 import { readRunSave, clearRunSave, PREVIOUS_SAVE_KEY, type RunSave } from '../games/rogue0/saveStorage'
 import {
+  formatAverageRunTime,
   formatPlayTime,
   includeRun,
   readRunPlayTimeMs,
@@ -662,8 +663,9 @@ export default function Rogue0() {
 
           <dl className="rogue0-run-stats">
             <dt>Total played time</dt><dd>{formatPlayTime(totalPlayTimeMs)}</dd>
+            <dt>Runs tracked</dt><dd>{stats.runCount}</dd>
             <dt>Longest run time</dt><dd>{stats.runCount ? formatPlayTime(stats.longestMs) : '—'}</dd>
-            <dt>Average run time</dt><dd>{stats.runCount ? formatPlayTime(stats.totalMs / stats.runCount) : '—'}</dd>
+            <dt>Average run time</dt><dd>{formatAverageRunTime(stats)}</dd>
             <dt>Deepest level reached</dt><dd>{stats.deepestFloor ? `Floor ${stats.deepestFloor}` : '—'}</dd>
           </dl>
 

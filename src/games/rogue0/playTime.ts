@@ -99,6 +99,11 @@ export function resetRunPlayTimeMs(storage: PlayTimeStorage | undefined = defaul
   writePlayTimeMs(RUN_PLAY_TIME_KEY, 0, storage)
 }
 
+// With only one tracked run the average would just repeat the longest time.
+export function formatAverageRunTime({ runCount, totalMs }: RunStats): string {
+  return runCount < 2 ? '—' : formatPlayTime(totalMs / runCount)
+}
+
 // Compact human-readable duration: "45s", "12m 5s", "1h 2m", "1d 3h".
 // Smaller units drop off once the two largest units pin the duration down.
 export function formatPlayTime(ms: number): string {

@@ -53,7 +53,7 @@ for (const [id, cue] of Object.entries(soundCues)) {
 }
 // A sample finishing late replaces an already cached synth, and the workshop
 // can still play that original backup at a chosen rate and level.
-await loadSfxBuffers({ shatter: 'data:audio/ogg;base64,AA==' });
+await loadSfxBuffers({ shatter: 'data:audio/ogg;base64,AA==', grassStep: 'data:audio/ogg;base64,AA==' });
 playCue('shatter');
 assert.equal(lastBuffer, decoded);
 assert.equal(lastGain, 1);
@@ -62,4 +62,8 @@ playCue('shatter', { procedural: true, variation: 0 });
 assert.notEqual(lastBuffer, decoded);
 assert.equal(lastGain, .75);
 assert.equal(plays.at(-1), 1);
+for (const procedural of [false, true]) {
+  playCue('grassStep', { procedural });
+  assert.equal(lastGain, .75 * .35, 'grass trampling plays at 35% of the SFX level');
+}
 console.log('Rogue0 sound synthesis, levels, caching, samples, mute and variation passed');

@@ -434,7 +434,7 @@ export function playCue(id: SoundCue, options: { variation?: number; procedural?
   // Keep the interface predictable even when the user taps rapidly.
   const index = options.variation ?? (id === 'uiClick' ? 0 : nextVariation.get(id) ?? 0);
   nextVariation.set(id, (index + 1) % cueRates.length);
-  playSfxBuffer(key, 1, 0, cueRates[index]);
+  playSfxBuffer(key, id === 'grassStep' ? 0.35 : 1, 0, cueRates[index]);
 }
 
 // ---------------------------------------------------------------------------
