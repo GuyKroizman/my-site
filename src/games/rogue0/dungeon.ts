@@ -829,13 +829,15 @@ const dungeon = {
   // never travels into the slam, so it takes a third (7) instead.
   // Brittle creatures (skeletons) take their multiplier on top of that.
   // `gapTiles` defaults to 1 for direct/one-tile knockback slams.
-  wallImpact: function (context: GameContext, target: Entity, gapTiles = 1): void {
+  wallImpact: function (context: GameContext, target: Entity, gapTiles = 1,
+    onVisibleSlam = () => context.onSound?.('wallSlam')): void {
     const gap = Number.isFinite(gapTiles) ? Math.max(1, Math.floor(gapTiles)) : 1;
     const baseDamage = gap === 1 ? Math.round(20 / 3) : Math.min(20, Math.max(5, 20 - 3 * (gap - 1)));
     const damage = baseDamage * (target.wallSlamDamageMultiplier ?? 1);
     target.hearNoise(target.x!, target.y!);
     target.takeDamage(damage);
     if (isEnemyVisible(context, target)) {
+      onVisibleSlam();
       // Slam damage floats like a hero's hit, so a blast-into-wall reads at a glance.
       spawnEntityFloatingText(target, `-${damage}`);
       this.log(context, `${target.type === "player" ? "You slam" : `${target.name} slams`} into a wall for ${damage} damage!`);
@@ -908,6 +910,8 @@ const dungeon = {
     // Captured before the logical tiles move: once the victim stands on the
     // chasm, only the start tile can still prove it was seen leaving.
     const startVisible = isEnemyVisible(context, target);
+    // Damage resolves now; time the thud to the end of the slide, if any.
+    let audibleSlam = false;
     let movedTiles = 0;
     for (let step = 0; step < distance; step++) {
       const x: number = target.x! + dx;
@@ -919,7 +923,7 @@ const dungeon = {
         if (!this.canFootprintOccupy(context, target, x, y, { ...options, ignoreActors: true })) {
           if (stunOnWallImpact) applyEffect(target, createStunnedEffect(3));
           // Gap at push start: tiles moved before the blocked step, plus that step.
-          this.wallImpact(context, target, movedTiles + 1);
+          this.wallImpact(context, target, movedTiles + 1, () => { audibleSlam = true; });
         }
         break;
       }
@@ -959,10 +963,16 @@ const dungeon = {
           y: endY,
           ease: "Linear",
           duration: Math.max(100, movedTiles * 60),
-          onComplete: () => { target.moving = false; },
+          onComplete: () => {
+            target.moving = false;
+            if (audibleSlam) context.onSound?.('wallSlam');
+          },
         });
+        return;
       }
     }
+    // Immediately blocked or lethal hits don't have a slide tween.
+    if (audibleSlam) context.onSound?.('wallSlam');
   },
 
   // A geyser's three-tile shove. Keeps the one-tile knockback's refusal and

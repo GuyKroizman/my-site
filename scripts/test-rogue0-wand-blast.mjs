@@ -425,6 +425,27 @@ for (const player of [false, true]) {
   }
 }
 
+// Wall feedback follows the visual collision, not the synchronous damage roll.
+{
+  const f = fixture();
+  const sounds = [];
+  f.context.onSound = id => sounds.push(id);
+  f.enemy.healthPoints = 100;
+  f.enemy.sprite = { x: 80, y: 80, setPosition(x, y) { this.x = x; this.y = y; } };
+  f.level[5][8] = 1;
+  let slide;
+  f.context.scene.tweens.add = tween => { slide = tween; };
+  dungeon.blastPush(f.context, f.enemy, 1, 0, 5);
+  assert.deepEqual(sounds, [], 'not before arrival');
+  slide.onComplete();
+  assert.deepEqual(sounds, ['wallSlam']);
+  dungeon.knockback(f.context, f.enemy, 1, 0);
+  assert.deepEqual(sounds, ['wallSlam', 'wallSlam'], 'a point-blank collision sounds immediately');
+  f.context.visibleTiles.clear();
+  dungeon.wallImpact(f.context, f.enemy);
+  assert.equal(sounds.length, 2, 'no hidden slam');
+}
+
 // Slam damage floats like a hero's hit: visible victims get the scaled
 // number, hidden ones get neither it nor the log line, and a lethal slam
 // still shows it.

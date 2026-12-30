@@ -121,6 +121,13 @@ export const soundCues = {
     air(0, .077, 1, 4800, 1200), voice(0, .19, .43, 1920), voice(.006, .11, .31, 3180),
     air(.016, .24, .8, 950, 280, .023), air(.04, .19, .51, 2650, 570),
   ] },
+  wallSlam: { label: 'Wall slam', peak: .31, layers: [
+    // A compact body hit against stone, then a few chips skittering down.
+    air(0, .069, .93, 1650, 460), voice(.002, .21, .96, 185, 62, .003),
+    air(.005, .26, 1, 330, 83), voice(.007, .15, .41, 308, 162),
+    air(.047, .068, .38, 3100, 910), air(.086, .061, .28, 1840, 560),
+    air(.139, .065, .19, 2350, 1230), air(.161, .138, .16, 353, 120),
+  ] },
   critical: { label: 'Critical hit • accent', peak: .29, layers: [
     voice(0, .23, 1, 215, 51), air(.003, .17, .9, 700, 90),
     air(.024, .068, .85, 3200, 900), voice(.024, .16, .33, 1370, 890),
