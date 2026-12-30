@@ -1239,8 +1239,9 @@ const dungeon = {
       this.queueGrassIgnition(context, entity, destX, destY);
     }
 
-    if (entity.type === "player") {
-      sfx.step();
+    if (entity.type === 'player' && entering && !flying && destX === x && destY === y) {
+      if (tiles.getFeature(x, y) === 'water') context.onSound?.('waterStep');
+      else if (entryTrap?.feature !== 'chasm') sfx.step();
     }
     // Unseen monsters should not make the player wait for invisible walk
     // animations. Keep animations when either endpoint is visible.

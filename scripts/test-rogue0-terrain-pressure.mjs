@@ -813,6 +813,19 @@ function flightSetup() {
   assert.equal(flyer.actionReady, false);
   assert.equal(flightDungeon.isWalkableTile(ctx, 3, 2), false);
 }
+for (const [feature, cue] of Object.entries({ water: 'waterStep' })) {
+  const { ctx, flyer } = flightSetup();
+  const sounds = [];
+  ctx.onSound = id => sounds.push(id);
+  tiles.setFeature(1, 2, feature);
+  flightEffects.applyEffect(flyer, flightEffects.createLevitatingEffect());
+  flightDungeon.moveEntityTo(ctx, flyer, 1, 2);
+  assert.deepEqual(sounds, [], 'no steps while levitating');
+  flightEffects.removeEffect(flyer, 'levitating');
+  flightDungeon.moveEntityTo(ctx, flyer, 2, 2);
+  flightDungeon.moveEntityTo(ctx, flyer, 1, 2);
+  assert.deepEqual(sounds, [cue]);
+}
 for (const feature of ['water', 'grass', 'dart', 'arrow']) {
   const { ctx, flyer } = flightSetup();
   tiles.setFeature(2, 2, feature === 'dart' || feature === 'arrow' ? 'trap' : feature,

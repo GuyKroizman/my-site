@@ -26,6 +26,8 @@ function droplets(count, start, span, gain) {
   return layers;
 }
 
+render('waterStep', droplets(18, .002, .115, .32));
+
 // Glass fragments bounce at decreasing intervals and retain their own partials.
 const shards = droplets(24, .019, .17, .19);
 for (let i = 0; i < 15; i++) {
