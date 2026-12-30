@@ -676,6 +676,7 @@ const dungeon = {
         for (const occupant of occupants) {
           const tile = this.randomWalkableTile(context, x, y);
           if (!tile || !this.canFootprintOccupy(context, occupant, tile.x, tile.y)) continue;
+          if (isEnemyVisible(context, occupant)) context.onSound?.('teleport');
           occupant.x = tile.x;
           occupant.y = tile.y;
           if (context.map && occupant.sprite) {
@@ -1215,6 +1216,7 @@ const dungeon = {
           case "teleport": {
             const tile = this.randomWalkableTile(context, destX, destY);
             if (tile) {
+              context.onSound?.('teleport');
               destX = tile.x;
               destY = tile.y;
               this.log(context, "The trap teleports you to a new location!");
@@ -1380,6 +1382,7 @@ const dungeon = {
       if (victim.x === undefined || victim.y === undefined) return;
       const tile = this.randomWalkableTile(context, victim.x, victim.y);
       if (!tile) return;
+      context.onSound?.('teleport');
       victim.x = tile.x;
       victim.y = tile.y;
       if (context.map && victim.sprite) {
@@ -1466,6 +1469,7 @@ const dungeon = {
       if (victim.x === undefined || victim.y === undefined) return;
       const tile = this.randomWalkableTile(context, victim.x, victim.y);
       if (!tile) return;
+      if (isEnemyVisible(context, victim)) context.onSound?.('teleport');
       victim.x = tile.x;
       victim.y = tile.y;
       victim.sprite?.setPosition(

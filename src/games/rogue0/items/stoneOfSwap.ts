@@ -53,6 +53,7 @@ export default class StoneOfSwap extends GlyphStone {
     const playerY = player.y!;
     const targetX = target.x!;
     const targetY = target.y!;
+    context.onSound?.('teleport');
     moveActor(context, target, playerX, playerY);
     moveActor(context, player, targetX, targetY);
     // The hit wakes the monster where it now stands (a dormant mimic shows

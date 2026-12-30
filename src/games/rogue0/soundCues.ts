@@ -44,6 +44,12 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  teleport: { label: 'Teleportation', peak: .188, layers: [
+    voice(0, .15, .49, 1430, 134, .026), voice(0, .15, .38, 1420, 90, .029),
+    air(0, .19, .48, 2500, 330, .048), air(.103, .26, .47, 340, 3400, .044),
+    voice(.113, .24, .5, 270, 1880, .038), voice(.114, .24, .38, 275, 1970, .039),
+    voice(.175, .24, .23, 1340, 1330),
+  ] },
   freeze: { label: 'Freezing', peak: .188, layers: [
     air(0, .09, .6, 1100, 5200, .032), voice(.032, .084, .64, 476, 181),
     air(.031, .06, .93, 3800, 800), air(.066, .06, .54, 2500, 900),

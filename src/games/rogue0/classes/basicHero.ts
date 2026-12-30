@@ -332,7 +332,8 @@ export default class BasicHero extends Entity implements HeroControlHost {
     if (this.context.messages.join("\n") === previousMessages) {
       dungeon.log(this.context, `You use ${item.name}.`);
     }
-    sfx.potion();
+    // Teleport has its own success cue; a failed scroll should not sound like a drink.
+    if (item.name !== 'Scroll of Teleport') sfx.potion();
     this.spendTurn("use");
     return true;
   }

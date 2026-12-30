@@ -28,6 +28,7 @@ export default class ScrollOfTeleport extends Entity {
     if (!dest) {
       dungeon.log(this.context, "The scroll fizzles — nowhere to teleport to.");
     } else {
+      this.context.onSound?.('teleport');
       player.x = dest.x;
       player.y = dest.y;
       if (player.sprite && this.context.map) {

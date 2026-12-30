@@ -126,6 +126,7 @@ function movePlayer(
   if (terrainFor(context).getDoorState(x, y) === 'closed') {
     dungeon.openDoor?.(x, y);
   }
+  context.onSound?.('teleport');
   player.x = x;
   player.y = y;
   if (context.player === player) {
