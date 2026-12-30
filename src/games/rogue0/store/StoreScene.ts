@@ -176,7 +176,10 @@ export class StoreScene extends Phaser.Scene {
       const labels = ['←', '↑', '↓', '→'];
       const dirs = [[-1, 0], [0, -1], [0, 1], [1, 0]];
       labels.forEach((label, i) => this.button(left + i * (stripW / 4), y, stripW / 4 - 4, label,
-        () => this.select(moveSelection(this.selected, dirs[i][0], dirs[i][1]))));
+        () => {
+          this.context.onSound?.('uiClick');
+          this.select(moveSelection(this.selected, dirs[i][0], dirs[i][1]));
+        }));
     }
     if (this.mode !== 'shelves') this.renderModal(w, h);
   }
@@ -218,11 +221,13 @@ export class StoreScene extends Phaser.Scene {
     if (this.mode !== 'shelves') return;
     this.detail = this.context.shop!.stock[this.selected].item;
     if (!this.detail) return;
+    this.context.onSound?.('uiClick');
     this.detailScrollY = 0;
     this.mode = 'buy'; this.renderStore();
   }
   private openSell(): void {
     if (this.mode !== 'shelves') return;
+    this.context.onSound?.('uiClick');
     this.mode = 'sell'; this.sellSelected = 0; this.detail = undefined; this.renderStore();
   }
 
@@ -247,6 +252,7 @@ export class StoreScene extends Phaser.Scene {
         this.add.rectangle(cx, cy, cell - 4, cell - 4, 0x382d3d).setOrigin(0)
           .setStrokeStyle(i === this.sellSelected ? 2 : 1, i === this.sellSelected ? 0xf0c477 : 0x66566d)
           .setInteractive({ useHandCursor: true }).on('pointerup', () => {
+            this.context.onSound?.('uiClick');
             this.sellSelected = i; this.detail = item; this.detailScrollY = 0;
             this.mode = 'sell-detail'; this.renderStore();
           });
@@ -323,6 +329,7 @@ export class StoreScene extends Phaser.Scene {
     else if (this.mode === 'sell-detail') result = sellShopItem(this.context.player!, this.detail, quantity);
     else return;
     if (result.ok) {
+      this.context.onSound?.('uiClick');
       this.context.messages.unshift(result.message); this.context.messages = this.context.messages.slice(0, 20);
       this.mode = this.mode === 'buy' ? 'shelves' : 'sell'; this.detail = undefined; this.detailScrollY = 0;
       this.context.saveNow?.();
@@ -330,11 +337,13 @@ export class StoreScene extends Phaser.Scene {
     this.renderStore();
   }
   private back(): void {
+    this.context.onSound?.('uiClick');
     this.mode = this.mode === 'sell-detail' ? 'sell' : 'shelves'; this.detail = undefined; this.detailScrollY = 0;
     this.renderStore();
   }
   private leave(): void {
     if (this.mode !== 'shelves' || !this.context.storeOpen) return;
+    this.context.onSound?.('uiClick');
     this.context.saveNow?.();
     this.context.storeOpen = false;
     this.context.player!.inputBuffer = []; this.context.player!.walkPath = [];
@@ -372,6 +381,7 @@ export class StoreScene extends Phaser.Scene {
         const row = Math.max(0, Math.min(Math.max(0, Math.ceil(items.length / 5) - 1), Math.floor(this.sellSelected / 5) + dir[1]));
         this.sellSelected = Math.max(0, Math.min(items.length - 1, row * 5 + col)); this.renderStore();
       } else if ((key === 'Enter' || key === ' ') && items[this.sellSelected]) {
+        this.context.onSound?.('uiClick');
         this.detail = items[this.sellSelected]; this.detailScrollY = 0; this.mode = 'sell-detail'; this.renderStore();
       }
       return;

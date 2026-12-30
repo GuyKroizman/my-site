@@ -41,6 +41,7 @@ export class QuickslotPane {
         cancel();
         box.setStrokeStyle(2, 0x5a5060);
         if (!activate) return;
+        context.onSound?.('uiClick');
         if (held) inventory.chooseQuickslot(i);
         else context.player?.activateQuickslot(i);
       });

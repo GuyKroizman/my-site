@@ -431,7 +431,8 @@ export function playCue(id: SoundCue, options: { variation?: number; procedural?
     buffer.copyToChannel(data, 0);
     sfxBuffers.set(key, buffer);
   }
-  const index = options.variation ?? nextVariation.get(id) ?? 0;
+  // Keep the interface predictable even when the user taps rapidly.
+  const index = options.variation ?? (id === 'uiClick' ? 0 : nextVariation.get(id) ?? 0);
   nextVariation.set(id, (index + 1) % cueRates.length);
   playSfxBuffer(key, 1, 0, cueRates[index]);
 }

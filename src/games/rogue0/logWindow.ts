@@ -43,8 +43,15 @@ export class LogWindow {
     // for long wrapped messages).
     this.backdrop.on("pointerup", () => this.close());
     this.closeButton.on("pointerup", () => this.close());
-    this.newer.on("pointerup", () => { this.page = Math.max(0, this.page - 1); this.render(); });
-    this.older.on("pointerup", () => { this.page = Math.min(this.pages.length - 1, this.page + 1); this.render(); });
+    const turnPage = (offset: number) => {
+      const next = this.page + offset;
+      if (next < 0 || next >= this.pages.length) return;
+      context.onSound?.('uiClick');
+      this.page = next;
+      this.render();
+    };
+    this.newer.on("pointerup", () => turnPage(-1));
+    this.older.on("pointerup", () => turnPage(1));
     scene.events.once("shutdown", () => {
       context.logModalOpen = false;
       this.body.setCrop();
@@ -65,6 +72,7 @@ export class LogWindow {
   }
 
   close() {
+    if (this.context.logModalOpen) this.context.onSound?.('uiClick');
     this.context.logModalOpen = false;
     this.root.setVisible(false);
   }

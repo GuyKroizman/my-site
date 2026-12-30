@@ -75,6 +75,7 @@ export class KnowledgeWindow {
 
   close(): void {
     if (!this.open) return;
+    this.context.onSound?.('uiClick');
     this.open = false;
     this.context.knowledgeOpen = false;
     this.clear();
@@ -114,6 +115,7 @@ export class KnowledgeWindow {
 
   private selectPage(category: ConsumableCategory): void {
     if (this.page === category) return;
+    this.context.onSound?.('uiClick');
     this.page = category;
     this.render();
   }

@@ -17,6 +17,14 @@ export function isMapGesture(context: GameContext): boolean {
   return !!context.mapGesture || context.panning || context.pinching;
 }
 
+/** Bind to an enabled UI action, never to hover, redraw or raw scene input. */
+export function withUiClick(context: GameContext, action: () => void): () => void {
+  return () => {
+    context.onSound?.('uiClick');
+    action();
+  };
+}
+
 /**
  * Only activate a gesture that started on this control, not a map release that
  * happens to land on it. Do not gate HUD taps on isMapGesture: Phaser's top UI
@@ -25,11 +33,10 @@ export function isMapGesture(context: GameContext): boolean {
 export function onTap(
   context: GameContext,
   target: Phaser.GameObjects.GameObject,
-  handler: () => void
+  handler: () => void,
+  enabled: () => boolean = () => true
 ): void {
-  // Keep the context argument for callers, but world gesture state is not the
-  // authority for a press owned by the UI scene.
-  void context;
+  const activateButton = withUiClick(context, handler);
   let press: { id: number; time: number; x: number; y: number } | undefined;
   const moved = (p: Phaser.Input.Pointer) => !!press &&
     (Math.abs(p.x - press.x) > 8 || Math.abs(p.y - press.y) > 8);
@@ -46,6 +53,6 @@ export function onTap(
     if (!press || press.id !== p.id) return;
     const activate = press.time === p.downTime && !moved(p);
     press = undefined;
-    if (activate) handler();
+    if (activate && enabled()) activateButton();
   });
 }

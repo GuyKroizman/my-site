@@ -44,6 +44,11 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  uiClick: { label: 'Button / tab', peak: .043, layers: [
+    // A soft wooden key: rounded attack, very little high-frequency noise.
+    voice(0, .052, .88, 740, 486, .002), voice(.001, .039, .4, 1150, 930, .002),
+    air(0, .029, .29, 1490, 640, .002), voice(.009, .04, .27, 392, 281),
+  ] },
   discovery: { label: 'Secret discovery', peak: .17, layers: [
     air(0, .18, .77, 360, 112), voice(.011, .125, .43, 163, 88),
     voice(.057, .25, .43, 916, 932), voice(.125, .27, .38, 1398),

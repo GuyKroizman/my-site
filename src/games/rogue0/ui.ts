@@ -6,7 +6,7 @@ import { LogWindow } from "./logWindow";
 import { ConfirmationWindow } from "./confirmationWindow";
 import { QuickslotPane } from "./quickslotPane";
 import { attachTooltip } from "./tooltip";
-import { onTap } from "./tapGuard";
+import { onTap, withUiClick } from "./tapGuard";
 import { cancelAutoWalk } from "./heroNavigation";
 import { describeEffect } from "./effects";
 import { heroHudView, heroPortrait, heroStatRows, statusDurationLabel } from './heroViewModel';
@@ -228,10 +228,13 @@ export class UI extends Phaser.Scene {
         return;
       }
       if (key === "t" || key === "T") {
-        if (this.context.gameOver) return;
+        if (this.context.gameOver || event.repeat) return;
+        this.context.onSound?.('uiClick');
         this.closeHeroModal();
         this.context.onOpenTalentTree?.();
       } else if (key === "b" || key === "B") {
+        if (event.repeat) return;
+        this.context.onSound?.('uiClick');
         this.closeHeroModal();
         this.inventoryWindow?.toggle();
       } else if (key === "Escape") {
@@ -301,7 +304,7 @@ export class UI extends Phaser.Scene {
     this.heroIcon = heroIcon;
     heroBg.on("pointerover", () => heroBg.setStrokeStyle(2, 0xf0b429, 1));
     heroBg.on("pointerout", () => heroBg.setStrokeStyle(2, C.borderStrong, 1));
-    onTap(this.context, heroBg, () => this.toggleHeroModal());
+    onTap(this.context, heroBg, () => this.toggleHeroModal(), () => this.heroModalOpen || !isModalOpen(this.context));
     attachTooltip(this, this.context, heroBg, 'Character info');
     this.toolbar.push({ bg: heroBg, icon: heroIcon });
 
@@ -361,9 +364,7 @@ export class UI extends Phaser.Scene {
 
     bg.on("pointerover", () => bg.setStrokeStyle(2, 0xf0b429, 1));
     bg.on("pointerout", () => bg.setStrokeStyle(2, C.borderStrong, 1));
-    onTap(this.context, bg, () => {
-      if (!isModalOpen(this.context)) onClick();
-    });
+    onTap(this.context, bg, onClick, () => !isModalOpen(this.context));
 
     if (label) attachTooltip(this, this.context, bg, label);
     return { bg, icon: g, label: txt };
@@ -465,7 +466,7 @@ export class UI extends Phaser.Scene {
   private buildLog() {
     this.logPanel = this.add.rectangle(0, 0, 100, 60, C.panel, 0.9).setOrigin(0)
       .setInteractive({ useHandCursor: true });
-    onTap(this.context, this.logPanel, () => this.logWindow?.open());
+    onTap(this.context, this.logPanel, () => this.logWindow?.open(), () => !isModalOpen(this.context));
     this.logTitle = this.add.text(0, 0, "Log · tap for history", {
       fontFamily: `"${FONT_PIXEL}", monospace`,
       fontSize: 8,
@@ -529,20 +530,18 @@ export class UI extends Phaser.Scene {
     this.heroTalentsBg = talentsBg;
     talentsBg.on("pointerover", () => talentsBg.setStrokeStyle(2, 0xf0b429));
     talentsBg.on("pointerout", () => talentsBg.setStrokeStyle(1, 0xb29061));
-    talentsBg.on("pointerup", () => {
+    const showTalents = () => {
       if (this.context.gameOver) return;
+      this.context.onSound?.('uiClick');
       this.closeHeroModal();
       this.context.onOpenTalentTree?.();
-    });
+    };
+    talentsBg.on("pointerup", showTalents);
     root.add(talentsBg);
     this.talentButton = this.add.text(10 + (w - 20) / 2, h - 32, "Talents (0) →", {
       fontFamily: `${FONT_MONO}, monospace`, fontSize: 17, color: COL.gold
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    this.talentButton.on("pointerup", () => {
-      if (this.context.gameOver) return;
-      this.closeHeroModal();
-      this.context.onOpenTalentTree?.();
-    });
+    this.talentButton.on("pointerup", showTalents);
     root.add(this.talentButton);
     this.heroCloseBtn = this.add
       .text(w - 12, 8, "Close", {
@@ -554,7 +553,7 @@ export class UI extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     this.heroCloseBtn.on("pointerover", () => this.heroCloseBtn?.setColor(COL.text));
     this.heroCloseBtn.on("pointerout", () => this.heroCloseBtn?.setColor(COL.gold));
-    this.heroCloseBtn.on("pointerup", () => this.closeHeroModal());
+    this.heroCloseBtn.on("pointerup", withUiClick(this.context, () => this.closeHeroModal()));
     root.add(this.heroCloseBtn);
     this.heroModal = root;
   }
@@ -607,7 +606,7 @@ export class UI extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     this.inspectCloseBtn.on("pointerover", () => this.inspectCloseBtn?.setColor(COL.text));
     this.inspectCloseBtn.on("pointerout", () => this.inspectCloseBtn?.setColor(COL.gold));
-    this.inspectCloseBtn.on("pointerup", () => this.closeInspectModal());
+    this.inspectCloseBtn.on("pointerup", withUiClick(this.context, () => this.closeInspectModal()));
   }
 
   // Death-view banner: a clear game-over statement plus the exit, without
@@ -635,7 +634,7 @@ export class UI extends Phaser.Scene {
     const btnText = this.add.text(w - 14 - 59, 20, 'Continue →', {
       fontFamily: `${FONT_MONO}, monospace`, fontSize: 16, color: COL.gold
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    const dismiss = () => this.context.onDismissGameOver?.();
+    const dismiss = withUiClick(this.context, () => this.context.onDismissGameOver?.());
     btnBg.on('pointerup', dismiss);
     btnText.on('pointerup', dismiss);
     root.add([btnBg, btnText]);
@@ -991,7 +990,7 @@ export class UI extends Phaser.Scene {
         row.setInteractive({ useHandCursor: true });
         row.on("pointerover", () => row.setColor(COL.text));
         row.on("pointerout", () => row.setColor(COL.gold));
-        row.on("pointerup", onClick);
+        row.on("pointerup", withUiClick(this.context, onClick));
       }
       this.inspectModal!.add(row);
       this.inspectChoiceRows.push(row);

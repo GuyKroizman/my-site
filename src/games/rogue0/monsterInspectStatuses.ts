@@ -61,6 +61,7 @@ export class MonsterInspectStatuses {
       const more = this.scene.add.text(0, this.contentHeight, `More statuses (${this.page + 1}/${pages}) →`,
         { ...textStyle, color: '#f0b429' }).setInteractive({ useHandCursor: true });
       more.on('pointerup', () => {
+        this.target?.context?.onSound?.('uiClick');
         this.page = (this.page + 1) % pages;
         this.signature = '';
         this.update(this.target, width, maxHeight);

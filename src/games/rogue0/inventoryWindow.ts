@@ -7,6 +7,7 @@
 // containers and scaled/centered to fit the current game size, so they stay
 // fully on-screen in both portrait and landscape mobile layouts.
 
+import { withUiClick } from './tapGuard';
 import type { GameContext } from "./context";
 import type { Entity } from "./entity";
 import type BasicHero from "./classes/basicHero";
@@ -229,12 +230,18 @@ export class InventoryWindow {
     // Esc dismisses only the topmost layer.
     if (key === "b" || key === "B") {
       event.preventDefault();
-      if (!event.repeat) this.close();
+      if (!event.repeat) {
+        this.context.onSound?.('uiClick');
+        this.close();
+      }
       return true;
     }
     if (key === "Escape") {
       event.preventDefault();
-      if (!event.repeat) this.dismiss();
+      if (!event.repeat) {
+        this.context.onSound?.('uiClick');
+        this.dismiss();
+      }
       return true;
     }
     if (this.menuItem) {
@@ -468,7 +475,7 @@ export class InventoryWindow {
       })
     );
 
-    this.addHeaderButton(WINDOW_W - 8 - 62, "Close", () => this.close());
+    this.addHeaderButton(WINDOW_W - 8 - 62, "Close", withUiClick(this.context, () => this.close()));
     // Sorting only rearranges the backpack in the plain inventory view;
     // item-picking modes (quickslot/target) keep the header to Close alone.
     if (this.quickslot === undefined && !this.targetedItem) {
@@ -602,6 +609,7 @@ export class InventoryWindow {
   private sortBackpack(): void {
     const player = this.context.player;
     if (!player || this.context.gameOver || this.quickslot !== undefined || this.targetedItem || this.menuItem) return;
+    if (player.backpack.length > 1) this.context.onSound?.('uiClick');
     player.sortBackpack?.();
     this.markDirty();
     this.refresh();
@@ -689,6 +697,7 @@ export class InventoryWindow {
   }
 
   private openMenu(item: Entity): void {
+    this.context.onSound?.('uiClick');
     if (!this.context.gameOver && this.quickslot !== undefined) {
       if (this.context.player?.assignQuickslot(this.quickslot, item)) this.close();
       return;
@@ -865,6 +874,7 @@ export class InventoryWindow {
   private doAction(action: Action, item: Entity): void {
     const player = this.context.player;
     if (!player || this.context.gameOver) return;
+    this.context.onSound?.('uiClick');
 
     switch (action) {
       case "use":

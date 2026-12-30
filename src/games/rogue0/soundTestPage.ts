@@ -19,6 +19,7 @@ const groups = {
   'Combat & magic': ['miss', 'critical', 'wallSlam', 'shatter', 'ignite', 'freeze', 'teleport', 'arrow'],
   'Exploration': ['gold', 'doorOpen', 'doorClose', 'chest', 'waterStep', 'grassStep', 'discovery'],
   'Hazards': ['plate', 'alarm', 'fall', 'itemFall'],
+  'Interface': ['uiClick'],
 } satisfies Record<string, SoundCue[]>;
 
 type Track = {

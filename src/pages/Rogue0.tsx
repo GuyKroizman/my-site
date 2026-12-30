@@ -12,6 +12,7 @@ import {
   type GameContext,
 } from '../games/rogue0/context'
 import {
+  playCue,
   setAudioSuspended,
   setMusicMuted,
   setMusicVolume,
@@ -37,6 +38,14 @@ import { isTouchFirstDevice } from '../games/rogue0/uiLabels'
 import ScenarioSetupPanel from '../components/rogue0/ScenarioSetupPanel'
 import NightScene from '../components/rogue0/NightScene'
 import { readScenarioDraft, writeScenarioDraft, type Scenario } from '../games/rogue0/scenario'
+
+// Native clicks cover keyboard and touch as well as mouse activation. Capture
+// before menu handlers stop propagation, but never respond to the game canvas.
+function soundButtonClick({ target }: { target: EventTarget }) {
+  if (target instanceof Element && target.closest('button:enabled:not([data-sfx-toggle]), a.rogue0-btn')) {
+    playCue('uiClick')
+  }
+}
 
 // Module scope on purpose: the dev-only scenario panel is gated on this, and a
 // per-render value would make every effect that reads it a fresh dependency.
@@ -482,7 +491,9 @@ export default function Rogue0() {
   }
 
   const toggleMute = () => {
-    setMuted(toggleMuted())
+    const off = toggleMuted()
+    setMuted(off)
+    if (!off) playCue('uiClick')
   }
 
   const toggleFullscreen = () => {
@@ -554,7 +565,7 @@ export default function Rogue0() {
 
   if (result) {
     return (
-      <div className="rogue0-shell">
+      <div className="rogue0-shell" onClickCapture={soundButtonClick}>
         <div className="rogue0-panel">
           <h1 className={`rogue0-title ${result.victory ? 'rogue0-win' : 'rogue0-lose'}`}>
             {result.victory ? 'You escaped!' : 'You died'}
@@ -600,7 +611,7 @@ export default function Rogue0() {
   if (!heroClass) {
     if (scenarioOpen && DEV_TOOLS) {
       return (
-        <div className="rogue0-shell">
+        <div className="rogue0-shell" onClickCapture={soundButtonClick}>
           <ScenarioSetupPanel
             initial={readScenarioDraft()}
             maxFloor={25}
@@ -612,7 +623,7 @@ export default function Rogue0() {
     }
     const stats = statsWithSave()
     return (
-      <div className="rogue0-shell rogue0-intro-shell">
+      <div className="rogue0-shell rogue0-intro-shell" onClickCapture={soundButtonClick}>
         <NightScene />
         <div className="rogue0-panel rogue0-intro">
           <h1 className="rogue0-title">Rogue0</h1>
@@ -666,7 +677,7 @@ export default function Rogue0() {
   }
 
   return (
-    <div className="rogue0-game">
+    <div className="rogue0-game" onClickCapture={soundButtonClick}>
       <div className="rogue0-game-stage" onPointerUpCapture={cancelAutoWalkOnPointerUp}>
         <div id="phaser"></div>
         {/could not be saved|storage.*blocked/i.test(saveStatus) && (
@@ -747,6 +758,7 @@ export default function Rogue0() {
               </button>
               <button
                 className={`rogue0-game-btn ${muted ? 'off' : ''}`}
+                data-sfx-toggle
                 onClick={toggleMute}
                 aria-pressed={muted}
               >

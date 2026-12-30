@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { GameContext } from '../context';
+import { withUiClick } from '../tapGuard';
 import {
   talentTreeLayout,
   treeScrollBounds,
@@ -88,7 +89,7 @@ export class TalentScene extends Phaser.Scene {
     this.text(rect.x + rect.width / 2, rect.y + rect.height / 2, label,
       fontSize ?? Math.max(13, Math.min(22, rect.height * 0.42))).setOrigin(0.5)
       .setColor(enabled ? GOLD : DIM);
-    if (enabled) bg.setInteractive({ useHandCursor: true }).on('pointerup', action);
+    if (enabled) bg.setInteractive({ useHandCursor: true }).on('pointerup', withUiClick(this.context, action));
   }
 
   private nodes(): TalentNode[] {
@@ -219,6 +220,7 @@ export class TalentScene extends Phaser.Scene {
         })
         .on('pointerup', (pointer: Phaser.Input.Pointer) => {
           if (this.dragged || !this.inViewport(pointer, layout)) return;
+          this.context.onSound?.('uiClick');
           this.selected = index; this.message = ''; this.detailOpen = true; this.renderTree();
         });
     });
@@ -365,6 +367,7 @@ export class TalentScene extends Phaser.Scene {
     event.preventDefault();
     const key = event.key;
     if (key === 'Escape') {
+      this.context.onSound?.('uiClick');
       if (this.detailOpen) { this.detailOpen = false; this.renderTree(); }
       else this.close();
       return;
@@ -393,6 +396,7 @@ export class TalentScene extends Phaser.Scene {
       if (dx || dy) this.panBy(dx, dy);
       else this.renderTree();
     } else if (key === 'Enter' || key === ' ') {
+      if (!this.detailOpen) this.context.onSound?.('uiClick');
       this.detailOpen = true;
       this.renderTree();
     }

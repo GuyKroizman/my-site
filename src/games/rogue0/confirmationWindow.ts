@@ -1,3 +1,4 @@
+import { withUiClick } from './tapGuard';
 import { isModalOpen, type GameContext } from "./context";
 
 /** Non-blocking confirmation rendered in the same UI scene as the HUD. */
@@ -24,8 +25,8 @@ export class ConfirmationWindow {
     this.accept = text("Jump down", "#f0b429").setPadding(16, 12).setBackgroundColor("#332b3e").setOrigin(1, 0).setInteractive({ useHandCursor: true });
     this.root.add([this.backdrop, this.panel, this.title, this.body, this.cancel, this.accept]);
     this.backdrop.on("pointerup", () => this.close());
-    this.cancel.on("pointerup", () => this.close());
-    this.accept.on("pointerup", () => this.close(true));
+    this.cancel.on("pointerup", withUiClick(context, () => this.close()));
+    this.accept.on("pointerup", withUiClick(context, () => this.close(true)));
     context.onConfirmChasm = (warning, action) => {
       if (isModalOpen(context)) return;
       this.action = action;

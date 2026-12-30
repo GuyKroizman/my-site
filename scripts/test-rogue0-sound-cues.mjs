@@ -44,7 +44,12 @@ for (const [id, cue] of Object.entries(soundCues)) {
   setMuted(false);
   playCue(id); playCue(id);
   assert.equal(renders, before + 1, `${id}: cache the buffer`);
-  assert.deepEqual(plays.splice(0), [1, .956], `${id}: vary consecutive plays`);
+  if (id === 'uiClick') {
+    assert(peak < .05 && pcm.length < CUE_RATE * .065, 'UI feedback stays quiet and short');
+    assert.deepEqual(plays.splice(0), [1, 1], 'UI clicks always use the same pitch');
+  } else {
+    assert.deepEqual(plays.splice(0), [1, .956], `${id}: vary consecutive plays`);
+  }
 }
 // A sample finishing late replaces an already cached synth, and the workshop
 // can still play that original backup at a chosen rate and level.
