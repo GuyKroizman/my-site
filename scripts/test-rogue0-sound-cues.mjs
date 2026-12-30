@@ -1,8 +1,22 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('sound-cues');
 import assert from 'node:assert/strict';
-import { CUE_RATE, renderLayers, soundCues } from '../src/games/rogue0/soundCues.ts';
+import { CUE_RATE, renderLayers, sceneSounds, soundCues } from '../src/games/rogue0/soundCues.ts';
 import { playCue, setMuted } from '../src/games/rogue0/audio.ts';
+
+const heard = [];
+let time = 0;
+const context = { visibleTiles: new Set(['1,2']) };
+const emit = sceneSounds(context, id => heard.push(id), () => time);
+emit('ignite', { x: 7, y: 7 });
+emit('ignite', { x: 1, y: 2 });
+emit('ignite');
+emit('plate', { x: 1, y: 2 });
+time += 160;
+emit('ignite');
+context.visibleTiles = new Set();
+emit('plate', { x: 1, y: 2 });
+assert.deepEqual(heard, ['ignite', 'plate', 'ignite'], 'visibility precedes splash coalescing');
 
 const plays = [];
 let renders = 0;

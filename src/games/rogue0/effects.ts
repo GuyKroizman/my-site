@@ -142,6 +142,7 @@ export function applyEffect(entity: Entity, effect: StatusEffect, affectTerrain 
     nextTick: (entity.context.simulationTime ?? 0) + 1
   };
   entity.effects.push(applied);
+  if (effect.id === 'burning' && isEnemyVisible(entity.context, entity)) entity.context.onSound?.('ignite');
   applied.apply?.(entity, entity.context);
   log(entity, `${entity.type === "player" ? "You are" : `${entity.name} is`} ${applied.name}.`);
 }

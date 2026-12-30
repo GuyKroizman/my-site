@@ -57,7 +57,9 @@ function pressPlate(context: GameContext, x: number, y: number): boolean {
   const tiles = terrainFor(context);
   if (!tiles.activateTrap(x, y)) return false;
   context.onSound?.('plate', { x, y });
-  if (tiles.getTileState(x, y)?.trapKind === 'alarm') context.onSound?.('alarm', { x, y });
+  const kind = tiles.getTileState(x, y)?.trapKind;
+  if (kind === 'alarm') context.onSound?.('alarm', { x, y });
+  if (kind === 'fire') context.onSound?.('ignite', { x, y });
   return true;
 }
 

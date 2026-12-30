@@ -44,6 +44,11 @@ export function renderLayers(layers: Layer[], peak: number): Float32Array<ArrayB
 }
 
 export const soundCues = {
+  ignite: { label: 'Fire ignition', peak: .23, layers: [
+    air(0, .23, .83, 290, 960, .024), air(.016, .38, 1, 510, 119, .026),
+    ...[.004, .031, .067, .075, .125, .17, .183, .245].map((t, i) =>
+      air(t, .024 + .007 * (i % 4), .8 - .073 * i, 2400 + (i % 3) * 1050, 490)),
+  ] },
   alarm: { label: 'Alarm trap', peak: .205, layers: [
     ...[.043, .207, .371].flatMap(t => [
       air(t, .038, .58, 2500), voice(t, .42, .52, 826), voice(t, .38, .38, 838),
@@ -116,3 +121,19 @@ export const soundCues = {
   ] },
 };
 export type SoundCue = keyof typeof soundCues;
+
+// One splash can ignite a plate, grass and several actors at the same time.
+// Merge those sounds per scene, but never let an unseen event mute a visible one.
+export function sceneSounds(context: { visibleTiles: Set<string> }, play: (cue: SoundCue) => void,
+  now = () => performance.now()) {
+  const last = new Map<SoundCue, number>();
+  return (cue: SoundCue, tile?: { x: number; y: number }) => {
+    if (tile && !context.visibleTiles.has(`${tile.x},${tile.y}`)) return;
+    if (cue === 'ignite') {
+      const time = now();
+      if (time - (last.get(cue) ?? -Infinity) < 120) return;
+      last.set(cue, time);
+    }
+    play(cue);
+  };
+}

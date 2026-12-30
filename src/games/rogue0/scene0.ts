@@ -198,6 +198,7 @@ import type { ChasmRoom } from "./mapgen";
 import { computeFOV, resolveVision } from "./fov";
 import { applyEffect, createBurningEffect, createWoundedEffect, hasEffect, removeEffect } from "./effects";
 import { loadSfxBuffers, playCue, setMusicDucked, sfx, updateMusic } from "./audio";
+import { sceneSounds } from './soundCues';
 import { cueSamples } from './cueSamples';
 import { DEATH_SOUNDS } from "./deathSounds";
 import { selectMusicState, sameMusicState, type MusicState } from "./musicState.ts";
@@ -610,15 +611,19 @@ export class Scene0 extends Phaser.Scene {
       dropTrampledGlyphStone(this.context, x, y);
     };
     this.context.onSurpriseAttack = (target) => showSurpriseVisual(this, target);
-    this.context.onGrassBurn = cells => showGrassBurn(this, this.context, cells);
-    this.context.onSound = (cue, tile) => {
-      if (!tile || this.context.visibleTiles.has(`${tile.x},${tile.y}`)) playCue(cue);
+    this.context.onSound = sceneSounds(this.context, playCue);
+    this.context.onGrassBurn = cells => {
+      if (cells.some(cell => this.context.visibleTiles.has(`${cell.x},${cell.y}`))) this.context.onSound?.('ignite');
+      showGrassBurn(this, this.context, cells);
     };
     this.context.onWandZap = (zap, onImpact) => showWandZap(this, this.context, zap, onImpact);
     this.context.onShockArc = zap => showShockArc(this, this.context, zap);
     this.context.onPotionSplash = ({ cells, kind }) => {
       const map = this.context.map;
       if (!map) return;
+      if (kind === 'fire' && cells.some(cell => this.context.visibleTiles.has(`${cell.x},${cell.y}`))) {
+        this.context.onSound?.('ignite');
+      }
       const splash = this.add.graphics().setDepth(249);
       splash.fillStyle(kind === 'fire' ? 0xff7722 : 0x99ddff, 0.55);
       for (const cell of cells) {
