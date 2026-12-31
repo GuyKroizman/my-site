@@ -273,5 +273,19 @@ for (const type of ['enemy', 'player']) {
   ctx.entities.push(thrown); thrower.resolveThrowLanding(thrown, 5, 5);
   assert.equal(ctx.entities.includes(thrown), false);
   assert.ok(cloudAt(ctx, 5, 5), 'throwing a gas potion seeds a cloud at the impact tile');
+
+  const Skeleton = load('monsters/skelaton', { Monster: class {} }).default;
+  const skeleton = Object.setPrototypeOf(actor(ctx, 4, 2), Skeleton.prototype);
+  const bystander = actor(ctx, 5, 2);
+  thrower.resolveThrowLanding({ ...thrown }, 4, 2);
+  assert.ok(cloudAt(ctx, 4, 2), 'a flask still shatters on a skeleton');
+  assert.equal(effects.hasEffect(skeleton, 'poisoned'), false, 'neither impact nor the cloud poisons a skeleton');
+  ctx.simulationTime += 1; gas.tickGas(ctx);
+  assert.equal(effects.hasEffect(bystander, 'poisoned'), true, 'gas spreads to susceptible neighbors');
+  ctx.onCreatePoisonGas(4, 2, 'frog');
+  assert.equal(effects.hasEffect(skeleton, 'poisoned'), false, 'pulses and frog gas are harmless to skeletons');
+  effects.applyEffect(skeleton, effects.createPoisonedEffect());
+  ctx.onGasContact(skeleton);
+  assert.equal(skeleton.effects[0].poisonDamage, 1, 'gas cannot strengthen non-gas poison');
 }
 console.log('Rogue0 gas expansion, exposure, fractional scheduling, dissipation, movement, persistence and potion integration passed');

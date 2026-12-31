@@ -23,8 +23,7 @@ export const GAS_FADE_STEP = 2;
 export function exposeToGas(context: GameContext, actor: Entity): void {
   const now = context.simulationTime ?? 0;
   if ((actor.type !== "player" && actor.type !== "enemy") || actor.healthPoints <= 0) return;
-  // Poison-immune creatures (e.g. the Deadly Frog) breathe their own gas safely.
-  if (actor.poisonImmune) return;
+  if (actor.poisonImmune || actor.poisonGasImmune) return;
   const cloud = context.poisonClouds?.find(c => c.x === actor.x && c.y === actor.y && c.expiresAt > now + EPSILON);
   if (cloud) {
     // Gas is airborne: levitation does not protect against it. Stronger gas

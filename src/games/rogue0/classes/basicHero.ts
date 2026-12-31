@@ -1030,7 +1030,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
         dungeon.log(context, `${item.displayName} shatters in a burst of frost.`);
       }
     } else if (item.name === 'Potion of Toxic Gas') {
-      if (target) applyEffect(target, createPoisonedEffect(4));
+      if (target && !target.poisonGasImmune) applyEffect(target, createPoisonedEffect(4));
       // The same expanding, dissipating cloud used by the Deadly Frog.
       context.onCreatePoisonGas?.(origin.x, origin.y);
       dungeon.log(context, `${item.displayName} shatters, releasing a cloud of poison gas.`);
@@ -1067,7 +1067,7 @@ export default class BasicHero extends Entity implements HeroControlHost {
     if (name.includes("liquid flame")) {
       applyEffect(enemy, createBurningEffect(12));
     } else if (name.includes("toxic gas")) {
-      applyEffect(enemy, createPoisonedEffect(4));
+      if (!enemy.poisonGasImmune) applyEffect(enemy, createPoisonedEffect(4));
       if (enemy.x !== undefined && enemy.y !== undefined) context.onCreatePoisonGas?.(enemy.x, enemy.y);
     } else if (name.includes("frost")) {
       // Fire elementals are critically weak to cold: a frost potion deals

@@ -291,6 +291,8 @@ export abstract class Entity {
   flying: boolean = false;
   // Poison-immune creatures (e.g. the Deadly Frog) ignore the poisoned status.
   poisonImmune: boolean = false;
+  // Gas-only immunity leaves other poison sources, such as darts, effective.
+  get poisonGasImmune(): boolean { return false; }
   // HP a fire hit or Burning tick would restore instead of dealing damage.
   fireHealing?(amount: number): number;
   // Prototype getters keep innate terror immunity intact when restoring saves.

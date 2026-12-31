@@ -5,6 +5,8 @@ import type { GameContext } from "../context";
 import BerserkPotion from "../items/berserkPotion";
 
 export default class Skeleton extends Monster {
+  get poisonGasImmune(): boolean { return true; }
+
   // Brittle bones: a wall slam deals double damage to a skeleton.
   get wallSlamDamageMultiplier(): number { return 2; }
 
@@ -15,7 +17,7 @@ export default class Skeleton extends Monster {
   constructor(context: GameContext, x?: number, y?: number) {
     super(context, {
       name: "Skeleton",
-      description: "A brittle skeleton animated by dark magic.",
+      description: "A brittle skeleton animated by dark magic. It has no lungs, so poison gas cannot harm it.",
       textureKey: 'skeleton',
       musicCue: 'skeleton',
       deathSfxKey: 'skeleton-death',
