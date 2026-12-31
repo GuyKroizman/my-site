@@ -512,13 +512,14 @@ const { BOSS_ARENA_DORMANCY } = Boss;
   assert.equal(boss.sleeping, false, 'any wound wakes it');
 }
 
-// Terror immunity is enforced for every source, including scrolls, and survives
-// restoration without running the boss constructor. Other debuffs still work.
+// Terror and freeze immunity survive restoration without running the boss
+// constructor. Other debuffs, including the separate frost slow, still work.
 // Push immunity shares the prototype-getter pattern (its functional effect on
 // the blast wand and knockback is covered in test-rogue0-wand-blast.mjs).
 {
-  const { applyEffect, createTerrifiedEffect, createWeakenedEffect, hasEffect } =
-    load('src/games/rogue0/effects.ts');
+  const { applyEffect, createTerrifiedEffect, createWeakenedEffect, createFrozenEffect,
+    createChilledEffect, hasEffect } = load('src/games/rogue0/effects.ts');
+  const frostTiles = [];
   const messages = [];
   const removed = [];
   const ScrollOfTerror = load('src/games/rogue0/items/ScrollOfTerror.ts', {
@@ -528,6 +529,7 @@ const { BOSS_ARENA_DORMANCY } = Boss;
   }).default;
   const context = {
     entities: [], messages: [], visibleTiles: new Set(['10,10']),
+    onFrostTerrain: (x, y) => frostTiles.push([x, y]),
     player: { x: 10, y: 14, removeItem: item => removed.push(item) }
   };
   const boss = new Boss.default(context, 10, 10);
@@ -537,6 +539,11 @@ const { BOSS_ARENA_DORMANCY } = Boss;
     assert.equal(writhingMaw.pushImmune, true, 'push immunity also survives restoration');
     applyEffect(writhingMaw, createTerrifiedEffect(4));
     assert.equal(hasEffect(writhingMaw, 'terrified'), false, 'boss rejects terror at effect application');
+    applyEffect(writhingMaw, createFrozenEffect());
+    applyEffect(writhingMaw, createChilledEffect());
+    assert.equal(hasEffect(writhingMaw, 'frozen'), false, 'frost cannot cost the Maw an action');
+    assert.equal(hasEffect(writhingMaw, 'chilled'), true, 'frost can still slow the Maw');
+    assert.deepEqual(frostTiles.pop(), [10, 10], 'immunity does not protect nearby water');
     applyEffect(writhingMaw, createWeakenedEffect(3));
     assert.equal(hasEffect(writhingMaw, 'weakened'), true, 'immunity does not block other debuffs');
     context.entities = [writhingMaw];

@@ -295,8 +295,9 @@ export abstract class Entity {
   get poisonGasImmune(): boolean { return false; }
   // HP a fire hit or Burning tick would restore instead of dealing damage.
   fireHealing?(amount: number): number;
-  // Prototype getters keep innate terror immunity intact when restoring saves.
+  // Prototype getters keep innate immunities intact when restoring saves.
   get terrorImmune(): boolean { return false; }
+  get freezeImmune(): boolean { return false; }
   // Push-immune actors refuse forced movement entirely (knockback and
   // blast pushes): no displacement, wall slam or recoil. Prototype getter,
   // like terrorImmune, so restored saves keep it.

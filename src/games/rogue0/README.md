@@ -843,8 +843,9 @@ its rotunda is a trap gauntlet with five visible fire traps, five visible
 teleport traps and thirty arrow traps. None of them adds another monster.
 
 On Maw floors the boss sleeps at the exact centre until wounded, hears noise,
-sees the hero within two tiles, or its long dormancy expires. It is immune to
-terror and to forced movement: a Scroll of Terror does not frighten it, and a
+sees the hero within two tiles, or its long dormancy expires. Frost can still
+slow the Maw with **Chilled**, but **Frozen** never costs it an action. It is
+also immune to terror and forced movement: a Scroll of Terror does not frighten it, and a
 Wand of Blast (or any other knockback/push) does not displace, slam or recoil
 off it, though a blast still rouses it. Its scaled art is
 anchored to a 3×3 body so the hero cannot stand underneath it. No boss floor is

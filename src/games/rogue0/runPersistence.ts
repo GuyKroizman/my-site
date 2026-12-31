@@ -206,6 +206,8 @@ export function decodeRunSave(save: RunSave, context: GameContext, registry: Reg
       });
     }
     entity.effects = restoreEffects(entity.effects ?? [], entity instanceof BasicHero ? entity.artifact : undefined);
+    // Older saves can contain a Maw waiting to lose its next action.
+    if (entity.freezeImmune) entity.effects = entity.effects.filter(effect => effect.id !== 'frozen');
     entity.moving = false;
     entity.tweens = 0;
     if (entity instanceof BasicHero) entity.resetTransientState();

@@ -170,7 +170,8 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   const intermediateBoss = Object.assign(Object.create(Boss.prototype), {
     type: 'enemy', name: 'The Unblinking Coil', flying: false, movementSpeed: 1, tile: 999,
     healthPoints: 120, sleepTurnsRemaining: 0, x: 0, y: 0,
-    effects: [], loot: [false], nextActionTime: 4.5,
+    effects: [{ id: 'frozen', duration: 1 }, { id: 'chilled', duration: 5 }],
+    loot: [false], nextActionTime: 4.5,
   });
   oldMonsters.push(legacyBoss, intermediateBoss);
   const legacyIce = new IceElemental();
@@ -275,6 +276,8 @@ assert.throws(() => restoreEffects([{ id: 'unknown', duration: 1 }]));
   assert.ok(migratedAntidote.description.startsWith('A special antidote'), 'legacy ration description is replaced');
   const restoredBosses = run.floors.get(1).entities.filter(entity => entity.name === 'The Writhing Maw');
   assert.equal(restoredBosses.length, 2, 'both legacy boss names are renamed when the save is loaded');
+  assert.deepEqual(restoredBosses[1].effects.map(effect => effect.id), ['chilled'],
+    'loading an old Maw removes only the frozen action lock');
   for (const restoredBoss of restoredBosses) {
     assert.equal(restoredBoss.flying, true, 'restored Writhing Maw floats over traps');
     assert.equal(restoredBoss.movementSpeed, 0.8, 'restored Writhing Maw keeps the slower hover');

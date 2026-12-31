@@ -25,13 +25,14 @@ export default class Boss extends Monster {
   static readonly footprint: Footprint = BOSS_FOOTPRINT;
 
   get terrorImmune(): boolean { return true; }
+  get freezeImmune(): boolean { return true; }
   get pushImmune(): boolean { return true; }
 
   constructor(context: GameContext, x?: number, y?: number) {
     if (context.scene) generateBossTexture(context.scene);
     super(context, {
       name: "The Writhing Maw",
-      description: "A shrunken, dark mass of flesh that floats above the dungeon's traps, with a single yellow eye whose vertical slit pupil darts between directions, a mouth full of fangs, and sixteen writhing black tentacles. The Writhing Maw guards the dungeon depths. Immune to terror and to being pushed. Extremely dangerous.",
+      description: "A shrunken, dark mass of flesh that floats above the dungeon's traps, with a single yellow eye whose vertical slit pupil darts between directions, a mouth full of fangs, and sixteen writhing black tentacles. The Writhing Maw guards the dungeon depths. Immune to terror, freezing and forced movement. Extremely dangerous.",
       textureKey: BOSS_TEXTURE,
       musicCue: 'boss',
       ...monsterStats('boss', context.floor),
