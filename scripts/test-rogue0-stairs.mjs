@@ -2,7 +2,7 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('stairs');
 import assert from 'node:assert/strict';
 import { createHeroNavigation } from '../src/games/rogue0/heroNavigation.ts';
-import { woundDamageForFloor } from '../src/games/rogue0/progression.ts';
+import { bossSealsFloor, isBossFloor, woundDamageForFloor } from '../src/games/rogue0/progression.ts';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
 // Chasm prompts must defer movement until the game UI explicitly confirms.
 {
@@ -43,9 +43,6 @@ class TrapSkeleton {
   constructor(context, x, y) { Object.assign(this, { context, x, y, type: 'enemy' }); }
   hearNoise(x, y) { this.noise = [x, y]; }
 }
-const isBossFloor = floor => Number.isInteger(floor) && floor > 0 && floor % 5 === 0;
-const bossSealsFloor = context => isBossFloor(context.floor) &&
-  !(context.bossesSlain?.has(context.floor) ?? false);
 const appliedEffects = [];
 const createWoundedEffect = (duration, woundDamage) =>
   ({ id: 'wounded', name: 'Wounded', duration, woundDamage });
@@ -99,6 +96,16 @@ player.x = 9;
 scene.tryAscend();
 assert.equal(restored, undefined, 'cannot ascend away from upstairs');
 player.x = 0;
+scene.context.floor = 5;
+scene.floors.set(4, saved);
+scene.context.bossesSlain = new Set();
+scene.tryAscend();
+assert.equal(restored, undefined, 'the living Maw seals the upstairs on floor 5');
+assert.equal(scene.floors.has(5), false, 'blocked ascent does not save the floor');
+scene.context.bossesSlain.add(5);
+scene.tryAscend();
+assert.deepEqual(restored, [4, saved, saved.down], 'defeating the Maw reopens the way to floor 4');
+restored = undefined;
 scene.context.floor = 1;
 scene.tryAscend();
 assert.equal(restored, undefined, 'first-floor entrance does not leave the dungeon');

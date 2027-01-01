@@ -2197,6 +2197,10 @@ export class Scene0 extends Phaser.Scene {
       dungeon.log(this.context, 'You are not standing on the upstairs.');
       return;
     }
+    if (bossSealsFloor(this.context)) {
+      dungeon.log(this.context, 'The stairs are sealed. The Writhing Maw still lives.');
+      return;
+    }
     if (this.isFactoryUpstairsLocked()) {
       dungeon.log(this.context, 'The upstairs is locked until the iron gate stands open.');
       return;

@@ -2,6 +2,7 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('factory-gate');
 import assert from 'node:assert/strict';
 import { loadLogic as load } from './lib/rogue0-logic-loader.mjs';
+import { bossSealsFloor } from '../src/games/rogue0/progression.ts';
 import { createTerrain } from '../src/games/rogue0/terrain.ts';
 import { blocksProjectile, blocksSight } from '../src/games/rogue0/fov.ts';
 import {
@@ -325,6 +326,7 @@ const sceneTerrain = createTerrain();
 let sceneRemoved = [];
 let touchFirst = false;
 const sceneBindings = {
+  bossSealsFloor,
   isTouchFirstDevice: () => touchFirst,
   Phaser, dungeon: sceneDungeon, sfx: sceneSfx, PotionOfLiquidFlame: FakeFlask,
   terrainFor: () => sceneTerrain,
