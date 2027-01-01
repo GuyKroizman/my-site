@@ -56,6 +56,7 @@ export type GameContext = {
   // mapgen's CHASM_ROOM_FLOORS and persisted in the run save. Shallower floors
   // never carry a chasm room; deeper floors only roll one rarely.
   chasmRoomFloor?: number;
+  dogsFetchedHero?: boolean;
   // Optional floor lighting override; deeper floors default to dark.
   darkLevel?: boolean;
   maxFloor: number;
@@ -126,6 +127,7 @@ export type GameContext = {
   storeOpen?: boolean;
   // Fullscreen talent tree scene (Phase 18). Runtime-only, never serialized.
   talentTreeOpen?: boolean;
+  onCutsceneChange?: (active: boolean) => void;
   onTalentTreeOpenChange?: (open: boolean) => void;
   onOpenTalentTree?: () => void;
   portal?: import('./store/portal').StorePortal;

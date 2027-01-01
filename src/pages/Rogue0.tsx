@@ -189,6 +189,7 @@ export default function Rogue0() {
   const [helpPage, setHelpPage] = useState(0)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [cutsceneActive, setCutsceneActive] = useState(false)
   const [storeOpen, setStoreOpen] = useState(false)
   const [talentTreeOpen, setTalentTreeOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -335,6 +336,10 @@ export default function Rogue0() {
     // Local dev only: the scenario panel is the sole writer of this field.
     context.scenario = DEV_TOOLS ? pendingScenario.current : undefined
     context.onSaveStatus = setSaveStatus
+    context.onCutsceneChange = (active) => {
+      if (active) setMenuOpen(false)
+      setCutsceneActive(active)
+    }
     context.onMusicError = handleMusicError
     context.onLoadError = () => {
       pendingSave.current = undefined
@@ -411,6 +416,8 @@ export default function Rogue0() {
 
     return () => {
       cancelled = true
+      context.onCutsceneChange = undefined
+      setCutsceneActive(false)
       context.saveNow?.()
       stopMusic()
       phaserRef.current?.destroy(true)
@@ -686,7 +693,7 @@ export default function Rogue0() {
     <div className="rogue0-game" onClickCapture={soundButtonClick}>
       <div className="rogue0-game-stage" onPointerUpCapture={cancelAutoWalkOnPointerUp}>
         <div id="phaser"></div>
-        {/could not be saved|storage.*blocked/i.test(saveStatus) && (
+        {!cutsceneActive && /could not be saved|storage.*blocked/i.test(saveStatus) && (
           <p className="rogue0-save-warning" role="alert">{saveStatus}</p>
         )}
         {fatalError && (
@@ -709,7 +716,7 @@ export default function Rogue0() {
             </div>
           </div>
         )}
-        {!storeOpen && !talentTreeOpen && !runOver && <div
+        {!cutsceneActive && !storeOpen && !talentTreeOpen && !runOver && <div
           className="rogue0-game-menu"
           ref={menuRef}
           onBlur={(event) => {

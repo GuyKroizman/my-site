@@ -60,6 +60,8 @@ export type RunState = {
   // every early floor carried one still load; the scene rolls a fresh value for
   // them, which only matters for floors not yet built.
   chasmRoomFloor?: number;
+  dogsFetchedHero?: boolean;
+  dogReturnPending?: boolean;
   messages: string[];
   time: number;
   nextTick: number;
@@ -307,6 +309,7 @@ export function restoreRunState(context: GameContext, run: RunState): void {
   context.floor = run.floor;
   context.kills = run.kills;
   context.bossesSlain = run.bossesSlain ?? new Set();
+  context.dogsFetchedHero = run.dogsFetchedHero === true;
   context.chasmRoomFloor = run.chasmRoomFloor ?? pickChasmRoomFloor();
   context.messages = run.messages;
   context.simulationTime = run.time;

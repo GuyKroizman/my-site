@@ -2,6 +2,7 @@ import type { Entity } from "./entity";
 import type { GameContext } from "./context";
 
 export type TurnManagerServices = {
+  pauseForStory?(): boolean;
   hasEffect(entity: Entity, id: string): boolean;
   removeEffect(entity: Entity, id: string): void;
   log(context: GameContext, message: string): void;
@@ -58,6 +59,7 @@ export class TurnManager {
       }
       // Resolve movement/attack landings before allowing any later event.
       if (actors.some(e => e.moving)) return;
+      if (this.services.pauseForStory?.()) return;
 
       const actor = actors.reduce((first, e) =>
         e.nextActionTime < first.nextActionTime - 1e-9 ||

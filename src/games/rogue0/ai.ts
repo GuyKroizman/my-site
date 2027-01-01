@@ -275,7 +275,7 @@ export function enemyTurn(entity: Entity): void {
 // than vibrating in one spot. Weak keys also preserve headings on floor revisits.
 const roamingHeadings = new WeakMap<Entity, { x: number; y: number }>();
 
-function wanderStep(entity: Entity): boolean {
+export function wanderStep(entity: Entity): boolean {
   if (Math.random() >= 0.5 || entity.x === undefined || entity.y === undefined) return false;
 
   const heading = roamingHeadings.get(entity);

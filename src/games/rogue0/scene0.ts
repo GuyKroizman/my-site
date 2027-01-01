@@ -140,6 +140,8 @@ import FangOfTheBeast from "./items/FangOfTheBeast";
 import Antidote from "./items/antidote";
 import Quloptsh from "./monsters/quloptsh";
 import Goblin from "./monsters/goblin";
+import { clearReturnArea, drawDog, fetchRoute, shouldFetch } from './dogFetch';
+import UndeadDog from "./monsters/undeadDog";
 import Ghoul from "./monsters/ghoul";
 import Brute from "./monsters/brute";
 import Boss from "./monsters/boss";
@@ -328,7 +330,7 @@ export class Scene0 extends Phaser.Scene {
   private upstairsLabel?: Phaser.GameObjects.Graphics;
   private factoryUpstairsLockedShown = false;
   private floors = new Map<number, SavedFloor>();
-  private readonly turnManager = new TurnManager({ hasEffect, removeEffect,
+  private readonly turnManager = new TurnManager({ hasEffect, removeEffect, pauseForStory: () => this.canFetch(),
     log: (context, message) => dungeon.log(context, message) });
   private fog!: Phaser.GameObjects.Graphics;
   private seen: boolean[][] = [];
@@ -500,6 +502,7 @@ export class Scene0 extends Phaser.Scene {
       this.context.dialog = undefined;
       this.context.cellOpening = false;
       this.context.onCharacterBump = undefined;
+      this.onDogDialogClosed = undefined;
       this.context.onDialogAdvance = undefined;
       this.context.onDialogSkip = undefined;
       this.gateParticleGraphics?.destroy();
@@ -534,6 +537,7 @@ export class Scene0 extends Phaser.Scene {
     this.context.kills = 0;
     this.context.chasmFallenItems = undefined;
     this.ended = false;
+    this.fetching = false;
 
     if (!this.textures.exists("gold-pile")) {
       const coins = this.make.graphics({ x: 0, y: 0 });
@@ -554,6 +558,7 @@ export class Scene0 extends Phaser.Scene {
     generateWandFactoryTextures(this);
     generateFactoryGateTextures(this);
     generateLabTextures(this);
+    drawDog(this);
     generatePotionTextures(this);
     generateRingTextures(this);
     generateGlyphStoneTextures(this);
@@ -682,6 +687,7 @@ export class Scene0 extends Phaser.Scene {
     // restores exact deadlines instead, including fractional-speed actions.
     const deadlines = resumed ? [player, ...active!.entities].map(entity =>
       [entity, entity.nextActionTime, entity.actionReady] as const) : [];
+    this.dogReturnPending = resumed?.dogReturnPending === true;
     this.setupFloor(resumed?.floor ?? this.context.floor, levelArray, spawn, stairs, active);
     for (const [entity, time, ready] of deadlines) {
       entity.nextActionTime = time;
@@ -944,7 +950,160 @@ export class Scene0 extends Phaser.Scene {
     updateMusic(state);
   }
 
+  private fetching = false;
+  private onDogDialogClosed?: () => void;
+  private dogReturnPending = false;
+
+  private finishDogReturn(): boolean {
+    if (!this.dogReturnPending || this.context.floor === 0) return false;
+    clearReturnArea(this.context, (actor, x, y) => dungeon.canFootprintOccupy(this.context, actor, x, y));
+    for (const actor of this.context.entities) {
+      if (actor.type === 'enemy') actor.sprite?.setPosition(actor.x! * 16, actor.y! * 16);
+    }
+    this.dogReturnPending = false;
+    return true;
+  }
+
+  private canFetch() {
+    return shouldFetch(this.context);
+  }
+
+  private fetchHero() {
+    const c = this.context, hero = c.player!, sprite = hero.sprite!;
+    const floor = c.floor, origin = { x: hero.x!, y: hero.y! };
+    const stairs = { x: c.upstairsX!, y: c.upstairsY! };
+    const path = fetchRoute(origin, stairs, (x, y) =>
+      dungeon.canFootprintOccupy(c, hero, x, y, { ignoreActors: true, throughClosedDoors: true, allowChasm: true }));
+    // Commit the return before moving the hero. A reload and the live trip
+    // both finish through setupFloor on the original dungeon floor.
+    hero.inputBuffer = [];
+    hero.walkPath = [];
+    c.dogsFetchedHero = true;
+    this.dogReturnPending = true;
+    this.autosave(true);
+    this.fetching = true;
+    c.onCutsceneChange?.(true);
+    this.input.enabled = false;
+    if (this.input.keyboard) this.input.keyboard.enabled = false;
+    this.scene.sleep('ui-scene');
+    this.activePointers.clear();
+    c.pinching = false;
+    this.resetCameraToPlayer();
+    this.cameras.main.setZoom(3);
+    const deadlines = c.entities.map(actor => ({ actor, time: actor.nextActionTime, ready: actor.actionReady }));
+    const ox = sprite.originX, oy = sprite.originY;
+    sprite.setOrigin(0.5).setAngle(90).setDepth(201);
+    sprite.setPosition(origin.x * 16 + 8, origin.y * 16 + 8);
+    const dogs = [[-18, -10], [18, -10], [-19, 5], [19, 5], [-10, 17], [10, 17]]
+      .map(([dx, dy]) => {
+        const dog = this.add.sprite(sprite.x + dx * 6, sprite.y + dy * 6, 'undead-dog')
+          .setDepth(202).setFlipX(dx > 0);
+        this.tweens.add({ targets: dog, x: sprite.x + dx, y: sprite.y + dy,
+          duration: 650, ease: 'Quad.easeOut' });
+        return { dog, dx, dy };
+      });
+
+    const visitLab = () => {
+      this.saveFloor();
+      let lab = this.floors.get(0);
+      if (!lab) {
+        // Scenarios can start underground without a saved laboratory.
+        const layout = generateMap(0, c.chasmRoomFloor);
+        lab = { map: layout.map, features: layout.features, up: layout.spawn!, down: layout.stairs!,
+          savedAt: this.turnManager.time, seen: [], entities: [] };
+      }
+      const scientist = lab.features.find(tile => tile.feature === 'scientist')!;
+      this.restoreFloor(0, lab, { x: scientist.x, y: scientist.y + 1 });
+      sprite.setPosition(hero.x! * 16 + 8, hero.y! * 16 + 8);
+      this.cameras.main.setZoom(Math.min(3, this.cameras.main.width / 180, this.cameras.main.height / 230));
+      this.resetCameraToPlayer();
+      for (const { dog, dx, dy } of dogs) dog.setPosition(sprite.x + dx, sprite.y + dy);
+      this.cameras.main.fadeIn(250);
+      c.dialog = startDialogue({ id: 'dog-fetch', lines: [{ speaker: 'Scientist',
+        text: 'STUPID DOGS, THIS ONE STILL ALIVE. NO TREAT FOR YOU!' }] });
+      sfx.dialogPop();
+      // The HUD normally handles dialogue keys, but stays asleep for this scene.
+      // The active dialogue blocks gameplay while the bubble accepts taps.
+      const keyboard = this.input.keyboard;
+      const dismiss = (event: KeyboardEvent) => {
+        if (event.repeat || !['Enter', ' ', 'Spacebar', 'Escape'].includes(event.key)) return;
+        event.preventDefault();
+        this.advanceDialog();
+      };
+      this.input.enabled = true;
+      if (keyboard) {
+        keyboard.enabled = true;
+        keyboard.on('keydown', dismiss);
+      }
+      this.onDogDialogClosed = () => {
+        this.input.enabled = false;
+        if (keyboard) {
+          keyboard.off('keydown', dismiss);
+          keyboard.enabled = false;
+        }
+        for (let i = 0; i < 16; i++) {
+          const angle = i * Math.PI / 8;
+          const spark = this.add.circle(sprite.x + Math.cos(angle) * 36,
+            sprite.y + Math.sin(angle) * 36, 1.5, i % 2 ? 0x66ffdb : 0xffffff).setDepth(210);
+          this.tweens.add({ targets: spark, x: sprite.x, y: sprite.y, duration: 620,
+            ease: 'Quad.easeIn', onComplete: () => spark.destroy() });
+        }
+        this.time.delayedCall(620, () => {
+          this.cameras.main.flash(500, 174, 255, 236);
+          dogs.forEach(({ dog }) => dog.destroy());
+          sprite.setOrigin(ox, oy).setAngle(0);
+          this.restoreFloor(floor, this.floors.get(floor)!, origin);
+          for (const { actor, time, ready } of deadlines) {
+            actor.nextActionTime = time;
+            actor.actionReady = ready;
+          }
+          this.resetCameraToPlayer();
+          this.fetching = false;
+          this.input.enabled = true;
+          if (this.input.keyboard) this.input.keyboard.enabled = true;
+          this.scene.wake('ui-scene');
+          c.onCutsceneChange?.(false);
+          this.autosave(true);
+        });
+      };
+    };
+
+    this.time.delayedCall(950, () => {
+      let last = -1;
+      this.tweens.addCounter({ from: 0, to: Math.max(0, path.length - 1),
+        duration: Phaser.Math.Clamp(path.length * 105, 450, 9000),
+        onUpdate: tween => {
+          const progress = tween.getValue() ?? 0;
+          const i = Math.floor(progress);
+          const a = path[i] ?? stairs, b = path[i + 1] ?? a;
+          sprite.setPosition(8 + 16 * (a.x + (b.x - a.x) * (progress - i)),
+            8 + 16 * (a.y + (b.y - a.y) * (progress - i)));
+          if (last !== i) {
+            last = i;
+            hero.x = a.x;
+            hero.y = a.y;
+            this.recomputeFOV();
+          }
+          for (const { dog, dx, dy } of dogs) {
+            dog.setPosition(sprite.x + dx, sprite.y + dy + 2 * Math.sin(progress * 5 + dx));
+            dog.setFlipX(a.x === b.x ? dx > 0 : b.x < a.x);
+          }
+        },
+        onComplete: () => {
+          this.time.delayedCall(700, () => {
+            this.cameras.main.fadeOut(300);
+            this.time.delayedCall(330, visitLab);
+          });
+        }
+      });
+    });
+  }
+
   update() {
+    if (this.fetching) {
+      if (this.context.dialog) this.syncDialogBubble();
+      return;
+    }
     if (this.ended) return;
     this.updateDeepParallax();
     const portal = this.context.portal;
@@ -1009,6 +1168,7 @@ export class Scene0 extends Phaser.Scene {
       this.resolveFall();
       return;
     }
+    if (this.canFetch()) return this.fetchHero();
     this.checkStairs();
     this.checkPortalHint();
     this.refreshFovIfNeeded();
@@ -1049,7 +1209,7 @@ export class Scene0 extends Phaser.Scene {
     const context = this.context;
     // Animation callbacks may still land attacks or drops. Keep the previous
     // complete checkpoint rather than persisting a half-applied action.
-    if (this.ended || !context.player || context.player.healthPoints <= 0 || context.pendingFall ||
+    if (this.fetching || this.ended || !context.player || context.player.healthPoints <= 0 || context.pendingFall ||
         (context.pendingTrapArrows ?? 0) > 0 ||
         context.entities.some(entity => entity.moving)) return;
     const now = performance.now();
@@ -1066,6 +1226,8 @@ export class Scene0 extends Phaser.Scene {
         bossesSlain: context.bossesSlain ?? new Set(),
         // The run's one chasm floor rides in the save so a reload cannot roll a
         // second chasm room onto a floor that has not been built yet.
+        dogsFetchedHero: context.dogsFetchedHero,
+        dogReturnPending: this.dogReturnPending,
         chasmRoomFloor: context.chasmRoomFloor,
         // Items still falling toward a lower floor survive the checkpoint.
         chasmFallen: context.chasmFallenItems ?? new Map() }, saveRegistry);
@@ -1263,11 +1425,12 @@ export class Scene0 extends Phaser.Scene {
       this.wakeDwijToListening();
     }
 
+    const returningWithDogs = this.finishDogReturn();
     this.turnManager.reset(this.context.entities, !!restored || floor > 0);
     this.recomputeFOV();
     // Older saves and saves from before this guard can contain a cleared floor.
     // Refill it on arrival rather than leaving the player with nothing to fight.
-    if (restored && floor !== 0) this.reinforceEmptyFloor();
+    if (restored && floor !== 0 && !returningWithDogs) this.reinforceEmptyFloor();
     this.events.emit("floor-changed", { floor });
   }
 
@@ -1884,6 +2047,13 @@ export class Scene0 extends Phaser.Scene {
     const dialog = this.context.dialog;
     if (!dialog) return;
     this.context.dialog = undefined;
+    if (dialog.scriptId === 'dog-fetch') {
+      const resume = this.onDogDialogClosed;
+      this.onDogDialogClosed = undefined;
+      this.syncDialogBubble();
+      resume?.();
+      return;
+    }
     if (dialog.scriptId === 'lab-scientist') this.giveStartingDagger();
     else this.finishDwijDialog(dialog.scriptId);
     this.syncDialogBubble();
@@ -3228,6 +3398,7 @@ export class Scene0 extends Phaser.Scene {
     spawnGroup(Quloptsh, quloptshCount);
     spawnGroup(Goblin, goblinCount);
     spawnGroup(Ghoul, ghoulCount);
+    if (!bossFloor && Math.random() < 0.35) spawnGroup(UndeadDog, 1);
     spawnGroup(Brute, bruteCount);
     spawnGroup(SwarmOfFlies, swarmCount);
     spawnGroup(Mimic, mimicCount);

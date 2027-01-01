@@ -58,6 +58,7 @@ import Cultist from './monsters/cultist';
 import DeadlyFrog from './monsters/deadlyFrog';
 import { FireElemental, IceElemental, ShockElemental } from './monsters/elemental';
 import FirePotionThrower from './monsters/firePotionThrower';
+import UndeadDog from './monsters/undeadDog';
 import Ghoul from './monsters/ghoul';
 import Goblin from './monsters/goblin';
 import Mimic from './monsters/mimic';
@@ -153,6 +154,7 @@ export const saveRegistry: Registry = {
   // Retain BOTH historical aliases; the last is the canonical encoding ID.
   './monsters/elemental.ts:default': FireElemental,
   'monster:fire-potion-thrower': FirePotionThrower,
+  './monsters/undeadDog.ts:default': UndeadDog,
   './monsters/ghoul.ts:default': Ghoul,
   './monsters/goblin.ts:default': Goblin,
   './monsters/mimic.ts:default': Mimic,
