@@ -28,7 +28,7 @@ export function applyAttackResult(
   result: CombatResult,
   hooks: AttackApplication
 ): void {
-  if (!result.hit) return;
+  if (!result.hit || (context.dogFetchActive && victim === context.player)) return;
 
   if (result.fireHealing !== undefined) victim.healthPoints += result.fireHealing;
   else if (result.damage > 0 || hooks.applyZeroDamage) victim.takeDamage(result.damage);

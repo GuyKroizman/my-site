@@ -1,36 +1,131 @@
+import { isBossFloor } from './progression.ts';
+import type { Room } from './mapgen';
 import type { GameContext } from './context';
 import { bodyDistance } from './actorBodies.ts';
 
 export function shouldFetch(context: GameContext) {
   const hp = context.player?.healthPoints ?? 0;
-  return !context.dogsFetchedHero && context.floor > 0 && hp > 0 && hp < 15 &&
+  return !context.dogsFetchedHero && context.floor > 0 && !isBossFloor(context.floor) && hp > 0 && hp < 15 &&
     !context.pendingFall && !context.pendingTrapArrows && !context.entities.some(e => e.moving);
 }
 
 type Point = { x: number; y: number };
+type Cell = Point & { neighbors: Cell[]; distance: number; previous?: Cell };
+type Frame = { hero: Point; dogs: Point[] };
+const key = (p: Point) => `${p.x},${p.y}`;
+const gap = (a: Point, b: Point) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+const directions = [[1,0], [-1,0], [0,1], [0,-1], [1,1], [-1,1], [1,-1], [-1,-1]];
 
-// Ignore occupants for the procession, but follow the dungeon corridors.
-export function fetchRoute(start: Point, end: Point, passable: (x: number, y: number) => boolean) {
-  const queue = [start];
-  const previous = new Map<Point, Point>();
-  const seen = new Set([`${start.x},${start.y}`]);
-  for (const point of queue) {
-    if (point.x === end.x && point.y === end.y) {
-      const path = [point];
-      while (previous.has(path[0])) path.unshift(previous.get(path[0])!);
-      return path;
-    }
-    for (const [dx, dy] of [[1,0], [-1,0], [0,1], [0,-1]]) {
-      const x = point.x + dx, y = point.y + dy;
-      const key = `${x},${y}`;
-      if (seen.has(key) || !passable(x, y)) continue;
-      seen.add(key);
-      const next = { x, y };
-      previous.set(next, point);
-      queue.push(next);
+export const FETCH_RADIUS = 15;
+
+type Actor = GameContext['entities'][number];
+
+export function scatterMonsters(context: GameContext, rounds: number,
+  canFlee: (actor: Actor) => boolean, chooseStep: (actor: Actor) => Point | undefined) {
+  const hero = context.player!;
+  const tracks = context.entities.filter(actor =>
+    actor.type === 'enemy' && actor.healthPoints > 0 && !actor.isDecoy && !actor.terrorImmune &&
+    !actor.isDormantMimic && bodyDistance(hero, actor) <= FETCH_RADIUS && canFlee(actor))
+    .map(actor => ({ actor, path: [{ x: actor.x!, y: actor.y! }] }));
+
+  for (let i = 0; i < rounds; i++) {
+    // Let the outside ranks vacate tiles before those behind them choose.
+    tracks.sort((a, b) => bodyDistance(hero, b.actor) - bodyDistance(hero, a.actor));
+    for (const { actor, path } of tracks) {
+      const step = chooseStep(actor) ?? path[i];
+      actor.x = step.x;
+      actor.y = step.y;
+      path.push(step);
     }
   }
-  return [];
+  return tracks;
+}
+
+// One flood from the body gives every dog a verified route. The dungeon
+// supplies the same terrain, footprint and step checks as pursuing monsters.
+export function planFetch(origin: Point, stairs: Point, rooms: readonly Room[],
+  visible: Set<string>, passable: (x: number, y: number) => boolean,
+  canStep: (from: Point, to: Point) => boolean, canSpawn: (p: Point) => boolean) {
+  const root: Cell = { ...origin, neighbors: [], distance: 0 };
+  const cells = new Map<string, Cell>([[key(root), root]]);
+  const blocked = new Set<string>();
+  for (const cell of cells.values()) {
+    for (const [dx, dy] of directions) {
+      const p = { x: cell.x + dx, y: cell.y + dy };
+      const id = key(p);
+      if (blocked.has(id) || !canStep(cell, p)) continue;
+      let next = cells.get(id);
+      if (!next) {
+        if (!passable(p.x, p.y)) { blocked.add(id); continue; }
+        next = { ...p, previous: cell, neighbors: [], distance: cell.distance + 1 };
+        cells.set(id, next);
+      }
+      cell.neighbors.push(next);
+    }
+  }
+
+  const candidates = [...cells.values()].filter(p => p !== root && !visible.has(key(p)) && canSpawn(p));
+  const starts: Cell[] = [];
+  const used = new Set<Room>();
+  for (const p of candidates) {
+    const room = rooms.find(r => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h);
+    if (!room || used.has(room)) continue;
+    used.add(room);
+    starts.push(p);
+    if (starts.length === 6) break;
+  }
+  // Single-room arenas and saves without room metadata use separated entrances.
+  for (const spacing of [5, 2, 1]) {
+    for (const p of candidates) {
+      if (starts.length === 6) break;
+      if (starts.every(other => gap(other, p) >= spacing)) starts.push(p);
+    }
+  }
+  if (!starts.length) return;
+
+  // A sealed gate or occupied choke point can cut off the stair. Stop on
+  // the reachable side instead of drawing the party through the obstruction.
+  let end = cells.get(key(stairs)) ?? root;
+  if (end === root) {
+    for (const p of cells.values()) if (gap(p, stairs) < gap(end, stairs)) end = p;
+  }
+  const route: Cell[] = [];
+  for (let p: Cell | undefined = end; p; p = p.previous) route.unshift(p);
+
+  let pack = starts;
+  const frames: Frame[] = [{ hero: root, dogs: pack }];
+  // Closest first, so a queue can follow through a single open doorway
+  // without two dogs claiming the same tile.
+  function gather(hero: Cell, distance: (p: Cell) => number) {
+    const occupied = new Set(pack);
+    const next = [...pack];
+    for (const i of pack.map((_, i) => i).sort((a,b) => distance(pack[a]) - distance(pack[b]))) {
+      const dog = pack[i];
+      const step = dog.neighbors.filter(p => p !== hero && !occupied.has(p) &&
+        (dog === hero || distance(p) < distance(dog)))
+        .sort((a,b) => distance(a) - distance(b))[0];
+      if (!step) continue;
+      occupied.delete(dog);
+      occupied.add(step);
+      next[i] = step;
+    }
+    const moved = next.some((p, i) => p !== pack[i]);
+    pack = next;
+    return moved;
+  }
+  while (gather(root, p => p.distance)) frames.push({ hero: root, dogs: pack });
+  const gathered = frames.length - 1;
+  for (const hero of route.slice(1)) {
+    // Recompute only the small neighborhood containing the moving pack.
+    const distances = new Map<Cell, number>([[hero, 0]]);
+    for (const [cell, d] of distances) {
+      for (const p of cell.neighbors) if (!distances.has(p)) distances.set(p, d + 1);
+      if (pack.every(p => distances.has(p))) break;
+    }
+    gather(hero, p => distances.get(p) ?? Infinity);
+    frames.push({ hero, dogs: pack });
+  }
+  return { frames, gathered };
 }
 
 export function clearReturnArea(context: GameContext, canPlace: (actor: GameContext['entities'][number], x: number, y: number) => boolean) {
@@ -39,9 +134,9 @@ export function clearReturnArea(context: GameContext, canPlace: (actor: GameCont
     row.flatMap((tile, x) => tile === 0 ? [{ x, y }] : []));
   cells.sort((a, b) => bodyDistance(hero, b) - bodyDistance(hero, a));
   for (const actor of context.entities) {
-    if (actor.type !== 'enemy' || actor.isDecoy || actor.healthPoints <= 0 || bodyDistance(hero, actor) > 15) continue;
+    if (actor.type !== 'enemy' || actor.isDecoy || actor.healthPoints <= 0 || bodyDistance(hero, actor) > FETCH_RADIUS) continue;
     const spot = cells.find(({x, y}) =>
-      bodyDistance(hero, { x, y, footprint: actor.footprint }) > 15 && canPlace(actor, x, y));
+      bodyDistance(hero, { x, y, footprint: actor.footprint }) > FETCH_RADIUS && canPlace(actor, x, y));
     if (spot) {
       actor.x = spot.x;
       actor.y = spot.y;

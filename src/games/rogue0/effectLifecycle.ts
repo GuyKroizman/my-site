@@ -26,6 +26,7 @@ export function removeEffect(entity: Entity, effectId: string): void {
 }
 
 export function tickEffects(entity: Entity, context: GameContext): void {
+  if (entity.type === 'player' && context?.dogFetchActive) return;
   for (const effect of [...entity.effects]) {
     const now = context.simulationTime ?? 0;
     if (effect.nextTick === undefined) effect.nextTick = now + 1;

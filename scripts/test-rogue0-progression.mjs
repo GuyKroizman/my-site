@@ -258,6 +258,7 @@ for (let run = 0; run < 5; run++) {
     const spec = progression.floorProgression(floor);
     assert.equal(count('PotionOfStrength'), spec.strengthPotions);
     assert.equal(count('ScrollOfUpgrade'), spec.upgradeScrolls);
+    if (progression.isBossFloor(floor)) assert.equal(count('UndeadDog'), 0, `no dogs on boss floor ${floor}`);
     assert.equal(count('Boss'), isMawFloor(floor) ? 1 : 0, `Maw boss floor ${floor}`);
     assert.ok(count('Antidote') >= 1);
     assert.equal(count('Chest'), chasmRoom ? 3 : 2,

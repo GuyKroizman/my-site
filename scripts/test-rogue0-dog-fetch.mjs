@@ -3,8 +3,10 @@ import { startDialogue, advanceDialogue } from '../src/games/rogue0/dialogue.ts'
 import assert from 'node:assert/strict';
 import { recordTestRun } from './rogue0-test-history.mjs';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
-import { clearReturnArea, fetchRoute, shouldFetch } from '../src/games/rogue0/dogFetch.ts';
+import { clearReturnArea, planFetch, scatterMonsters, shouldFetch } from '../src/games/rogue0/dogFetch.ts';
 import { bodyDistance } from '../src/games/rogue0/actorBodies.ts';
+import { applyAttackResult } from '../src/games/rogue0/combatApplication.ts';
+import { tickEffects } from '../src/games/rogue0/effectLifecycle.ts';
 import { TurnManager } from '../src/games/rogue0/turnManager.ts';
 
 recordTestRun('dog-fetch');
@@ -14,8 +16,11 @@ player.context = context;
 assert.equal(shouldFetch(context), false);
 player.healthPoints = 14;
 assert.equal(shouldFetch(context), true);
-context.floor = 0;
-assert.equal(shouldFetch(context), false);
+for (let floor = 0; floor <= 25; floor++) {
+  context.floor = floor;
+  assert.equal(shouldFetch(context), ![0, 5, 10, 15, 20, 25].includes(floor),
+    `dog fetch eligibility on floor ${floor}`);
+}
 context.floor = 1;
 player.healthPoints = 0;
 assert.equal(shouldFetch(context), false);
@@ -27,9 +32,54 @@ turns.update(context.entities);
 context.dogsFetchedHero = true;
 assert.equal(shouldFetch(context), false);
 
-const path = fetchRoute(player, { x: 2, y: 0 }, (x, y) =>
-  x >= 0 && x <= 2 && y >= 0 && y <= 1 && (x !== 1 || y === 1));
-assert.deepEqual(path.map(p => [p.x, p.y]), [[0,0], [0,1], [1,1], [2,1], [2,0]]);
+// Six connected rooms share a corridor. A seventh room is sealed off.
+const rooms = Array.from({length: 7}, (_, i) => ({ x: 2 + i * 5, y: 0, w: 3, h: 3 }));
+const inRoom = (p, r) => p.x >= r.x && p.x < r.x + r.w && p.y >= 0 && p.y < 3;
+const legal = (x, y) => (y === 5 && x >= 0 && x < 30) ||
+  rooms.some(r => inRoom({x,y}, r) || (r.x < 30 && x === r.x && y >= 3 && y <= 4));
+const fog = new Set(['2,2', '3,2', '4,2']);
+const step = (a, b) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y)) === 1;
+const plan = planFetch({x: 0, y: 5}, {x: 29, y: 5}, rooms, fog, legal, step, () => true);
+const starts = plan.frames[0].dogs;
+assert.equal(starts.length, 6);
+assert.ok(rooms.slice(0, 6).every(room => starts.some(p => inRoom(p, room))));
+assert.ok(starts.every(p => !fog.has(`${p.x},${p.y}`)));
+assert.equal(plan.frames.at(-1).hero.x, 29);
+for (const [i, frame] of plan.frames.entries()) {
+  assert.equal(new Set(frame.dogs).size, starts.length);
+  for (const [j, p] of frame.dogs.entries()) {
+    assert.ok(legal(p.x,p.y));
+    if (i) {
+      const prior = plan.frames[i-1].dogs[j];
+      assert.ok(prior === p || step(prior, p));
+    }
+  }
+}
+assert.equal(planFetch({x:0,y:0}, {x:1,y:0}, [], new Set(), () => false, step, () => true), undefined);
+
+const { Entity } = loadLogic('src/games/rogue0/entity.ts');
+const { applyEffect, fleeDestination, createTerrifiedEffect } = loadLogic('src/games/rogue0/effects.ts', {
+  tiles: { isBlocking: () => false },
+});
+const protectedHero = { type: 'player', healthPoints: 17, takeDamage: Entity.prototype.takeDamage,
+  effects: [{ id: 'burning', duration: 2, nextTick: 0, tick: () => assert.fail('effect ticked') }] };
+const combat = protectedHero.context = { player: protectedHero, simulationTime: 0 };
+const source = { type: 'enemy' };
+const hit = () => applyAttackResult(combat, source, protectedHero,
+  { hit: true, damage: 4, appliedEffects: [] }, {});
+hit();
+assert.equal(protectedHero.healthPoints, 13);
+combat.dogFetchActive = true;
+hit();
+protectedHero.takeDamage(5);
+applyEffect(protectedHero, { id: 'poisoned', duration: 5 });
+tickEffects(protectedHero, combat);
+assert.equal(protectedHero.healthPoints, 13);
+assert.equal(protectedHero.effects.length, 1);
+assert.equal(protectedHero.effects[0].duration, 2);
+combat.dogFetchActive = false;
+protectedHero.takeDamage(1);
+assert.equal(protectedHero.healthPoints, 12);
 
 const enemy = x => ({ type: 'enemy', x, y: 0, healthPoints: 3 });
 const edge = enemy(15), far = enemy(19), large = enemy(16);
@@ -62,7 +112,11 @@ assert.equal(dog.action, 'wait');
 const saves = [], timers = [], ui = [];
 const { Scene0 } = loadLogic('src/games/rogue0/scene0.ts', {
   Phaser: { Scene: class {}, Math: { Clamp: n => n } },
-  fetchRoute, clearReturnArea, dungeon: { canFootprintOccupy: () => true },
+  planFetch, scatterMonsters, clearReturnArea, UndeadDog: Dog, createTerrifiedEffect, fleeDestination,
+  hasEffect: (actor, id) => actor.status === id,
+  terrainFor: () => ({ isBlocking: () => false, getTileState() {}, getDoorState() {} }),
+  dungeon: { canFootprintOccupy: () => true, canStepBetween: () => true,
+    canMoveActor: (_, actor, x, y) => y === 0 },
   saveConsumableKnowledge: () => ({}), saveRegistry: {},
   encodeGraph: ({ floor, player, dogsFetchedHero, dogReturnPending }) => ({
     floor, x: player.x, hp: player.healthPoints, done: !!dogsFetchedHero, pending: dogReturnPending,
@@ -72,12 +126,18 @@ const { Scene0 } = loadLogic('src/games/rogue0/scene0.ts', {
 });
 const sprite = () => ({
   setOrigin() { return this; }, setAngle() { return this; }, setDepth() { return this; },
-  setFlipX() { return this; }, setPosition(x, y) { Object.assign(this, { x, y }); }, destroy() {},
+  setVisible() { return this; }, setFlipX() { return this; }, setPosition(x, y) { Object.assign(this, { x, y }); return this; }, destroy() {},
 });
 const hero = { x: 2, y: 0, healthPoints: 9, sprite: sprite() };
-const run = { floor: 3, player: hero, entities: [hero, enemy(3)], currentLevel: [Array(30).fill(0)], upstairsX: 0, upstairsY: 0,
+// No attacker is recorded. A non-combat trigger scatters the whole group.
+const crowd = [3, 4, 1, 11, 13, 15, 22].map(x => ({ ...enemy(x), sprite: sprite() }));
+crowd[3].terrorImmune = true;
+crowd[4].status = 'rooted';
+crowd[5].isDecoy = true;
+const run = { floor: 3, player: hero, entities: [hero, ...crowd], currentLevel: [Array(30).fill(0)], upstairsX: 0, upstairsY: 0,
   onCutsceneChange: active => ui.push(active) };
 const scene = Object.assign(Object.create(Scene0.prototype), {
+  floorRooms: [], visible: new Set(['0,0', '1,0', '2,0', '3,0']),
   context: run, turnManager: turns, input: { enabled: true, keyboard: new EventEmitter() }, activePointers: new Set(),
   floors: new Map([[0, { features: [{ feature: 'scientist', x: 7, y: 8 }] }]]),
   scene: { sleep: key => ui.push('sleep ' + key), wake: key => ui.push('wake ' + key) },
@@ -85,7 +145,7 @@ const scene = Object.assign(Object.create(Scene0.prototype), {
   add: { sprite, circle: sprite }, time: { delayedCall: (_, fn) => timers.push(fn) },
   tweens: { add() {}, addCounter({ onUpdate, onComplete, to }) {
     onUpdate({ getValue: () => to });
-    onComplete();
+    onComplete?.();
   } },
   saveFloor() {}, resetCameraToPlayer() {}, recomputeFOV() {}, syncDialogBubble() {},
   restoreFloor(floor, _, point) { run.floor = floor; Object.assign(hero, point);
@@ -93,6 +153,9 @@ const scene = Object.assign(Object.create(Scene0.prototype), {
   },
 });
 scene.fetchHero();
+assert.deepEqual(crowd.map(e => e.x), [7, 8, 0, 11, 13, 15, 22],
+  'adjacent ranks flee together, a cornered monster stops and immune, rooted, decoy and distant actors stay');
+assert.equal(run.dogFetchActive, true);
 const checkpoint = { floor: 3, x: 2, hp: 9, done: true, pending: true };
 assert.deepEqual(saves, [checkpoint]);
 let waitedForPlayer = false;
@@ -127,6 +190,7 @@ while (timers.length || run.dialog) {
   } else timers.shift()();
 }
 assert.ok(waitedForPlayer);
+assert.equal(run.dogFetchActive, false);
 assert.deepEqual(saves, [checkpoint, { ...checkpoint, pending: false }]);
 assert.deepEqual(ui, [true, 'sleep ui-scene', 'wake ui-scene', false]);
 assert.equal(scene.input.enabled, true);

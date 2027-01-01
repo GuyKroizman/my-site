@@ -557,10 +557,29 @@ const { BOSS_ARENA_DORMANCY } = Boss;
   enemy.init(context, 10, 10);
   enemy.name = 'Ordinary enemy';
   assert.equal(enemy.pushImmune, false, 'ordinary enemies remain pushable');
-  context.entities = [enemy];
-  new ScrollOfTerror(context).equip();
+  enemy.healthPoints = 5;
+  const makeTarget = x => {
+    const target = new Entity();
+    target.init(context, x, 14);
+    target.healthPoints = 5;
+    return target;
+  };
+  const edge = makeTarget(25), beyond = makeTarget(26), decoy = makeTarget(12), dead = makeTarget(13);
+  edge.name = 'Hidden target';
+  edge.wakeUp = () => { edge.awake = true; };
+  decoy.isDecoy = true;
+  dead.healthPoints = 0;
+  context.entities = [boss, enemy, edge, beyond, decoy, dead];
+  const areaScroll = new ScrollOfTerror(context);
+  const before = removed.length;
+  areaScroll.equip();
+  assert.deepEqual(removed.slice(before), [areaScroll, areaScroll], 'consume only one scroll for the crowd');
+  assert.equal(edge.awake, true);
+  assert.equal(edge.effects.find(effect => effect.id === 'terrified').duration, 12, 'unseen target at 15 tiles');
+  assert.ok(!messages.some(message => message.includes(edge.name)), 'no disclosure of hidden targets');
+  for (const excluded of [boss, beyond, decoy, dead]) assert.equal(hasEffect(excluded, 'terrified'), false);
   assert.equal(hasEffect(enemy, 'terrified'), true, 'ordinary enemies remain vulnerable');
-  assert.equal(enemy.effects.find(effect => effect.id === 'terrified').duration, 4);
+  assert.equal(enemy.effects.find(effect => effect.id === 'terrified').duration, 12);
   assert.equal(messages.at(-1), 'Ordinary enemy is struck with terror!');
 }
 

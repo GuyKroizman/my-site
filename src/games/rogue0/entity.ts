@@ -742,6 +742,7 @@ export abstract class Entity {
   }
 
   takeDamage(amount: number, interruptNavigation = true): void {
+    if (this.type === 'player' && this.context?.dogFetchActive) return;
     this.healthPoints -= amount;
     const player = this.context?.player;
     if (interruptNavigation && amount > 0 && player && (player as Entity) === this) {

@@ -96,6 +96,7 @@ export function hasEffect(entity: Entity, effectId: string): boolean {
 }
 
 export function applyEffect(entity: Entity, effect: StatusEffect, affectTerrain = true): void {
+  if (entity.type === 'player' && entity.context?.dogFetchActive) return;
   // A poison-immune creature (e.g. the Deadly Frog) shrugs off every poison
   // source, not just the cloud it exhales.
   if (effect.id === "poisoned" && entity.poisonImmune) return;
@@ -589,15 +590,16 @@ export function describeEffect(effect: StatusEffect): string {
   return effect.description ?? EFFECT_DESCRIPTIONS[effect.id] ?? "";
 }
 
-// Moves an entity one walkable tile directly away from the player without
-// pathfinding. Returns true when a legal flee tile was found.
-export function fleeStep(entity: Entity, context: GameContext): boolean {
+// The cinematic reserves a round of destinations before animating the crowd.
+// Ordinary terror turns move the sprite immediately via fleeStep below.
+export function fleeDestination(entity: Entity, context: GameContext,
+  accept?: (x: number, y: number) => boolean): { x: number; y: number } | undefined {
   const { isBlocking } = terrainFor(context);
   const player = context.player;
   const map = context.currentLevel;
-  if (!player || !map) return false;
-  if (player.x === undefined || player.y === undefined) return false;
-  if (entity.x === undefined || entity.y === undefined) return false;
+  if (!player || !map) return;
+  if (player.x === undefined || player.y === undefined) return;
+  if (entity.x === undefined || entity.y === undefined) return;
 
   const ex = entity.x;
   const ey = entity.y;
@@ -638,16 +640,17 @@ export function fleeStep(entity: Entity, context: GameContext): boolean {
     if (occupied) continue;
     if (multi && !dungeon.canFootprintOccupy(context, entity, nx, ny, { swept: true })) continue;
 
-    entity.x = nx;
-    entity.y = ny;
-    if (entity.sprite && context.map) {
-      entity.sprite.setPosition(
-        context.map.tileToWorldX(nx)!,
-        context.map.tileToWorldY(ny)!
-      );
-    }
-    return true;
+    if (!accept || accept(nx, ny)) return { x: nx, y: ny };
   }
+}
 
-  return false;
+export function fleeStep(entity: Entity, context: GameContext): boolean {
+  const step = fleeDestination(entity, context);
+  if (!step) return false;
+  entity.x = step.x;
+  entity.y = step.y;
+  if (entity.sprite && context.map) {
+    entity.sprite.setPosition(context.map.tileToWorldX(step.x)!, context.map.tileToWorldY(step.y)!);
+  }
+  return true;
 }

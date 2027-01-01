@@ -140,7 +140,7 @@ import FangOfTheBeast from "./items/FangOfTheBeast";
 import Antidote from "./items/antidote";
 import Quloptsh from "./monsters/quloptsh";
 import Goblin from "./monsters/goblin";
-import { clearReturnArea, drawDog, fetchRoute, shouldFetch } from './dogFetch';
+import { clearReturnArea, drawDog, planFetch, scatterMonsters, shouldFetch } from './dogFetch';
 import UndeadDog from "./monsters/undeadDog";
 import Ghoul from "./monsters/ghoul";
 import Brute from "./monsters/brute";
@@ -200,7 +200,7 @@ import {
 } from "./mapgen";
 import type { ChasmRoom } from "./mapgen";
 import { computeFOV, resolveVision } from "./fov";
-import { applyEffect, createBurningEffect, createWoundedEffect, hasEffect, removeEffect } from "./effects";
+import { applyEffect, createBurningEffect, createWoundedEffect, createTerrifiedEffect, fleeDestination, hasEffect, removeEffect } from "./effects";
 import { loadSfxBuffers, playCue, setMusicDucked, sfx, updateMusic } from "./audio";
 import { sceneSounds } from './soundCues';
 import { cueSamples } from './cueSamples';
@@ -346,6 +346,7 @@ export class Scene0 extends Phaser.Scene {
   private mindVisionTiles: Set<string> = new Set();
 
   private getVision() {
+    if (this.context.dogFetchActive) return resolveVision({ baseRadius: 5 });
     const player = this.context.player;
     const active = (id: string) => !!player && hasEffect(player, id);
     return resolveVision({
@@ -379,6 +380,7 @@ export class Scene0 extends Phaser.Scene {
   // faces (corridor side) and flat wall tops share the map; the flag keeps
   // their different anchoring and depth in sync when terrain changes.
   private wallDecals = new Map<string, { sprite: Phaser.GameObjects.Sprite; raised: boolean }>();
+  private floorRooms: Room[] = [];
   private secretRoom?: Room;
   private chasmRoom?: ChasmRoom;
   // Middle of a boss floor's arena. The Writhing Maw is placed here, asleep, so the
@@ -972,8 +974,36 @@ export class Scene0 extends Phaser.Scene {
     const c = this.context, hero = c.player!, sprite = hero.sprite!;
     const floor = c.floor, origin = { x: hero.x!, y: hero.y! };
     const stairs = { x: c.upstairsX!, y: c.upstairsY! };
-    const path = fetchRoute(origin, stairs, (x, y) =>
-      dungeon.canFootprintOccupy(c, hero, x, y, { ignoreActors: true, throughClosedDoors: true, allowChasm: true }));
+    const terrain = terrainFor(c);
+    // Play out the scroll's fear movement against the stationary fallen hero.
+    // No world ticks elapse and no temporary debuff survives the cinematic.
+    const rounds = createTerrifiedEffect().duration;
+    const retreats = scatterMonsters(c, rounds,
+      actor => !(actor instanceof UndeadDog) && !hasEffect(actor, 'rooted') &&
+        !hasEffect(actor, 'frozen') && !hasEffect(actor, 'stunned'),
+      actor => fleeDestination(actor, c, (x, y) =>
+        Math.hypot(x - origin.x, y - origin.y) > Math.hypot(actor.x! - origin.x, actor.y! - origin.y) &&
+        terrain.getTileState(x, y)?.trap !== 'visible' && dungeon.canMoveActor(c, actor, x, y)));
+    const retreatTiles = new Set(retreats.flatMap(({ path }) => path.map(p => `${p.x},${p.y}`)));
+    c.dogFetchActive = true;
+    this.recomputeFOV();
+    const plan = planFetch(origin, stairs, this.floorRooms, this.visible,
+      (x, y) => c.currentLevel?.[y]?.[x] === 0 && terrain.getTileState(x, y)?.trap !== 'visible' &&
+        dungeon.canFootprintOccupy(c, undefined, x, y, { throughClosedDoors: true }),
+      (a, b) => dungeon.canStepBetween(a.x, a.y, b.x, b.y),
+      p => !terrain.getTileState(p.x, p.y)?.trap && !terrain.isBlocking(p.x, p.y) &&
+        !c.entities.some(e => e.x === p.x && e.y === p.y) &&
+        !retreatTiles.has(`${p.x},${p.y}`));
+    if (!plan) {
+      // No walkable fog connects to the body. Never spawn in sight or
+      // tunnel through blocked terrain to force the scene.
+      for (const { actor, path } of retreats) Object.assign(actor, path[0]);
+      c.dogFetchActive = false;
+      c.dogsFetchedHero = true;
+      this.recomputeFOV();
+      return;
+    }
+    const { frames, gathered } = plan;
     // Commit the return before moving the hero. A reload and the live trip
     // both finish through setupFloor on the original dungeon floor.
     hero.inputBuffer = [];
@@ -994,14 +1024,13 @@ export class Scene0 extends Phaser.Scene {
     const ox = sprite.originX, oy = sprite.originY;
     sprite.setOrigin(0.5).setAngle(90).setDepth(201);
     sprite.setPosition(origin.x * 16 + 8, origin.y * 16 + 8);
-    const dogs = [[-18, -10], [18, -10], [-19, 5], [19, 5], [-10, 17], [10, 17]]
-      .map(([dx, dy]) => {
-        const dog = this.add.sprite(sprite.x + dx * 6, sprite.y + dy * 6, 'undead-dog')
-          .setDepth(202).setFlipX(dx > 0);
-        this.tweens.add({ targets: dog, x: sprite.x + dx, y: sprite.y + dy,
-          duration: 650, ease: 'Quad.easeOut' });
-        return { dog, dx, dy };
-      });
+    const labOffsets = [[-18, -10], [18, -10], [-19, 5], [19, 5], [-10, 17], [10, 17]];
+    const dogs = frames[0].dogs.map(({ x, y }, index) => {
+      const [dx, dy] = labOffsets[index];
+      const dog = this.add.sprite(x * 16 + 8, y * 16 + 8, 'undead-dog')
+        .setDepth(99).setVisible(false);
+      return { dog, dx, dy };
+    });
 
     const visitLab = () => {
       this.saveFloor();
@@ -1017,7 +1046,8 @@ export class Scene0 extends Phaser.Scene {
       sprite.setPosition(hero.x! * 16 + 8, hero.y! * 16 + 8);
       this.cameras.main.setZoom(Math.min(3, this.cameras.main.width / 180, this.cameras.main.height / 230));
       this.resetCameraToPlayer();
-      for (const { dog, dx, dy } of dogs) dog.setPosition(sprite.x + dx, sprite.y + dy);
+      for (const { dog, dx, dy } of dogs) dog.setPosition(sprite.x + dx, sprite.y + dy)
+        .setVisible(true).setDepth(202).setFlipX(dx > 0);
       this.cameras.main.fadeIn(250);
       c.dialog = startDialogue({ id: 'dog-fetch', lines: [{ speaker: 'Scientist',
         text: 'STUPID DOGS, THIS ONE STILL ALIVE. NO TREAT FOR YOU!' }] });
@@ -1052,6 +1082,7 @@ export class Scene0 extends Phaser.Scene {
           this.cameras.main.flash(500, 174, 255, 236);
           dogs.forEach(({ dog }) => dog.destroy());
           sprite.setOrigin(ox, oy).setAngle(0);
+          c.dogFetchActive = false;
           this.restoreFloor(floor, this.floors.get(floor)!, origin);
           for (const { actor, time, ready } of deadlines) {
             actor.nextActionTime = time;
@@ -1068,35 +1099,68 @@ export class Scene0 extends Phaser.Scene {
       };
     };
 
-    this.time.delayedCall(950, () => {
-      let last = -1;
-      this.tweens.addCounter({ from: 0, to: Math.max(0, path.length - 1),
-        duration: Phaser.Math.Clamp(path.length * 105, 450, 9000),
+    const animate = (from: number, to: number, done: () => void) => {
+      if (from === to) return done();
+      let entered = from;
+      this.tweens.addCounter({ from, to,
+        duration: Phaser.Math.Clamp((to - from) * (from === 0 ? 85 : 105), 450, from === 0 ? 4500 : 9000),
         onUpdate: tween => {
-          const progress = tween.getValue() ?? 0;
-          const i = Math.floor(progress);
-          const a = path[i] ?? stairs, b = path[i + 1] ?? a;
-          sprite.setPosition(8 + 16 * (a.x + (b.x - a.x) * (progress - i)),
-            8 + 16 * (a.y + (b.y - a.y) * (progress - i)));
-          if (last !== i) {
-            last = i;
-            hero.x = a.x;
-            hero.y = a.y;
+          const progress = tween.getValue() ?? from;
+          const i = Math.floor(progress), t = progress - i;
+          const a = frames[i], b = frames[i + 1] ?? a;
+          // Process every crossed threshold even when rendering skips frames.
+          while (entered < Math.min(to, Math.ceil(progress))) {
+            const frame = frames[++entered];
+            let opened = false;
+            for (const p of [frame.hero, ...frame.dogs]) {
+              if (terrain.getDoorState(p.x, p.y) === 'closed') {
+                opened = dungeon.openDoor(p.x, p.y) || opened;
+              }
+            }
+            if (opened) this.recomputeFOV();
+          }
+          sprite.setPosition(8 + 16 * (a.hero.x + (b.hero.x - a.hero.x) * t),
+            8 + 16 * (a.hero.y + (b.hero.y - a.hero.y) * t));
+          if (hero.x !== a.hero.x || hero.y !== a.hero.y) {
+            hero.x = a.hero.x;
+            hero.y = a.hero.y;
             this.recomputeFOV();
           }
-          for (const { dog, dx, dy } of dogs) {
-            dog.setPosition(sprite.x + dx, sprite.y + dy + 2 * Math.sin(progress * 5 + dx));
-            dog.setFlipX(a.x === b.x ? dx > 0 : b.x < a.x);
-          }
-        },
-        onComplete: () => {
-          this.time.delayedCall(700, () => {
-            this.cameras.main.fadeOut(300);
-            this.time.delayedCall(330, visitLab);
+          dogs.forEach(({ dog }, index) => {
+            const start = a.dogs[index], end = b.dogs[index];
+            const x = start.x + (end.x - start.x) * t, y = start.y + (end.y - start.y) * t;
+            dog.setPosition(x * 16 + 8, y * 16 + 8 - 2 * Math.sin(t * Math.PI));
+            dog.setVisible(this.visible.has(`${Math.round(x)},${Math.round(y)}`));
+            dog.setFlipX(start.x === end.x ? x > a.hero.x : start.x > end.x);
           });
-        }
+        },
+        onComplete: done
       });
-    });
+    };
+    const retreatDuration = 170 * rounds;
+    if (retreats.length) {
+      const positionCrowd = (n: number) => {
+        const i = Math.floor(n);
+        for (const { actor, path } of retreats) {
+          if (!actor.sprite) continue;
+          const a = path[i], b = path[i + 1] ?? a;
+          const x = a.x + (b.x - a.x) * (n - i), y = a.y + (b.y - a.y) * (n - i);
+          actor.sprite.setPosition(x * 16, y * 16);
+          actor.sprite.setVisible(this.visible.has(`${Math.round(x)},${Math.round(y)}`));
+        }
+      };
+      positionCrowd(0);
+      this.tweens.addCounter({ from: 0, to: rounds, duration: retreatDuration,
+        onUpdate: tween => positionCrowd(tween.getValue() ?? 0) });
+    }
+    this.time.delayedCall(retreatDuration, () => animate(0, gathered, () => {
+      this.time.delayedCall(450, () => animate(gathered, frames.length - 1, () => {
+        this.time.delayedCall(700, () => {
+          this.cameras.main.fadeOut(300);
+          this.time.delayedCall(330, visitLab);
+        });
+      }));
+    }));
   }
 
   update() {
@@ -1297,7 +1361,10 @@ export class Scene0 extends Phaser.Scene {
     this.context.onDepthReached?.(Math.max(floor, ...this.floors.keys()));
     // A restored floor brings its own chasm-room population back from the
     // save; the generation-time room only describes the floor being built.
-    if (restored) this.chasmRoom = undefined;
+    if (restored) {
+      this.chasmRoom = undefined;
+      this.floorRooms = restored.rooms ?? [];
+    }
     this.context.poisonClouds = restoreGas(restored?.poisonClouds,
       restored ? (this.context.simulationTime ?? 0) - restored.savedAt : 0);
     // Ice clocks pause while their floor is inactive, like gas and effects.
@@ -1457,6 +1524,7 @@ export class Scene0 extends Phaser.Scene {
     const tiles = terrainFor(this.context);
     const chasmRoomFloor = this.context.chasmRoomFloor ??= pickChasmRoomFloor();
     const generated = generateMap(floor, chasmRoomFloor);
+    this.floorRooms = generated.rooms;
     this.secretRoom = generated.secretRoom;
     this.chasmRoom = generated.chasmRoom;
     this.bossArena = generated.bossArena;
@@ -1944,6 +2012,7 @@ export class Scene0 extends Phaser.Scene {
     const carried = new Set([player, ...player.getAllItems()]);
     const features = terrainFor(this.context).snapshot();
     this.floors.set(this.context.floor, {
+      rooms: this.floorRooms,
       savedAt: this.context.simulationTime ?? 0,
       poisonClouds: (this.context.poisonClouds ?? []).map(cloud => ({ ...cloud })),
       map: dungeon.getCurrentLevel().map(row => [...row]),
@@ -2477,7 +2546,7 @@ export class Scene0 extends Phaser.Scene {
         // sensed monster stands there; they are not `seen`, so fog returns
         // when the monster moves on unless the hero truly saw the tile.
         if (this.visible.has(key) || this.mindVisionTiles.has(key)) continue;
-        if (this.seen[y] && this.seen[y][x]) {
+        if (!this.context.dogFetchActive && this.seen[y] && this.seen[y][x]) {
           remembered.push([x, y]);
         } else {
           unseen.push([x, y]);

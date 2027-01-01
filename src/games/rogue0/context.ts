@@ -57,6 +57,8 @@ export type GameContext = {
   // never carry a chasm room; deeper floors only roll one rarely.
   chasmRoomFloor?: number;
   dogsFetchedHero?: boolean;
+  // Runtime only. The saved checkpoint already represents the return.
+  dogFetchActive?: boolean;
   // Optional floor lighting override; deeper floors default to dark.
   darkLevel?: boolean;
   maxFloor: number;

@@ -28,11 +28,12 @@ import Quloptsh from './monsters/quloptsh';
 import SwarmOfFlies from './monsters/swarmOfFlies';
 import { IceElemental } from './monsters/elemental';
 import { ICE_ELEMENTAL_TEXTURE } from './monsters/iceElementalTexture';
-import { isChasmRoomFloor, pickChasmRoomFloor } from './mapgen';
+import { isChasmRoomFloor, pickChasmRoomFloor, type Room } from './mapgen';
 import { isShopFloor } from './store/shopStock';
 import type { ShopState } from './store/shopModel';
 
 export type SavedFloor = {
+  rooms?: Room[];
   savedAt: number;
   poisonClouds?: PoisonCloud[];
   map: number[][];
