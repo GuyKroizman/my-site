@@ -140,7 +140,7 @@ import FangOfTheBeast from "./items/FangOfTheBeast";
 import Antidote from "./items/antidote";
 import Quloptsh from "./monsters/quloptsh";
 import Goblin from "./monsters/goblin";
-import { clearReturnArea, drawDog, planFetch, scatterMonsters, shouldFetch } from './dogFetch';
+import { clearReturnArea, drawDog, LAB_PACK, planFetch, scatterMonsters, shouldFetch } from './dogFetch';
 import UndeadDog from "./monsters/undeadDog";
 import Ghoul from "./monsters/ghoul";
 import Brute from "./monsters/brute";
@@ -1024,9 +1024,8 @@ export class Scene0 extends Phaser.Scene {
     const ox = sprite.originX, oy = sprite.originY;
     sprite.setOrigin(0.5).setAngle(90).setDepth(201);
     sprite.setPosition(origin.x * 16 + 8, origin.y * 16 + 8);
-    const labOffsets = [[-18, -10], [18, -10], [-19, 5], [19, 5], [-10, 17], [10, 17]];
     const dogs = frames[0].dogs.map(({ x, y }, index) => {
-      const [dx, dy] = labOffsets[index];
+      const [dx, dy] = LAB_PACK[index];
       const dog = this.add.sprite(x * 16 + 8, y * 16 + 8, 'undead-dog')
         .setDepth(99).setVisible(false);
       return { dog, dx, dy };
@@ -1046,7 +1045,7 @@ export class Scene0 extends Phaser.Scene {
       sprite.setPosition(hero.x! * 16 + 8, hero.y! * 16 + 8);
       this.cameras.main.setZoom(Math.min(3, this.cameras.main.width / 180, this.cameras.main.height / 230));
       this.resetCameraToPlayer();
-      for (const { dog, dx, dy } of dogs) dog.setPosition(sprite.x + dx, sprite.y + dy)
+      for (const { dog, dx, dy } of dogs) dog.setPosition(sprite.x + dx * 16, sprite.y + dy * 16)
         .setVisible(true).setDepth(202).setFlipX(dx > 0);
       this.cameras.main.fadeIn(250);
       c.dialog = startDialogue({ id: 'dog-fetch', lines: [{ speaker: 'Scientist',
@@ -3467,7 +3466,7 @@ export class Scene0 extends Phaser.Scene {
     spawnGroup(Quloptsh, quloptshCount);
     spawnGroup(Goblin, goblinCount);
     spawnGroup(Ghoul, ghoulCount);
-    if (!bossFloor && Math.random() < 0.35) spawnGroup(UndeadDog, 1);
+    if (!bossFloor && Math.random() < 0.35) spawnGroup(UndeadDog, 2);
     spawnGroup(Brute, bruteCount);
     spawnGroup(SwarmOfFlies, swarmCount);
     spawnGroup(Mimic, mimicCount);

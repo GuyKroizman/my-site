@@ -3,7 +3,8 @@ import { startDialogue, advanceDialogue } from '../src/games/rogue0/dialogue.ts'
 import assert from 'node:assert/strict';
 import { recordTestRun } from './rogue0-test-history.mjs';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
-import { clearReturnArea, planFetch, scatterMonsters, shouldFetch } from '../src/games/rogue0/dogFetch.ts';
+import { generateMap } from '../src/games/rogue0/mapgen.ts';
+import { clearReturnArea, LAB_PACK, planFetch, scatterMonsters, shouldFetch } from '../src/games/rogue0/dogFetch.ts';
 import { bodyDistance } from '../src/games/rogue0/actorBodies.ts';
 import { applyAttackResult } from '../src/games/rogue0/combatApplication.ts';
 import { tickEffects } from '../src/games/rogue0/effectLifecycle.ts';
@@ -41,7 +42,16 @@ const fog = new Set(['2,2', '3,2', '4,2']);
 const step = (a, b) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y)) === 1;
 const plan = planFetch({x: 0, y: 5}, {x: 29, y: 5}, rooms, fog, legal, step, () => true);
 const starts = plan.frames[0].dogs;
-assert.equal(starts.length, 6);
+assert.equal(starts.length, 12);
+assert.equal(new Set(LAB_PACK.map(offset => offset.join(','))).size, 12);
+const lab = generateMap(0);
+const scientist = lab.features.find(tile => tile.feature === 'scientist');
+for (const [dx, dy] of LAB_PACK) {
+  const x = scientist.x + dx, y = scientist.y + 1 + dy;
+  assert.equal(lab.map[y][x], 0);
+  assert.ok(dx || dy);
+  assert.ok(![...lab.features, lab.stairs].some(p => p.x === x && p.y === y));
+}
 assert.ok(rooms.slice(0, 6).every(room => starts.some(p => inRoom(p, room))));
 assert.ok(starts.every(p => !fog.has(`${p.x},${p.y}`)));
 assert.equal(plan.frames.at(-1).hero.x, 29);
@@ -112,7 +122,7 @@ assert.equal(dog.action, 'wait');
 const saves = [], timers = [], ui = [];
 const { Scene0 } = loadLogic('src/games/rogue0/scene0.ts', {
   Phaser: { Scene: class {}, Math: { Clamp: n => n } },
-  planFetch, scatterMonsters, clearReturnArea, UndeadDog: Dog, createTerrifiedEffect, fleeDestination,
+  LAB_PACK, planFetch, scatterMonsters, clearReturnArea, UndeadDog: Dog, createTerrifiedEffect, fleeDestination,
   hasEffect: (actor, id) => actor.status === id,
   terrainFor: () => ({ isBlocking: () => false, getTileState() {}, getDoorState() {} }),
   dungeon: { canFootprintOccupy: () => true, canStepBetween: () => true,

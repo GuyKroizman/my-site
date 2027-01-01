@@ -18,6 +18,13 @@ const directions = [[1,0], [-1,0], [0,1], [0,-1], [1,1], [-1,1], [1,-1], [-1,-1]
 
 export const FETCH_RADIUS = 15;
 
+// One spot per hound, in tile offsets from the body. Leave the scientist,
+// equipment and staircase clear. Fill the inner pairs first on small maps.
+export const LAB_PACK = [
+  [-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1],
+  [-2, 0], [2, 0], [-2, 1], [2, 1], [-3, 0], [3, 0],
+] as const;
+
 type Actor = GameContext['entities'][number];
 
 export function scatterMonsters(context: GameContext, rounds: number,
@@ -72,12 +79,12 @@ export function planFetch(origin: Point, stairs: Point, rooms: readonly Room[],
     if (!room || used.has(room)) continue;
     used.add(room);
     starts.push(p);
-    if (starts.length === 6) break;
+    if (starts.length === LAB_PACK.length) break;
   }
   // Single-room arenas and saves without room metadata use separated entrances.
   for (const spacing of [5, 2, 1]) {
     for (const p of candidates) {
-      if (starts.length === 6) break;
+      if (starts.length === LAB_PACK.length) break;
       if (starts.every(other => gap(other, p) >= spacing)) starts.push(p);
     }
   }
@@ -152,26 +159,33 @@ export function clearReturnArea(context: GameContext, canPlace: (actor: GameCont
 
 export function drawDog(scene: Phaser.Scene) {
   if (scene.textures.exists('undead-dog')) return;
+  // A cool rim keeps the black silhouette readable on dark stone.
+  // Exposed ribs, torn muzzle and a hot red eye in the side profile.
   const art = [
-    '          k  k  ',
-    '         kdkbk  ',
-    '         kbbbk  ',
-    ' k      kbbgbkkk',
-    ' kbkkkkkrkbbssbk',
-    '  kbbbbbrrkkkdk ',
-    '  kdsbsbsrk  k  ',
-    '  kbsbsbsbk     ',
-    '  kbkkkkkbk     ',
-    ' ksk  kskbk     ',
-    ' kbk   kskb k   ',
-    ' kbk   kbkbk    ',
-    ' kbbk  kbbkdk   ',
+    '         s   s  ',
+    '         sk sk  ',
+    '       s skskk  ',
+    '      skskkkks  ',
+    's  ssskkkdkekk  ',
+    'ksdkkkdkkkrEeksk',
+    ' kkkdsbsbkkdkrbk',
+    '  kdkbkbkrkkbrrk',
+    '  kkkbkbkrdk kbr',
+    '  kdkrrkkkr  r r',
+    ' skkk   kdk    r',
+    ' kkkk   kkk     ',
+    ' dk k   dk k    ',
+    'sk  rk  kr rk   ',
+    'krr kkb krrkbr  ',
+    '                ',
   ];
-  const colors: Record<string, number> = { k: 0x201827, d: 0x554257, s: 0x99898a,
-    b: 0xeee1bc, g: 0x48ffab, r: 0xc04e35 };
+  const colors: Record<string, number> = {
+    k: 0x090810, d: 0x302939, s: 0x827d93, b: 0xe4d5ba,
+    r: 0xb4142b, e: 0xff081c, E: 0xff9882,
+  };
   const brush = scene.add.graphics();
   art.forEach((row, y) => [...row].forEach((pixel, x) => {
-    if (pixel !== ' ') brush.fillStyle(colors[pixel]).fillRect(x, y + 2, 1, 1);
+    if (pixel !== ' ') brush.fillStyle(colors[pixel]).fillRect(x, y, 1, 1);
   }));
   brush.generateTexture('undead-dog', 16, 16);
   brush.destroy();
