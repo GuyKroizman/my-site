@@ -181,6 +181,7 @@ import {
 import {
   startDialogue, advanceDialogue, scientistDialog, DWIJ_STORY_DIALOG, DWIJ_AWAKENING_DIALOG
 } from './dialogue';
+import { createLabBackdrop } from './labBackdrop';
 import { generateLabTextures, labFrame } from './labVisuals';
 import { updateTargetTelegraphs, clearTargetTelegraphs, holdTargetTelegraph } from './targetTelegraphVisuals';
 import classes from "./classes";
@@ -388,6 +389,7 @@ export class Scene0 extends Phaser.Scene {
   private bossArena?: { x: number; y: number };
   private cursor!: Phaser.GameObjects.Graphics;
   private dungeonZoom = 2;
+  private labBackdrop?: ReturnType<typeof createLabBackdrop>;
   private labZoom?: number;
   private MIN_ZOOM = 0.2;
   private readonly MAX_ZOOM = 5;
@@ -1183,6 +1185,7 @@ export class Scene0 extends Phaser.Scene {
     updateWandFactoryVisuals(this, this.time.now, isModalOpen(this.context), this.visible, this.factoryBottleFill());
     this.updateFactoryIdleVisuals();
     if (this.context.floor === 0 && !isModalOpen(this.context)) {
+      this.labBackdrop?.cradle.setFrame(labFrame(this.time.now, 'labCradle'));
       for (const sprite of this.featureSprites.values()) {
         sprite.setFrame(labFrame(this.time.now, sprite.texture.key));
       }
@@ -1411,6 +1414,9 @@ export class Scene0 extends Phaser.Scene {
     this.context.upstairsX = up.x;
     this.context.upstairsY = up.y;
     this.renderStairs(stairsPos.x, stairsPos.y);
+    this.labBackdrop?.floor.destroy();
+    this.labBackdrop?.cradle.destroy();
+    this.labBackdrop = floor === 0 ? createLabBackdrop(this) : undefined;
     if (isWandFactoryFloor(floor)) {
       createWandFactoryVisuals(this, bossArenaRoom(
         levelArray[0]?.length ?? 80, levelArray.length ?? 50, floor), this.context.map);
@@ -2822,6 +2828,7 @@ export class Scene0 extends Phaser.Scene {
             const sprite = this.add.sprite(x * 16, y * 16, `${theme}-tiles`, WALL_TILE)
               .setOrigin(0, UPRIGHT_LIFT / 16)
               .setDepth(worldDepth(y * 16, 'terrain'));
+            if (this.context.floor === 0) sprite.setTint(0x626381);
             this.wallSprites.set(key, sprite);
           }
           this.wallSprites.get(key)!.setVisible(this.seen[y]?.[x] === true || this.mindVisionTiles.has(key));

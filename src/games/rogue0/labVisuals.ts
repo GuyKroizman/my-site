@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 
 // Eight frames per instrument. Keep the feet at the bottom of each frame so
 // the lab uses the same depth sorting and fog as the rest of the dungeon.
-const frames = 8;
+export const LAB_FRAMES = 8;
 const width = 16, height = 24;
 const ink = '#171623', steel = '#748198', edge = '#bfcfdb';
 const copper = '#ad5933', brass = '#ffbd61', glass = '#c1ffff';
@@ -11,7 +11,7 @@ const parts = ['cellBars', 'scientist', 'labTank', 'labClock', 'labStill'] as co
 export function generateLabTextures(scene: Phaser.Scene): void {
   for (const part of parts) {
     if (scene.textures.exists(part)) continue;
-    const count = part === 'cellBars' ? 1 : frames;
+    const count = part === 'cellBars' ? 1 : LAB_FRAMES;
     const texture = scene.textures.createCanvas(part, count * width, height)!;
     const ctx = texture.context;
     for (let i = 0; i < count; i++) {
@@ -119,5 +119,5 @@ export function generateLabTextures(scene: Phaser.Scene): void {
 }
 
 export function labFrame(time: number, part: string): number {
-  return part === 'cellBars' ? 0 : Math.floor(time / (part === 'labClock' ? 800 : 160)) % frames;
+  return part === 'cellBars' ? 0 : Math.floor(time / (part === 'labClock' ? 800 : 160)) % LAB_FRAMES;
 }
