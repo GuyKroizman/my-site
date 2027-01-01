@@ -214,6 +214,7 @@ for (let run = 0; run < 5; run++) {
     const scene = Object.create(Scene0.prototype);
     const generated = mapgen.generateMap(floor, chasmRoomFloor);
     const { map, rooms, secretRoom, chasmRoom } = generated;
+    scene.floorRooms = rooms;
     scene.secretRoom = secretRoom;
     scene.chasmRoom = chasmRoom;
     scene.bossArena = generated.bossArena;
@@ -258,6 +259,12 @@ for (let run = 0; run < 5; run++) {
     const spec = progression.floorProgression(floor);
     assert.equal(count('PotionOfStrength'), spec.strengthPotions);
     assert.equal(count('ScrollOfUpgrade'), spec.upgradeScrolls);
+    for (const dog of items.filter(item => item.kind === 'UndeadDog')) {
+      assert.ok(Math.max(Math.abs(dog.x - spawn.x), Math.abs(dog.y - spawn.y)) > 10);
+      const entry = rooms[0];
+      assert.ok(dog.x < entry.x || dog.x >= entry.x + entry.w ||
+        dog.y < entry.y || dog.y >= entry.y + entry.h, 'no dog in the starting room');
+    }
     if (progression.isBossFloor(floor)) assert.equal(count('UndeadDog'), 0, `no dogs on boss floor ${floor}`);
     assert.equal(count('Boss'), isMawFloor(floor) ? 1 : 0, `Maw boss floor ${floor}`);
     assert.ok(count('Antidote') >= 1);

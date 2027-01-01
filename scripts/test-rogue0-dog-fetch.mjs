@@ -68,7 +68,7 @@ for (const [i, frame] of plan.frames.entries()) {
 assert.equal(planFetch({x:0,y:0}, {x:1,y:0}, [], new Set(), () => false, step, () => true), undefined);
 
 const { Entity } = loadLogic('src/games/rogue0/entity.ts');
-const { applyEffect, fleeDestination, createTerrifiedEffect } = loadLogic('src/games/rogue0/effects.ts', {
+const { applyEffect, fleeDestination, createTerrifiedEffect, hasEffect } = loadLogic('src/games/rogue0/effects.ts', {
   tiles: { isBlocking: () => false },
 });
 const protectedHero = { type: 'player', healthPoints: 17, takeDamage: Entity.prototype.takeDamage,
@@ -101,22 +101,81 @@ assert.ok([edge, large, far].every(actor => bodyDistance(player, actor) > 15));
 assert.equal(far.x, 19);
 assert.equal(context.entities.length, 4);
 
-let sight = true;
+// The ordinary encounter must escape through a side door and keep moving
+// once it breaks sight. Exercise the same movement dispatch as other AI.
+const escapeMap = [
+  '###############',
+  '#...###########',
+  '###.###########',
+  '###...........#',
+  '###############',
+].map(row => [...row].map(tile => Number(tile === '#')));
+let closed = true;
+const moves = [];
+const { dogEscapeStep, enemyCanSeePlayer } = loadLogic('src/games/rogue0/ai.ts', {
+  hasEffect, tiles: { getTileState() {}, getDoorState() {}, isGrassConcealed: () => false },
+  dungeon: {
+    getCurrentLevel: () => escapeMap,
+    canStepBetween: (x, y, nx, ny) => Math.max(Math.abs(x - nx), Math.abs(y - ny)) === 1,
+    canFootprintOccupy: (run, dog, x, y, options) => escapeMap[y]?.[x] === 0 &&
+      (options.throughClosedDoors || !closed || x !== 3 || y !== 2) &&
+      !run.entities.some(e => e !== dog && e.x === x && e.y === y),
+    openDoorsUnderFootprint: (_, dog, x, y) => {
+      if (!closed || x !== 3 || y !== 2) return false;
+      closed = false;
+      return true;
+    },
+    moveEntityTo: (_, dog, x, y) => {
+      assert.equal(Math.max(Math.abs(x - dog.x), Math.abs(y - dog.y)), 1);
+      moves.push([x, y]);
+      Object.assign(dog, { x, y });
+    },
+  },
+});
+let patrols = 0;
 const { default: Dog } = loadLogic('src/games/rogue0/monsters/undeadDog.ts', {
   Monster: class {
-    constructor(context, config) { Object.assign(this, config, { context }); }
+    constructor(context, config, x, y) { Object.assign(this, config, { context, x, y, type: 'enemy', effects: [] }); }
     spendTime(action) { this.action = action; }
   },
-  hasEffect: () => false, enemyCanSeePlayer: () => sight,
-  fleeStep: () => sight, wanderStep: () => { assert.ok(!sight); return false; },
+  hasEffect, applyEffect, createTerrifiedEffect, enemyCanSeePlayer, dogEscapeStep,
+  wanderStep: () => { patrols++; return true; },
 });
-const dog = new Dog(context);
+const escapeHero = { x: 1, y: 1, effects: [] };
+const escapeRun = { player: escapeHero, entities: [escapeHero], visibleTiles: new Set(), messages: [] };
+const dog = new Dog(escapeRun, 3, 1);
+escapeRun.entities.push(dog);
+escapeMap[1][2] = 1;
 dog.turn();
-assert.equal(dog.action, 'move');
+assert.equal(patrols, 1, 'a nearby hero behind a wall does not interrupt roaming');
+escapeMap[1][2] = 0;
+escapeHero.effects.push({ id: 'invisible' });
+dog.turn();
+assert.equal(patrols, 2, 'invisible heroes do not scare dogs');
+escapeHero.effects = [];
+dog.turn();
+assert.equal(dog.effects.find(effect => effect.id === 'terrified').duration, 4);
+assert.equal(dog.action, 'openDoor');
+assert.equal(closed, false);
 assert.ok(dog.movementSpeed > 1);
-sight = false;
-dog.turn();
+for (let i = 0; i < 15; i++) dog.turn();
+assert.equal(dog.x, 11);
+assert.equal(patrols, 2, 'fear persists beyond sight');
 assert.equal(dog.action, 'wait');
+assert.equal(new Set(moves.map(p => p.join(','))).size, moves.length, 'no backtracking');
+for (let i = 1; i <= 4; i++) {
+  escapeRun.simulationTime = i;
+  tickEffects(dog, escapeRun);
+}
+dog.turn();
+assert.equal(patrols, 3, 'ordinary roaming resumes after fear expires');
+escapeMap[2][3] = 1;
+Object.assign(dog, { x: 2, y: 1 });
+dog.turn();
+assert.equal(dog.x, 3);
+dog.turn();
+assert.equal(dog.action, 'wait', 'a trapped dog holds its distance instead of bouncing back');
+assert.equal(dog.x, 3);
 
 // Drive the scene callbacks with a manual clock, including exit saves mid-trip.
 const saves = [], timers = [], ui = [];

@@ -512,6 +512,46 @@ function followStep(entity: Entity, step: { x: number; y: number }): ActionKind 
   return openedDoor ? "openDoor" : "move";
 }
 
+// Search for an exit before committing to a step. A cornered hound may need
+// to run alongside the hero to reach a door. If the room is sealed, stop at
+// the safest reachable tile instead of cycling between two bad choices.
+export function dogEscapeStep(dog: Entity): ActionKind | null {
+  const hero = dog.context.player;
+  if (dog.x === undefined || dog.y === undefined || hero?.x === undefined || hero.y === undefined) return null;
+  const hx = hero.x, hy = hero.y;
+  const distance = (x: number, y: number) => Math.max(Math.abs(x - hx), Math.abs(y - hy));
+  const start = distance(dog.x, dog.y);
+  if (start > dog.visionRadius) return null;
+
+  type Step = { x: number; y: number };
+  const queue: (Step & { first?: Step })[] = [{ x: dog.x, y: dog.y }];
+  const seen = new Set([`${dog.x},${dog.y}`]);
+  const map = dungeon.getCurrentLevel();
+  let best = start;
+  let escape: Step | undefined;
+  for (const cell of queue) {
+    for (let y = cell.y - 1; y <= cell.y + 1; y++) {
+      for (let x = cell.x - 1; x <= cell.x + 1; x++) {
+        const key = `${x},${y}`;
+        if (seen.has(key) || map[y]?.[x] !== 0 ||
+            !dungeon.canStepBetween(cell.x, cell.y, x, y, dog)) continue;
+        seen.add(key);
+        const gap = distance(x, y);
+        if (gap < Math.min(start, 2) || isVisibleTrap(dog.context, x, y) ||
+            !canOccupyStep(dog, x, y, true)) continue;
+        const first = cell.first ?? { x, y };
+        if (gap > dog.visionRadius) return followStep(dog, first);
+        if (gap > best) {
+          best = gap;
+          escape = first;
+        }
+        queue.push({ x, y, first });
+      }
+    }
+  }
+  return escape ? followStep(dog, escape) : null;
+}
+
 export function randomAdjacentStep(
   context: GameContext,
   entity: Entity

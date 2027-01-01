@@ -1128,7 +1128,7 @@ export class Scene0 extends Phaser.Scene {
           dogs.forEach(({ dog }, index) => {
             const start = a.dogs[index], end = b.dogs[index];
             const x = start.x + (end.x - start.x) * t, y = start.y + (end.y - start.y) * t;
-            dog.setPosition(x * 16 + 8, y * 16 + 8 - 2 * Math.sin(t * Math.PI));
+            dog.setPosition(x * 16 + 8, y * 16 + 8);
             dog.setVisible(this.visible.has(`${Math.round(x)},${Math.round(y)}`));
             dog.setFlipX(start.x === end.x ? x > a.hero.x : start.x > end.x);
           });
@@ -3466,7 +3466,6 @@ export class Scene0 extends Phaser.Scene {
     spawnGroup(Quloptsh, quloptshCount);
     spawnGroup(Goblin, goblinCount);
     spawnGroup(Ghoul, ghoulCount);
-    if (!bossFloor && Math.random() < 0.35) spawnGroup(UndeadDog, 2);
     spawnGroup(Brute, bruteCount);
     spawnGroup(SwarmOfFlies, swarmCount);
     spawnGroup(Mimic, mimicCount);
@@ -3496,6 +3495,19 @@ export class Scene0 extends Phaser.Scene {
         rollEquipmentGlyph(item);
         return item;
       });
+    }
+
+    // Give hounds their own distant spawn pool after the regular floor quota.
+    // Never fall back to the first free tile beside the entrance.
+    if (!bossFloor && Math.random() < 0.175) {
+      const entry = this.floorRooms?.find(room => spawn.x >= room.x && spawn.x < room.x + room.w &&
+        spawn.y >= room.y && spawn.y < room.y + room.h);
+      const candidates = randomWalkableTiles(levelArray, 2, exclude, MAX_VISIBLE_X, {
+        isBlocking: (x, y) => usedCells.has(`${x},${y}`) || terrain.isBlocking(x, y) ||
+          Math.max(Math.abs(x - spawn.x), Math.abs(y - spawn.y)) <= 10 ||
+          (!!entry && x >= entry.x && x < entry.x + entry.w && y >= entry.y && y < entry.y + entry.h)
+      });
+      for (const { x, y } of candidates) context.entities.push(new UndeadDog(context, x, y));
     }
   }
 
