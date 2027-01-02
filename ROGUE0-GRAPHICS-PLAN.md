@@ -10,7 +10,7 @@ Preserve the HD 2.5D presentation and the Warrior's visible equipment progressio
 
 ## Planned improvements
 
-1. Give the goblin dedicated bow draw and release poses.
+1. Goblin bow draw and release implemented as a bow, string and pulling-hand overlay. Browser visual review remains.
 2. Expand monster walking and attack poses, with distinct movement for each creature.
 3. Refine Warrior directional anatomy, including diagonal attacks and weapon grips.
 4. Add restrained enchantment visuals that communicate equipped weapon effects.

@@ -1,3 +1,4 @@
+import { drawWeaponGlyph } from './weaponGlyphVisuals';
 import Phaser from "phaser";
 import { createDungeonLighting } from './dungeonLighting';
 import shopArtUrl from './assets/scenes/shop.png';
@@ -387,6 +388,7 @@ export class Scene0 extends Phaser.Scene {
   private bossArena?: { x: number; y: number };
   private cursor!: Phaser.GameObjects.Graphics;
   private dungeonZoom = 2;
+  private weaponGlyph?: Phaser.GameObjects.Graphics;
   private weaponGrip?: Phaser.GameObjects.Image;
   private labBackdrop?: ReturnType<typeof createLabBackdrop>;
   private labZoom?: number;
@@ -479,6 +481,7 @@ export class Scene0 extends Phaser.Scene {
   create() {
     generatePortalTexture(this);
     generateHeroTexture(this);
+    this.weaponGlyph = this.add.graphics();
     this.weaponGrip = this.add.image(0, 0, 'hero-color', 'grip-0').setOrigin(27 / 32, 32 / 44).setVisible(false);
     // Short procedural fallbacks cover slow or unsupported OGG decoding.
     void loadSfxBuffers({ ...DEATH_SOUNDS, ...cueSamples }).catch((error) => {
@@ -1216,6 +1219,7 @@ export class Scene0 extends Phaser.Scene {
     // Animate the Warrior after sorting actors.
     const stride = updateHeroAnimation(this.context.player, this.time.now);
     drawWarrior(this.context.player, this.weaponGrip, stride);
+    if (this.weaponGlyph) drawWeaponGlyph(this.weaponGlyph, this.context.player, this.weaponGrip, this.time.now);
     updateGoblinAnimation(this.context.entities, this.context.player);
     updateHeroBurning(this, this.context.player, this.time.now);
     updateHeroChilled(this, this.context.player, this.time.now);

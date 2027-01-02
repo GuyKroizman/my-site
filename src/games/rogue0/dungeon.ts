@@ -1,3 +1,4 @@
+import { drawGoblinBow } from './goblinBow';
 import type { GameContext } from "./context";
 import PF from "pathfinding";
 import { dungeonTheme, THEME_TILE_SIZE, floorVariantFrame } from "./dungeonTheme";
@@ -1929,12 +1930,19 @@ const dungeon = {
         .setOrigin(0.5)
         .setDepth(250);
       sprite.setRotation(Math.atan2(targetY - y, targetX - x));
+      const bowShot = attacker.textureKey === 'goblin' && !!attacker.sprite;
+      if (bowShot) {
+        drawGoblinBow(context.scene, attacker.sprite!, targetX, targetY);
+        sprite.setVisible(false);
+      }
       if (tint) {
         sprite.tint = tint;
       }
 
       context.scene.tweens.add({
         targets: sprite,
+        delay: bowShot ? 117 : 0,
+        onStart: () => sprite.setVisible(true),
         onComplete: () => {
           attacker.moving = false;
           attacker.tweens -= 1;
@@ -1952,8 +1960,7 @@ const dungeon = {
         y: targetY + offset,
         ease: "Power2",
         hold: 0,
-        duration: 120,
-        delay: 0
+        duration: 120
       });
     }
   },
