@@ -107,8 +107,8 @@ function setup() {
   assert.ok(scene.includes("this.load.image('goblin', goblinArtUrl)"));
   assert.ok(scene.includes('spawnGroup(Goblin, goblinCount)'));
   const png = fs.readFileSync('src/games/rogue0/assets/monsters/goblin.png');
-  assert.equal(png.readUInt32BE(16), 16);
-  assert.equal(png.readUInt32BE(20), 22);
+  assert.equal(png.readUInt32BE(16), 32);
+  assert.equal(png.readUInt32BE(20), 44);
 }
 // Melee-only monsters are unchanged: they strike with their full attack.
 {
@@ -357,20 +357,20 @@ let generated = 0;
 const draws = [];
 const textures = new Set();
 const graphics = { fillStyle() {}, fillRect(...args) { draws.push(args); }, destroy() {},
-  generateTexture(key, width, height) { generated++; textures.add(key); assert.deepEqual([width, height], [16, 16]); } };
+  generateTexture(key, width, height) { generated++; textures.add(key); assert.deepEqual([width, height], [32, 32]); } };
 const flyScene = { textures: { exists: key => textures.has(key) }, make: { graphics: () => graphics } };
 flyTexture.generateFlySwarmTexture(flyScene);
 flyTexture.generateFlySwarmTexture(flyScene);
 assert.equal(generated, 1, 'fly texture generation is idempotent');
-assert.ok(draws.length > 30 && draws.length < 180, 'multiple flies with substantial transparent gaps');
-assert.ok(draws.every(([x, y]) => x >= 0 && x < 16 && y >= 0 && y < 16));
+assert.ok(draws.length > 120 && draws.length < 720, 'multiple flies with substantial transparent gaps');
+assert.ok(draws.every(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 32));
 const fireTexture = load('src/games/rogue0/monsters/fireElementalTexture.ts');
 assert.equal(fireTexture.FIRE_ELEMENTAL_PIXELS.length, 16);
 assert.ok(fireTexture.FIRE_ELEMENTAL_PIXELS.every(row => row.length === 16));
 fireTexture.generateFireElementalTexture(flyScene);
 fireTexture.generateFireElementalTexture(flyScene);
 assert.equal(generated, 2, 'fire texture is generated once independently of flies');
-assert.ok(draws.every(([x, y]) => x >= 0 && x < 16 && y >= 0 && y < 16));
+assert.ok(draws.every(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 32));
 const lightningTexture = load('src/games/rogue0/monsters/lightningElementalTexture.ts');
 assert.equal(lightningTexture.LIGHTNING_ELEMENTAL_PIXELS.length, 16);
 assert.ok(lightningTexture.LIGHTNING_ELEMENTAL_PIXELS.every(row => row.length === 16));
@@ -422,7 +422,7 @@ for (const pixel of iceTexture.ICE_ELEMENTAL_PIXELS.join('')) {
 iceTexture.generateIceElementalTexture(flyScene);
 iceTexture.generateIceElementalTexture(flyScene);
 assert.equal(generated, 4, 'ice texture is generated once independently of other monsters');
-assert.ok(draws.every(([x, y]) => x >= 0 && x < 16 && y >= 0 && y < 16));
+assert.ok(draws.every(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 32));
 const { FireElemental, IceElemental, ShockElemental } = load('src/games/rogue0/monsters/elemental.ts', {
   Monster, ...fireTexture, ...lightningTexture, ...iceTexture
 });
@@ -504,7 +504,7 @@ assert.equal(swarm.spriteFrame, 0);
 assert.equal(swarm.sleeping, true);
 assert.equal(offspring.sleeping, false);
 offspring.init(context, 6, 6);
-assert.equal(offspring.sprite.scale, 0.7, 'small swarm scale survives floor recreation');
+assert.equal(offspring.sprite.scale * 32, 16 * 0.7, 'small swarm scale survives floor recreation');
 
 // Mimic chest dormancy is indefinite and distinct from timed monster sleep.
 {

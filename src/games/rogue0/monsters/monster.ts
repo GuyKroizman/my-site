@@ -132,12 +132,13 @@ export default class Monster extends Entity {
   init(context: GameContext, x?: number, y?: number) {
     super.init(context, x, y);
     // init is also used when returning to a saved floor. Do not reroll sleep.
-    this.sprite?.setScale(this.spriteScale);
+    const scale = this.spriteScale * this.artworkScale;
+    this.sprite?.setScale(scale);
     if (this.sprite) {
       // Scaling happens after Entity.init fixed the origin for the unscaled
       // frame. Re-anchor so a large sprite stays centred over its tile.
       const origin = actorOrigin(
-        this.sprite.width ?? 16, this.sprite.height ?? 16, this.spriteScale
+        this.sprite.width ?? 16, this.sprite.height ?? 16, scale
       );
       this.sprite.setOrigin(origin.x, origin.y);
     }

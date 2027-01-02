@@ -17,9 +17,16 @@ const CENTRED_HALF_VIEW: FloorItemView = { scale: 0.5, centred: true };
 
 /** Artwork size and position for an item's floor texture. Glyph-stone keys are
  * GLYPH_STONE_TEXTURES ("glyph-stone-…"), potion appearances are "potion-N". */
+export function equipmentDensity(key?: string): number {
+  return key?.startsWith('weapon-') || key?.startsWith('armor-') ? 2 : 1;
+}
+
 export function floorItemView(textureKey?: string): FloorItemView {
   if (textureKey === 'antidote' || textureKey?.startsWith('potion-') || textureKey?.startsWith('glyph-stone-')) {
     return CENTRED_HALF_VIEW;
+  }
+  if (equipmentDensity(textureKey) === 2) {
+    return { scale: 0.5, centred: false };
   }
   return FILLED_CELL_VIEW;
 }

@@ -109,8 +109,8 @@ export default class SwarmOfFlies extends Monster {
       context.scene?.tweens.add({
         targets: sprite,
         alpha: 0,
-        scaleX: 0.5,
-        scaleY: 0.5,
+        scaleX: sprite.scaleX * 0.5,
+        scaleY: sprite.scaleY * 0.5,
         duration: 180,
         onComplete: () => sprite.destroy()
       });

@@ -704,6 +704,28 @@ export abstract class Entity {
     return 0;
   }
 
+  protected get artworkScale(): number {
+    switch (this.spriteTextureKey) {
+      case 'hero-color':
+      case 'brute':
+      case 'ghoul':
+      case 'quloptsh':
+      case 'cultist':
+      case 'goblin':
+      case 'skeleton':
+      case 'monster-fire-elemental':
+      case 'monster-ice-elemental':
+      case 'monster-lightning-elemental':
+      case 'monster-deadly-frog':
+      case 'monster-fly-swarm':
+      case 'monster-wraith':
+      case 'monster-fire-potion-thrower':
+        return 0.5;
+      default:
+        return 1;
+    }
+  }
+
   init(context: GameContext, x?: number, y?: number) {
 
     this.x = x;
@@ -719,7 +741,8 @@ export abstract class Entity {
       // Anchor feet, not the top of the artwork. Tall actors overlap the
       // preceding row without floating above the floor or moving their grid.
       if (this.type !== 'item') {
-        const origin = actorOrigin(this.sprite.width ?? 16, this.sprite.height ?? 16);
+        if (this.artworkScale !== 1) this.sprite.setScale(this.artworkScale);
+        const origin = actorOrigin(this.sprite.width ?? 16, this.sprite.height ?? 16, this.artworkScale);
         this.sprite.setOrigin(origin.x, origin.y);
       } else {
         presentFloorItem(this.sprite, this.spriteTextureKey);

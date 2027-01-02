@@ -1,3 +1,5 @@
+import { paintMonster } from '../../src/games/rogue0/monsters/paintMonster.ts';
+import { equipmentDensity } from '../../src/games/rogue0/rendering.ts';
 import fs from 'node:fs';
 import { transformSync } from 'esbuild';
 import { moduleStatements } from './rogue0-module-syntax.mjs';
@@ -93,7 +95,7 @@ export function loadLogic(path, bindings = {}) {
   // Legacy fixtures may inject the real fusion module; otherwise a harmless
   // no-op keeps their isolated source evaluator loadable.
   const tryFuseWands = (...args) => bindings.tryFuseWands?.(...args);
-  const dependencies = { log: logStatusEffect, removeStatusEffect, tickStatusEffects, ...monsterBalance, xpForHeroLevel, retireGemsFromSave, ...talentTree, ...projectileTextures, ...statIconTextures, ...statusIconTextures, onTap, withUiClick, ...sight, applyAttackResult, heroInventory, heroControlsFor: () => heroControls, isHostile, hostileAtTile, cursorDirection,
+  const dependencies = { paintMonster, equipmentDensity, log: logStatusEffect, removeStatusEffect, tickStatusEffects, ...monsterBalance, xpForHeroLevel, retireGemsFromSave, ...talentTree, ...projectileTextures, ...statIconTextures, ...statusIconTextures, onTap, withUiClick, ...sight, applyAttackResult, heroInventory, heroControlsFor: () => heroControls, isHostile, hostileAtTile, cursorDirection,
     terrainFor: () => bindings.tiles ?? bindings, ...tilePresentation, ...actorBodies, ...footprint, ...placement, ...combatFeedback,
     forgetInspectedEntity, splitStackItem, placeFloorItem, stashChasmFallen, potionSplashCells, tryFuseWands, heroStatsText, heroHudView, heroStatRows, statusDurationLabel, bossArenaLayout, dialogBubbleWrapWidth, layoutDialogBubble, playMonsterDeath, ...equipmentGlyphs, addItemIcon, tryReviveHero: () => false,
     // Headless fixtures have no Phaser scene; real floating text is a visual no-op.

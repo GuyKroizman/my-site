@@ -1,3 +1,4 @@
+import { paintMonster } from './paintMonster.ts';
 import type Phaser from "phaser";
 
 export const BOSS_TEXTURE = "monster-boss-blob";
@@ -15,7 +16,7 @@ export const BOSS_GAZE_CYCLES = 3;
 // is unchanged while the body itself is less than half as wide.
 //
 // 24x24 art is still drawn at 2x into the physical 48x48 (3x3 tile) footprint.
-// Each wiggle phase x gaze direction is its own 24x24 texture. The Boss plays
+// Each wiggle phase x gaze direction is its own 48x48 texture. The Boss plays
 // them as one looping Phaser animation: tentacles undulate like travelling
 // snake waves while the pupil periodically darts to a new direction.
 export const BOSS_TEXTURE_SIZE = 24;
@@ -173,13 +174,8 @@ export function generateBossTexture(scene: Phaser.Scene): void {
     for (let gaze = 0; gaze < BOSS_GAZE_COUNT; gaze++) {
       for (let phase = 0; phase < BOSS_WIGGLE_FRAMES; phase++) {
         const g = scene.make.graphics(undefined, false);
-        buildBossFrame(phase, gaze).forEach((row, y) => [...row].forEach((pixel, x) => {
-          const color = BOSS_PALETTE[pixel];
-          if (color === undefined) return;
-          g.fillStyle(color, 1);
-          g.fillRect(x, y, 1, 1);
-        }));
-        g.generateTexture(bossFrameKey(phase, gaze), BOSS_TEXTURE_SIZE, BOSS_TEXTURE_SIZE);
+        paintMonster(g, buildBossFrame(phase, gaze), BOSS_PALETTE);
+        g.generateTexture(bossFrameKey(phase, gaze), BOSS_TEXTURE_SIZE * 2, BOSS_TEXTURE_SIZE * 2);
         g.destroy();
       }
     }

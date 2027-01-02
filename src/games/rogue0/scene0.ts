@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { createDungeonLighting } from './dungeonLighting';
 import shopArtUrl from './assets/scenes/shop.png';
 import { placeStorePortal } from './store/portal';
 import { generatePortalTexture, PORTAL_TEXTURE, portalFrame } from './portalVisuals';
@@ -9,14 +10,9 @@ import cryptTilesUrl from './assets/terrain/crypt-tiles.png';
 import sandstoneTilesUrl from './assets/terrain/sandstone-tiles.png';
 import crystalTilesUrl from './assets/terrain/crystal-tiles.png';
 import volcanicTilesUrl from './assets/terrain/volcanic-tiles.png';
-import { doorStyleName, doorTextureKeys, dungeonThemeName, WALL_TILE } from './dungeonTheme';
+import { doorStyleName, doorTextureKeys, dungeonThemeName, THEME_TILE_SIZE, WALL_TILE } from './dungeonTheme';
 import { isTouchFirstDevice, stairsHint } from './uiLabels';
 import { dialogBubbleWrapWidth, layoutDialogBubble } from './dialogBubbleLayout';
-
-// One sheet per theme holds both the floor tile and the wall face. Loading it
-// as a spritesheet keeps the frame index equal to the tilemap tile index, so
-// the raised wall sprites reuse the same art instead of a second PNG.
-const THEME_SHEET = { frameWidth: 16, frameHeight: 16, spacing: 1 };
 
 // A normal chest holds 10 + tier * 5 gold. The chasm-locked chest is the room's
 // whole reason to cross, so it pays out a much larger purse alongside the Stone
@@ -333,6 +329,7 @@ export class Scene0 extends Phaser.Scene {
   private floors = new Map<number, SavedFloor>();
   private readonly turnManager = new TurnManager({ hasEffect, removeEffect, pauseForStory: () => this.canFetch(),
     log: (context, message) => dungeon.log(context, message) });
+  private dungeonLighting?: ReturnType<typeof createDungeonLighting>;
   private fog!: Phaser.GameObjects.Graphics;
   private seen: boolean[][] = [];
   private visible: Set<string> = new Set();
@@ -426,6 +423,10 @@ export class Scene0 extends Phaser.Scene {
     this.load.image('quloptsh', quloptshArtUrl);
     this.load.image('skeleton', skeletonArtUrl);
     [grass0Url, grass1Url, grass2Url].forEach((url, i) => this.load.image(`tall-grass-${i}`, url));
+    // One sheet per theme holds both the floor tile and the wall face. Loading it
+    // as a spritesheet keeps the frame index equal to the tilemap tile index, so
+    // the raised wall sprites reuse the same art instead of a second PNG.
+    const THEME_SHEET = { frameWidth: THEME_TILE_SIZE, frameHeight: THEME_TILE_SIZE, spacing: 1 };
     this.load.spritesheet('stone-tiles', stoneTilesUrl, THEME_SHEET);
     this.load.spritesheet('crypt-tiles', cryptTilesUrl, THEME_SHEET);
     this.load.spritesheet('sandstone-tiles', sandstoneTilesUrl, THEME_SHEET);
@@ -481,6 +482,8 @@ export class Scene0 extends Phaser.Scene {
       console.warn('Sound clips could not be preloaded:', error);
     });
     this.events.once("shutdown", () => {
+      this.dungeonLighting?.destroy();
+      this.dungeonLighting = undefined;
       clearMonsterSleepVisuals(this);
       clearMonsterStatusVisuals(this);
       clearSurpriseVisuals(this);
@@ -609,6 +612,7 @@ export class Scene0 extends Phaser.Scene {
     dungeon.initialize(this.context, levelArray);
 
     // Fog-of-war overlay drawn above tiles and entities.
+    this.dungeonLighting = createDungeonLighting(this);
     this.fog = this.add.graphics().setDepth(100);
 
     // Inspect/throw cursor, drawn above entities and fog.
@@ -1167,6 +1171,7 @@ export class Scene0 extends Phaser.Scene {
 
   update() {
     if (this.fetching) {
+      this.dungeonLighting?.hide();
       if (this.context.dialog) this.syncDialogBubble();
       return;
     }
@@ -1216,6 +1221,7 @@ export class Scene0 extends Phaser.Scene {
     this.updateMusicState();
     if (isModalOpen(this.context)) {
       updateMonsterStatusVisuals(this, this.context.entities, this.time.now);
+      this.paintDungeonLight(true);
       this.syncDialogBubble();
       this.autosave();
       if (this.context.player) {
@@ -1241,6 +1247,7 @@ export class Scene0 extends Phaser.Scene {
     this.refreshFovIfNeeded();
     updateTargetTelegraphs(this, this.context.entities, this.context.map, this.visible);
     updateMonsterStatusVisuals(this, this.context.entities, this.time.now);
+    this.paintDungeonLight(false);
     this.updateGateParticles();
     updateMonsterSleepVisuals(this, this.context.entities, this.time.now);
     updateSurpriseVisuals(this, this.context, this.time.now);
@@ -1251,6 +1258,12 @@ export class Scene0 extends Phaser.Scene {
 
     this.updateCursor();
     this.autosave();
+  }
+
+  private paintDungeonLight(paused: boolean) {
+    const hero = this.context.player;
+    this.dungeonLighting?.update(this.context, dungeon.getCurrentLevel(), terrainFor(this.context),
+      !!hero && hasEffect(hero, 'torch'), paused);
   }
 
   private decodeRun(): RunState {
@@ -1360,6 +1373,7 @@ export class Scene0 extends Phaser.Scene {
     clearWandFusionVisuals(this);
     clearWandFactoryVisuals(this);
     clearTargetTelegraphs(this);
+    this.dungeonLighting?.hide();
     this.context.floor = floor;
     this.context.onDepthReached?.(Math.max(floor, ...this.floors.keys()));
     // A restored floor brings its own chasm-room population back from the
@@ -2829,6 +2843,7 @@ export class Scene0 extends Phaser.Scene {
             const sprite = this.add.sprite(x * 16, y * 16, `${theme}-tiles`, WALL_TILE)
               .setOrigin(0, UPRIGHT_LIFT / 16)
               .setDepth(worldDepth(y * 16, 'terrain'));
+            sprite.setScale(16 / THEME_TILE_SIZE);
             if (this.context.floor === 0) sprite.setTint(0x626381);
             this.wallSprites.set(key, sprite);
           }
@@ -2913,7 +2928,9 @@ export class Scene0 extends Phaser.Scene {
       // The chasm atlas carries a 4px margin for its rim shadow, so its cell
       // is inset and the sprite origin must be shifted to match.
       const flatOrigin = state.feature === 'chasm' ? CHASM_MARGIN / CHASM_SIZE : 0;
-      sprite.setOrigin(flatOrigin, upright ? actorOriginY(sprite.height) : flatOrigin);
+      // Reconciliation reuses sprites when features change, so reset both axes.
+      sprite.scale = state.feature === 'grass' || state.feature === 'water' || state.feature === 'ice' ? 0.5 : 1;
+      sprite.setOrigin(flatOrigin, upright ? actorOriginY(sprite.height * sprite.scale) : flatOrigin);
       sprite.setDepth(upright ? worldDepth(sprite.y, 'terrain')
         : state.feature === 'chasm' ? CHASM_SURFACE_DEPTH : 0);
       if (visual.tint !== undefined) {

@@ -1,6 +1,6 @@
 import type { GameContext } from "./context";
 import PF from "pathfinding";
-import { dungeonTheme } from "./dungeonTheme";
+import { dungeonTheme, THEME_TILE_SIZE, floorVariantFrame } from "./dungeonTheme";
 import { bresenhamLine, cellsAlongLine } from "./fov";
 import type { Entity } from "./entity";
 import { removeEntity } from "./entity";
@@ -117,6 +117,7 @@ function slideSpriteTo(context: GameContext, target: Entity, x: number, y: numbe
 
 const dungeon = {
   currentLevel: [] as number[][],
+  visualMap: null as Phaser.Tilemaps.Tilemap | null,
   layer: null as Phaser.Tilemaps.TilemapLayer | Phaser.Tilemaps.TilemapGPULayer | null,
   pathGrid: null as PF.Grid | null,
   diagonalFinder: null as PF.AStarFinder | null,
@@ -159,6 +160,8 @@ const dungeon = {
       this.layer = null;
     }
 
+    this.visualMap?.destroy();
+    this.visualMap = null;
     if (context.map) {
       context.map.destroy();
       context.map = undefined;
@@ -166,11 +169,20 @@ const dungeon = {
 
     context.map = context.scene!.make.tilemap(config);
 
-    const tileset = context.map.addTilesetImage(
+    // Keep map conversions in 16px world units. Only the rendered layer
+    // uses source pixels, including subsequent putTileAt updates.
+    const size = THEME_TILE_SIZE;
+    const displayMap = context.scene!.make.tilemap({
+      tileWidth: size, tileHeight: size,
+      data: level0.map((row, y) => row.map((tile, x) =>
+        tile === Sprites.floor ? floorVariantFrame(x, y) : tile)),
+    });
+    this.visualMap = displayMap;
+    const tileset = displayMap.addTilesetImage(
       "tiles",
       theme.tiles,
-      tileSize,
-      tileSize,
+      size,
+      size,
       0,
       1
     );
@@ -180,7 +192,8 @@ const dungeon = {
       return;
     }
 
-    this.layer = context.map.createLayer(0, tileset, 0, 0);
+    this.layer = displayMap.createLayer(0, tileset, 0, 0);
+    this.layer?.setScale(tileSize / size);
   },
 
   getCurrentLevel: function (): number[][] {

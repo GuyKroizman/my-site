@@ -56,7 +56,10 @@ scene.add = {
   rectangle: (x, y, w, h, color) => object('rect', x, y, w, h, color),
   image: (x, y) => object('image', x, y),
   container: (x, y) => object('container', x, y),
-  sprite: (x, y, key) => object('icon', x, y, 16, 16, key),
+  sprite: (x, y, key) => {
+    const size = key === 'weapon-falchion' ? 32 : 16;
+    return object('icon', x, y, size, size, key);
+  },
   graphics: () => Object.assign(object('glyph'), {
     setPosition(x, y) { Object.assign(this, { x, y }); },
     setAlpha() {}, fillStyle() { return this; }, fillRect() {}, once() {},
@@ -156,7 +159,7 @@ for (const mode of ['shelves', 'sell', 'sell-detail']) {
       assert.equal(layer.kind, 'glyph');
       assert.equal(layer.parent, i === 0 ? scene.artLayer : undefined);
       assert.deepEqual([layer.x, layer.y], [icon.x, icon.y]);
-      assert.equal(layer.scale, 0.98 * icon.scale / 2, 'effect follows the rendered icon size');
+      assert.equal(layer.scale, 0.98 * icon.scale * (icon.width / 32), 'effect follows the rendered icon size');
     }
   }
 }

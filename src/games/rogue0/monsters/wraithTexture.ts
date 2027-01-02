@@ -1,3 +1,4 @@
+import { paintMonster } from './paintMonster.ts';
 import type Phaser from "phaser";
 
 export const WRAITH_TEXTURE = "monster-wraith";
@@ -29,12 +30,7 @@ export const WRAITH_PALETTE: Record<string, number> = {
 export function generateWraithTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(WRAITH_TEXTURE)) return;
   const g = scene.make.graphics(undefined, false);
-  WRAITH_PIXELS.forEach((row, y) => [...row].forEach((pixel, x) => {
-    const color = WRAITH_PALETTE[pixel];
-    if (color === undefined) return;
-    g.fillStyle(color, 1);
-    g.fillRect(x, y, 1, 1);
-  }));
-  g.generateTexture(WRAITH_TEXTURE, 16, 16);
+  paintMonster(g, WRAITH_PIXELS, WRAITH_PALETTE);
+  g.generateTexture(WRAITH_TEXTURE, 32, 32);
   g.destroy();
 }

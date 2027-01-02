@@ -1,3 +1,4 @@
+import { paintMonster } from './paintMonster.ts';
 import type Phaser from "phaser";
 
 export const ICE_ELEMENTAL_TEXTURE = "monster-ice-elemental";
@@ -29,12 +30,7 @@ export const ICE_ELEMENTAL_PALETTE: Record<string, number> = {
 export function generateIceElementalTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(ICE_ELEMENTAL_TEXTURE)) return;
   const g = scene.make.graphics(undefined, false);
-  ICE_ELEMENTAL_PIXELS.forEach((row, y) => [...row].forEach((pixel, x) => {
-    const color = ICE_ELEMENTAL_PALETTE[pixel];
-    if (color === undefined) return;
-    g.fillStyle(color, 1);
-    g.fillRect(x, y, 1, 1);
-  }));
-  g.generateTexture(ICE_ELEMENTAL_TEXTURE, 16, 16);
+  paintMonster(g, ICE_ELEMENTAL_PIXELS, ICE_ELEMENTAL_PALETTE);
+  g.generateTexture(ICE_ELEMENTAL_TEXTURE, 32, 32);
   g.destroy();
 }

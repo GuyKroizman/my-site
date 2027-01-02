@@ -5,7 +5,7 @@ export const ICE_VARIANTS = 8;
 // One atlas block per melt stage: 0 is solid ice, 1-4 are the four melt
 // turns (see iceMelt.ts), when water eats in from the exposed edges.
 export const ICE_MELT_STAGE_COUNT = 5;
-const SIZE = 16;
+const SIZE = 32;
 const MELT_WATER = [0x174453, 0x1b5260, 0x246573, 0x327b85];
 
 /** Clockwise exposed edges: north, east, south, west. Water is not ice. */
@@ -29,20 +29,20 @@ export function icePixels(mask: number, variant: number, meltStage = 0): number[
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
       // Broad diagonal planes, rather than water's noisy moving ripple bands.
-      const plane = (x + y * 2 + variant * 5) % 29;
-      let color = plane < 5 ? 0x6a9eaf : plane < 14 ? 0x6094a8 : 0x578b9f;
+      const plane = (x + y * 2 + variant * 10) % 58;
+      let color = plane < 10 ? 0x6a9eaf : plane < 28 ? 0x6094a8 : 0x578b9f;
       if ((x * 13 + y * 7 + variant * 11) % 53 === 0) color = 0x80b2bf;
-      const distance = Math.min(mask & 1 ? y : 99, mask & 2 ? 15 - x : 99,
-        mask & 4 ? 15 - y : 99, mask & 8 ? x : 99);
+      const distance = Math.min(mask & 1 ? y : 99, mask & 2 ? 31 - x : 99,
+        mask & 4 ? 31 - y : 99, mask & 8 ? x : 99);
       if (distance === 0) {
         // Top/left catches light; bottom/right shows the darker thickness.
         color = ((mask & 1) && y === 0) || ((mask & 8) && x === 0) ? 0xb5dce0 : 0x365e79;
       } else if (distance === 1) color = 0x91bfcb;
       else if (distance === 2 && (x + y * 3) % 5 < 2) color = 0x80b2bf;
-      const corner = ((mask & 9) === 9 && x + y < 3) ||
-        ((mask & 3) === 3 && 15 - x + y < 3) ||
-        ((mask & 6) === 6 && 30 - x - y < 3) ||
-        ((mask & 12) === 12 && x + 15 - y < 3);
+      const corner = ((mask & 9) === 9 && x + y < 6) ||
+        ((mask & 3) === 3 && 31 - x + y < 6) ||
+        ((mask & 6) === 6 && 62 - x - y < 6) ||
+        ((mask & 12) === 12 && x + 31 - y < 6);
       pixels.push(corner ? -1 : color);
     }
   }
@@ -50,8 +50,8 @@ export function icePixels(mask: number, variant: number, meltStage = 0): number[
   // disconnected lines at tile seams. A pale lower lip suggests depth.
   const mirror = (variant & 1) !== 0;
   const put = (x: number, y: number, color: number) => {
-    if (mirror) x = 15 - x;
-    if (x >= 3 && x <= 12 && y >= 3 && y <= 12) pixels[y * SIZE + x] = color;
+    if (mirror) x = 31 - x;
+    if (x >= 6 && x <= 25 && y >= 6 && y <= 25) pixels[y * SIZE + x] = color;
   };
   // Some panes are unbroken. Different fracture silhouettes keep a large
   // frozen pool from reading as a repeated stamped icon.
@@ -66,8 +66,8 @@ export function icePixels(mask: number, variant: number, meltStage = 0): number[
     [[4, 11], [6, 8], [9, 6], [12, 6]],
   ][variant % ICE_VARIANTS];
   for (let segment = 1; segment < cracks.length; segment++) {
-    const [ax, ay] = cracks[segment - 1];
-    const [bx, by] = cracks[segment];
+    const [ax, ay] = cracks[segment - 1].map(n => n * 2);
+    const [bx, by] = cracks[segment].map(n => n * 2);
     const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
     for (let i = 0; i <= steps; i++) {
       const x = Math.round(ax + (bx - ax) * i / steps);
@@ -77,9 +77,9 @@ export function icePixels(mask: number, variant: number, meltStage = 0): number[
     }
   }
   // A restrained, fixed specular streak; ice stays still when water freezes.
-  const glintX = 4 + (variant * 3) % 6;
-  const glintY = 4 + (variant * 5) % 8;
-  for (let i = 0; i < 3; i++) put(glintX + i, glintY - Math.floor(i / 2), 0xb5dce0);
+  const glintX = 8 + (variant * 6) % 12;
+  const glintY = 8 + (variant * 10) % 16;
+  for (let i = 0; i < 6; i++) put(glintX + i, glintY - Math.floor(i / 2), 0xb5dce0);
   // Melting (stages 1-4): water eats in from exposed edges and coarse
   // blotches, a pale wet fringe runs one step ahead of the melt front, and
   // the remaining ice pales. Scores are stage-independent, so each stage
@@ -97,13 +97,13 @@ export function icePixels(mask: number, variant: number, meltStage = 0): number[
         const color = pixels[index];
         if (color < 0) continue;
         const distance = mask === 0
-          ? Math.min(x, SIZE - 1 - x, y, SIZE - 1 - y) + 3
+          ? Math.min(x, SIZE - 1 - x, y, SIZE - 1 - y) + 6
           : Math.min(mask & 1 ? y : 99, mask & 2 ? SIZE - 1 - x : 99,
               mask & 4 ? SIZE - 1 - y : 99, mask & 8 ? x : 99);
-        let blotch = Math.imul(Math.floor(x / 4), 374761393) ^
-          Math.imul(Math.floor(y / 4), 668265263) ^ Math.imul(variant + 1, 974634211);
+        let blotch = Math.imul(Math.floor(x / 8), 374761393) ^
+          Math.imul(Math.floor(y / 8), 668265263) ^ Math.imul(variant + 1, 974634211);
         blotch = Math.imul(blotch ^ (blotch >>> 13), 1274126177);
-        const score = distance + ((blotch >>> 0) % 1000) / 1000 * 2.5;
+        const score = distance / 2 + ((blotch >>> 0) % 1000) / 1000 * 2.5;
         if (score < stage) {
           const grain = (x * 17 + y * 23 + x * y * 3) % 19;
           pixels[index] = grain < 3 ? MELT_WATER[0] : grain < 10 ? MELT_WATER[1] :
@@ -128,7 +128,9 @@ export function icePixels(mask: number, variant: number, meltStage = 0): number[
 
 export function generateIceTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(ICE_TEXTURE)) return;
-  const texture = scene.textures.createCanvas(ICE_TEXTURE, SIZE * ICE_VARIANTS, SIZE * 16 * ICE_MELT_STAGE_COUNT);
+  // Pack two shoreline masks per row to keep both dimensions below 2048.
+  const columns = ICE_VARIANTS * 2;
+  const texture = scene.textures.createCanvas(ICE_TEXTURE, SIZE * columns, SIZE * 8 * ICE_MELT_STAGE_COUNT);
   if (!texture) return;
   const context = texture.getContext();
   for (let stage = 0; stage < ICE_MELT_STAGE_COUNT; stage++) {
@@ -142,8 +144,9 @@ export function generateIceTexture(scene: Phaser.Scene): void {
           image.data[i * 4 + 3] = color < 0 ? 0 : 255;
         });
         const frame = stage * 16 * ICE_VARIANTS + mask * ICE_VARIANTS + variant;
-        context.putImageData(image, variant * SIZE, (stage * 16 + mask) * SIZE);
-        texture.add(frame, 0, variant * SIZE, (stage * 16 + mask) * SIZE, SIZE, SIZE);
+        const left = (frame % columns) * SIZE, top = Math.floor(frame / columns) * SIZE;
+        context.putImageData(image, left, top);
+        texture.add(frame, 0, left, top, SIZE, SIZE);
       }
     }
   }

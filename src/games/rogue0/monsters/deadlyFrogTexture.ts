@@ -1,3 +1,4 @@
+import { paintMonster } from './paintMonster.ts';
 import type Phaser from "phaser";
 
 export const DEADLY_FROG_TEXTURE = "monster-deadly-frog";
@@ -28,12 +29,7 @@ export const DEADLY_FROG_PALETTE: Record<string, number> = {
 export function generateDeadlyFrogTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(DEADLY_FROG_TEXTURE)) return;
   const g = scene.make.graphics(undefined, false);
-  DEADLY_FROG_PIXELS.forEach((row, y) => [...row].forEach((pixel, x) => {
-    const color = DEADLY_FROG_PALETTE[pixel];
-    if (color === undefined) return;
-    g.fillStyle(color, 1);
-    g.fillRect(x, y, 1, 1);
-  }));
-  g.generateTexture(DEADLY_FROG_TEXTURE, 16, 16);
+  paintMonster(g, DEADLY_FROG_PIXELS, DEADLY_FROG_PALETTE);
+  g.generateTexture(DEADLY_FROG_TEXTURE, 32, 32);
   g.destroy();
 }

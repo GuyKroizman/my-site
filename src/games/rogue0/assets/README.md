@@ -15,11 +15,12 @@ location: e.g.
 | `items/` | `antidote.png`, `chalice-of-nutrition.png`, `fang-of-the-beast.png` | texture named after the file |
 | `items/scrolls/` | `scroll.png` (unknown scroll) + `scroll_1.png`…`scroll_11.png` | `unknown-scroll`, `scroll_1`…`scroll_11` |
 | `icons/` | `status-icons.png` (24×648 sheet: one 24px frame per effect in `STATUS_ICON_IDS` order, unknown frame last), `stat-icons.png` (24×144 sheet: strength, level, xp, hp, suppression = antidote artwork, gold = pile-of-coins artwork) | `status-icons`, `stat-icons` (spritesheets) |
-| `terrain/` | `stone-tiles.png`, `crypt-tiles.png`, `sandstone-tiles.png`, `crystal-tiles.png`, `volcanic-tiles.png` (one 16px spritesheet per dungeon theme), `tall-grass-0.png`…`tall-grass-2.png` | `<theme>-tiles`, `tall-grass-<n>` |
+| `terrain/` | `stone-tiles.png`, `crypt-tiles.png`, `sandstone-tiles.png`, `crystal-tiles.png`, `volcanic-tiles.png` (32px frames for every theme), `tall-grass-0.png`…`tall-grass-2.png` | `<theme>-tiles`, `tall-grass-<n>` |
 | `scenes/` | `shop.png` (store background) | `shop-background` |
 | `audio/deaths/` | `skeleton-death.ogg`, `flask-burst.ogg` (monster death clips) | preloaded by `loadSfxBuffers` in `scene0.ts`, keys listed in `deathSounds.ts` |
 
 Notes:
+- The hero and all PNG monsters use 32×44 artwork displayed at 16×22. Keep the skeleton fragment rectangles aligned when editing. Tall grass uses 32×48 art displayed at 16×24. Terrain frames are floor, wall, then three floor variants with 1px spacing.
 
 - **Scroll glyphs** are a shuffled appearance pool, so they use neutral
   numbered names (`scroll_1`…`scroll_11`) — never name a file after a scroll
@@ -37,7 +38,7 @@ Notes:
   carry the frame order and lookup.
 - **No `.aseprite` sources are kept in the project.** The exported PNGs
   above are the artwork; edit the PNGs directly in GIMP or LibreSprite.
-  For weapons and armor, keep the 16×16 canvas and export as 8-bit RGBA
+  For weapons and armor, keep the 32×32 canvas and export as 8-bit RGBA
   with a transparent background.
 - To add art: drop the PNG in the matching subfolder, import it at the top
   of `scene0.ts`, and load it in `preload()` under its texture key. New

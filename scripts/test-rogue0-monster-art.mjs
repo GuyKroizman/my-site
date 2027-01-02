@@ -40,8 +40,8 @@ for (const [name, stats, loot] of cases) {
   assert.ok(scene.includes(`this.load.image('${name}', ${name}ArtUrl)`));
   const png = fs.readFileSync(`src/games/rogue0/assets/monsters/${name}.png`);
   assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
-  assert.equal(png.readUInt32BE(16), 16);
-  assert.equal(png.readUInt32BE(20), 22);
+  assert.equal(png.readUInt32BE(16), 32);
+  assert.equal(png.readUInt32BE(20), 44);
   assert.equal(png[24], 8, '8-bit pixels');
   assert.equal(png[25], 6, 'RGBA supports a transparent silhouette');
   for (const other of images) assert.notDeepEqual(png, other, 'each monster has distinct artwork');

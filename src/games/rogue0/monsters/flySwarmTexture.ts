@@ -1,3 +1,4 @@
+import { paintMonster } from './paintMonster.ts';
 import type Phaser from "phaser";
 
 export const FLY_SWARM_TEXTURE = "monster-fly-swarm";
@@ -20,13 +21,8 @@ export function generateFlySwarmTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(FLY_SWARM_TEXTURE)) return;
   const g = scene.make.graphics(undefined, false);
   for (const [ox, oy] of FLY_POSITIONS) {
-    FLY_PIXELS.forEach((row, y) => [...row].forEach((pixel, x) => {
-      const color = FLY_PALETTE[pixel];
-      if (color === undefined) return;
-      g.fillStyle(color, 1);
-      g.fillRect(ox + x, oy + y, 1, 1);
-    }));
+    paintMonster(g, FLY_PIXELS, FLY_PALETTE, ox, oy);
   }
-  g.generateTexture(FLY_SWARM_TEXTURE, 16, 16);
+  g.generateTexture(FLY_SWARM_TEXTURE, 32, 32);
   g.destroy();
 }

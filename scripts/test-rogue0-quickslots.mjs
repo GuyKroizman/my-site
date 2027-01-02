@@ -225,6 +225,7 @@ inventory.close();
 const { QuickslotPane } = load('src/games/rogue0/quickslotPane.ts', { Wand });
 let displayed;
 const icon = {
+  setScale(scale) { this.scale = scale; },
   setVisible(value) { this.visible = value; },
   setTexture(key, frame) { this.key = key; this.frame = frame; },
   clearTint() { this.tint = undefined; },
@@ -235,10 +236,11 @@ const pane = Object.assign(Object.create(QuickslotPane.prototype), {
   context: { player: { quickslotItem: () => displayed } }, slots: [{ icon, label }],
 });
 for (const identified of [false, true]) {
-  for (const [key, frame] of [['custom-item', 0], ['tiles', 123]]) {
+  for (const [key, frame] of [['weapon-dagger', 0], ['armor-mail', 0], ['custom-item', 0], ['tiles', 123]]) {
     displayed = Object.freeze({ identified, count: 2, tint: 0xabc123,
       spriteTextureKey: key, spriteFrame: frame, unidentifiedTextureKey: 'wrong-placeholder' });
     pane.refresh();
+    assert.equal(icon.scale, key === 'weapon-dagger' || key === 'armor-mail' ? 0.5 : 1);
     assert.deepEqual([icon.visible, icon.key, icon.frame, icon.tint, label.text],
       [true, key, frame, displayed.tint, '2']);
     displayed = { ...displayed, tint: undefined, count: 1 };

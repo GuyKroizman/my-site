@@ -218,9 +218,9 @@ function withRoll(value, fn) {
   const scene = { textures: { exists: key => textures.has(key) }, make: { graphics: () => graphics } };
   generateDeadlyFrogTexture(scene);
   generateDeadlyFrogTexture(scene);
-  assert.deepEqual(generated, [{ key: DEADLY_FROG_TEXTURE, width: 16, height: 16 }],
+  assert.deepEqual(generated, [{ key: DEADLY_FROG_TEXTURE, width: 32, height: 32 }],
     'the texture is generated only once');
-  assert.ok(writes.every(([x, y]) => x >= 0 && x < 16 && y >= 0 && y < 16));
+  assert.ok(writes.every(([x, y]) => x >= 0 && x < 32 && y >= 0 && y < 32));
 }
 
 // --- Roster wiring: depth-gated spawns and reinforcements -------------------

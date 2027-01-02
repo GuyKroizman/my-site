@@ -9,11 +9,19 @@ export function dungeonThemeName(floor: number): string {
   return theme;
 }
 
-/** Tile index of the wall face inside a theme sheet. Each sheet is a 33x16
- * strip of two 16px tiles with 1px spacing: floor at 0, wall face at 1. The
+/** Tile index of the wall face inside a theme sheet. Sheets have square frames with 1px spacing: floor at 0, wall face at 1. The
  * same grid feeds the spritesheet frames, so the frame index matches the
  * tilemap index and one image per theme serves both the tilemap layer and the
  * raised wall sprites. */
+export const THEME_TILE_SIZE = 32;
+
+export function floorVariantFrame(x: number, y: number): number {
+  // Stable across revisits without consuming gameplay randomness.
+  const hash = Math.imul(x + 31, 73856093) ^ Math.imul(y + 17, 19349663);
+  const variant = (hash >>> 8) % 10;
+  return variant < 3 ? variant + 2 : 0;
+}
+
 export const WALL_TILE = 1;
 
 export function dungeonTheme(floor: number): { tiles: string; wallFrame: number } {

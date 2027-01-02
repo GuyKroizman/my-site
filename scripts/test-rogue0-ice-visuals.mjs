@@ -14,21 +14,21 @@ for (let mask = 0; mask < 16; mask++) {
   const variants = new Set();
   for (let variant = 0; variant < ICE_VARIANTS; variant++) {
     const pixels = icePixels(mask, variant);
-    assert.equal(pixels.length, 256);
+    assert.equal(pixels.length, 1024);
     assert.ok(pixels.every(color => Number.isInteger(color) && color >= -1 && color <= 0xffffff));
     assert.deepEqual(pixels, icePixels(mask, variant));
     variants.add(JSON.stringify(pixels));
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      const corner = ((mask & 9) === 9 && x + y < 3) ||
-        ((mask & 3) === 3 && 15 - x + y < 3) ||
-        ((mask & 6) === 6 && 30 - x - y < 3) ||
-        ((mask & 12) === 12 && x + 15 - y < 3);
-      assert.equal(pixels[y * 16 + x] === -1, corner, 'only exposed corners reveal floor');
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const corner = ((mask & 9) === 9 && x + y < 6) ||
+        ((mask & 3) === 3 && 31 - x + y < 6) ||
+        ((mask & 6) === 6 && 62 - x - y < 6) ||
+        ((mask & 12) === 12 && x + 31 - y < 6);
+      assert.equal(pixels[y * 32 + x] === -1, corner, 'only exposed corners reveal floor');
     }
     // No rim across a shared edge; facets retain their unbordered color.
     const interior = icePixels(0, variant);
-    for (const [x, y, bit] of [[8, 0, 1], [15, 8, 2], [8, 15, 4], [0, 8, 8]]) {
-      assert.equal(pixels[y * 16 + x] !== interior[y * 16 + x], !!(mask & bit));
+    for (const [x, y, bit] of [[8, 0, 1], [31, 8, 2], [8, 31, 4], [0, 8, 8]]) {
+      assert.equal(pixels[y * 32 + x] !== interior[y * 32 + x], !!(mask & bit));
     }
   }
   assert.equal(variants.size, ICE_VARIANTS, 'all variants are visually distinct');
@@ -49,7 +49,7 @@ for (let mask = 0; mask < 16; mask++) {
       const solid = icePixels(mask, variant, 0);
       const melted = new Set(pixels.map((color, i) => color >= 0 && color !== solid[i] && MELT_WATER.has(color) ? i : -1).filter(i => i >= 0));
       meltedSets.push(melted);
-      for (let i = 0; i < 256; i++) {
+      for (let i = 0; i < 1024; i++) {
         assert.equal(pixels[i] === -1, solid[i] === -1, 'melt never fills or opens the transparent corners');
       }
       const frame = iceFrame(mask, 3, 5, stage);
@@ -75,13 +75,13 @@ let exists = false, writes = 0, refreshes = 0;
 const frames = new Map();
 const scene = { textures: { exists: () => exists, createCanvas(key, width, height) {
   assert.equal(key, ICE_TEXTURE);
-  assert.deepEqual([width, height], [16 * ICE_VARIANTS, 256 * ICE_MELT_STAGE_COUNT]);
+  assert.deepEqual([width, height], [512, 256 * ICE_MELT_STAGE_COUNT]);
   exists = true;
   return { getContext: () => ({
-    createImageData: () => ({ data: new Uint8ClampedArray(1024) }),
+    createImageData: () => ({ data: new Uint8ClampedArray(4096) }),
     putImageData(image, x, y) {
       writes++;
-      icePixels(y % 256 / 16, x / 16, Math.floor(y / 256)).forEach((color, i) => {
+      icePixels((y % 256) / 16 + Math.floor(x / 256), (x % 256) / 32, Math.floor(y / 256)).forEach((color, i) => {
         assert.deepEqual([...image.data.slice(i * 4, i * 4 + 4)], color < 0 ? [0, 255, 255, 0]
           : [color >> 16, (color >> 8) & 255, color & 255, 255]);
       });
@@ -96,7 +96,7 @@ assert.equal(writes, 16 * ICE_VARIANTS * ICE_MELT_STAGE_COUNT);
 assert.equal(refreshes, 1);
 assert.equal(frames.size, writes);
 for (const [id, bounds] of frames) {
-  assert.deepEqual(bounds, [(id % ICE_VARIANTS) * 16, Math.floor(id / ICE_VARIANTS) * 16, 16, 16]);
+  assert.deepEqual(bounds, [(id % 16) * 32, Math.floor(id / 16) * 32, 32, 32]);
 }
 generateIceTexture({ textures: { exists: () => false, createCanvas: () => null } });
 console.log('Rogue0 ice: exposed edges, connected interiors, stable variants, pixel atlas and texture caching passed');

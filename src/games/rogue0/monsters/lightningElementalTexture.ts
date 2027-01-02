@@ -1,3 +1,4 @@
+import { paintMonster } from './paintMonster.ts';
 import type Phaser from "phaser";
 
 export const LIGHTNING_ELEMENTAL_TEXTURE = "monster-lightning-elemental";
@@ -27,12 +28,7 @@ export const LIGHTNING_ELEMENTAL_PALETTE: Record<string, number> = {
 export function generateLightningElementalTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(LIGHTNING_ELEMENTAL_TEXTURE)) return;
   const g = scene.make.graphics(undefined, false);
-  LIGHTNING_ELEMENTAL_PIXELS.forEach((row, y) => [...row].forEach((pixel, x) => {
-    const color = LIGHTNING_ELEMENTAL_PALETTE[pixel];
-    if (color === undefined) return;
-    g.fillStyle(color, 1);
-    g.fillRect(x, y, 1, 1);
-  }));
-  g.generateTexture(LIGHTNING_ELEMENTAL_TEXTURE, 16, 16);
+  paintMonster(g, LIGHTNING_ELEMENTAL_PIXELS, LIGHTNING_ELEMENTAL_PALETTE);
+  g.generateTexture(LIGHTNING_ELEMENTAL_TEXTURE, 32, 32);
   g.destroy();
 }

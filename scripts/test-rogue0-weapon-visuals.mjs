@@ -1,3 +1,4 @@
+import { floorItemView } from '../src/games/rogue0/rendering.ts';
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('weapon-visuals');
 import assert from 'node:assert/strict';
@@ -13,7 +14,7 @@ Entity.prototype.init = function(context, x, y) {
 const { TieredWeapon, TieredArmor, WEAPON_TEXTURES, ARMOR_TEXTURES } = load('src/games/rogue0/items/tieredEquipment.ts', { Entity });
 const source = fs.readFileSync('src/games/rogue0/scene0.ts', 'utf8');
 
-// Decode the 16×16 RGBA equipment sprites using only Node's standard library.
+// Decode the 32×32 RGBA equipment sprites using only Node's standard library.
 function pngPixels(path) {
   const png = fs.readFileSync(path), idat = [];
   let width, height;
@@ -26,7 +27,7 @@ function pngPixels(path) {
     } else if (type === 'IDAT') idat.push(data);
     p += length + 12;
   }
-  assert.equal(width, 16); assert.equal(height, 16);
+  assert.equal(width, 32); assert.equal(height, 32);
   const raw = inflateSync(Buffer.concat(idat)), pixels = Buffer.alloc(width * height * 4), stride = width * 4;
   let p = 0;
   for (let y = 0; y < height; y++) {
@@ -43,18 +44,19 @@ function pngPixels(path) {
 
 function checkSprite(item, key, path, artUrl, minColors) {
   assert.equal(item.textureKey, key);
+  assert.deepEqual(floorItemView(key), { scale: 0.5, centred: false });
   assert.equal(item.spriteTextureKey, key);
   assert.equal(item.initialTexture, key, 'texture selected before floor sprite initialization');
   assert.equal(item.spriteFrame, 0, `${path} draws its loaded PNG art`);
   assert.ok(source.includes(`import ${artUrl} from './assets/${path}'`), `scene imports ${path}`);
   assert.ok(source.includes(`this.load.image("${key}", ${artUrl})`), `scene loads ${path} as ${key}`);
   const pixels = pngPixels(`src/games/rogue0/assets/${path}`);
-  const alphas = Array.from({ length: 256 }, (_v, i) => pixels[i * 4 + 3]);
+  const alphas = Array.from({ length: pixels.length / 4 }, (_v, i) => pixels[i * 4 + 3]);
   assert.ok(alphas.every(value => value === 0 || value === 255), `${path} has no semi-transparent fringe`);
-  for (const corner of [0, 15, 240, 255]) assert.equal(alphas[corner], 0, `${path} corners are transparent`);
+  for (const corner of [0, 31, 992, 1023]) assert.equal(alphas[corner], 0, `${path} corners are transparent`);
   assert.ok(alphas.filter(value => value === 255).length >= 45, `${path} has a readable silhouette`);
   const colors = new Set();
-  for (let i = 0; i < 256; i++) if (alphas[i] === 255) colors.add(pixels.readUInt32BE(i * 4) >> 8);
+  for (let i = 0; i < alphas.length; i++) if (alphas[i] === 255) colors.add(pixels.readUInt32BE(i * 4) >> 8);
   assert.ok(colors.size >= minColors, `${path} keeps contrasting material shades`);
   return alphas.map(value => value === 0 ? '.' : '#').join('');
 }

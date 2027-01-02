@@ -443,9 +443,9 @@ assert.ok(gazeCenters[3].y < gazeCenters[0].y && gazeCenters[4].y > gazeCenters[
   generateBossTexture(scene);
   assert.deepEqual(generated, BOSS_GAZES.flatMap((_, gaze) =>
     Array.from({ length: BOSS_WIGGLE_FRAMES }, (_, phase) => ({
-      key: bossFrameKey(phase, gaze), width: 24, height: 24
+      key: bossFrameKey(phase, gaze), width: 48, height: 48
     }))), 'every wiggle frame for every gaze is generated exactly once');
-  assert.ok(writes.every(([x, y, w, h]) => x >= 0 && x < 24 && y >= 0 && y < 24 && w === 1 && h === 1));
+  assert.ok(writes.every(([x, y, w, h]) => x >= 0 && x < 48 && y >= 0 && y < 48 && w === 1 && h === 1));
   assert.equal(animations.length, 1, 'the looping wiggle animation is registered once');
   assert.equal(animations[0].key, BOSS_WIGGLE_ANIM);
   assert.equal(animations[0].repeat, -1, 'the tentacles keep wiggling');

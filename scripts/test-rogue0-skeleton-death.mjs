@@ -27,16 +27,16 @@ function fixture() {
     };
     images.push(image); return image;
   } }, tweens: { add(config) { tweens.push(config); }, killTweensOf(target) { killed.push(target); } } };
-  // Matches the real sprite: 16x22 artwork, feet-anchored origin.
-  const originY = 1 - 16 / SKELETON_FRAME_HEIGHT;
+  // Matches the real sprite: 32x44 artwork, feet-anchored origin.
+  const originY = SKELETON_FRAME_HEIGHT - 32;
   const sprite = { x: 32, y: 48, displayOriginX: 0, displayOriginY: originY,
-    scaleX: 1, scaleY: 1, depth: 55, alpha: 0.8, visible: true, tintTopLeft: 0xffffff,
+    scaleX: 0.5, scaleY: 0.5, depth: 55, alpha: 0.8, visible: true, tintTopLeft: 0xffffff,
     frame: { name: 323, width: SKELETON_FRAME_WIDTH, height: SKELETON_FRAME_HEIGHT,
       cutX: 493, cutY: 102, sourceIndex: 0 }, texture,
     destroy() { this.destroyed = true; } };
   const context = { scene, visibleTiles: new Set(['2,3']), entities: [] };
   const tick = elapsed => { const tween = tweens[0]; tween.targets.elapsed = elapsed; tween.onUpdate(); };
-  const top = sprite.y - sprite.displayOriginY;
+  const top = sprite.y - sprite.displayOriginY * sprite.scaleY;
   return { context, sprite, images, tweens, killed, frames, events, tick, top };
 }
 
@@ -66,8 +66,8 @@ for (let i = 0; i < SKELETON_BONES.length; i++) {
   assert.equal(f.frames.size, SKELETON_BONES.length);
   f.images.forEach((image, i) => {
     const bone = SKELETON_BONES[i];
-    assert.equal(image.x, 32 + bone.x + bone.width / 2);
-    assert.equal(image.y, f.top + bone.y + bone.height / 2);
+    assert.equal(image.x, 32 + (bone.x + bone.width / 2) * 0.5);
+    assert.equal(image.y, f.top + (bone.y + bone.height / 2) * 0.5);
     assert.equal(image.depth, 55, 'pieces remain under fog');
     assert.equal(image.alpha, 0.8);
     assert.deepEqual(f.frames.get(image.frame), [0, 493 + bone.x, 102 + bone.y, bone.width, bone.height]);
@@ -98,7 +98,7 @@ for (const hidden of [{ visible: false }, { alpha: 0 }]) {
   assert.equal(f.tweens.length, 0);
 }
 {
-  const f = fixture(); f.sprite.frame.width = 32;
+  const f = fixture(); f.sprite.frame.width = SKELETON_FRAME_WIDTH + 1;
   assert.equal(playSkeletonDeath(f.context, f.sprite), false, 'unknown artwork uses default animation');
   assert.equal(f.sprite.destroyed, undefined);
   assert.equal(playSkeletonDeath({}, f.sprite), false, 'headless contexts are safe');

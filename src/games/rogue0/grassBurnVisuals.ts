@@ -19,7 +19,7 @@ export function showGrassBurn(scene: Phaser.Scene, context: GameContext, cells: 
     if (state!.cells.some(cell => cell.x === x && cell.y === y)) return;
     // Logical spread advances one tile per turn; stagger flames within this turn's ring.
     const grass = scene.add.sprite(x * 16, y * 16, `tall-grass-${(x * 7 + y * 11) % 3}`);
-    grass.setOrigin(0, actorOriginY(grass.height)).setDepth(worldDepth(y * 16, 'terrain'));
+    grass.setOrigin(0, actorOriginY(grass.height / 2)).setDepth(worldDepth(y * 16, 'terrain'));
     state!.cells.push({ x, y, age: 0, delay: Math.min(index * 35, 350), grass });
   });
   updateGrassBurns(scene, context, scene.time.now, false);
@@ -41,7 +41,7 @@ export function updateGrassBurns(scene: Phaser.Scene, context: GameContext, now:
     const progress = Math.max(0, age) / DURATION;
     cell.grass.setTint(age < 0 ? 0xffffff : progress < 0.22 ? 0xc4a34f : progress < 0.48 ? 0x765035 : 0x302a28);
     cell.grass.setAlpha(Math.max(0, 1 - progress * 1.7));
-    cell.grass.setScale(1, Math.max(0.3, 1 - progress * 0.7));
+    cell.grass.setScale(0.5, 0.5 * Math.max(0.3, 1 - progress * 0.7));
     if (!visible || age < 0) return true;
     const x = cell.x * 16, y = cell.y * 16;
     const frame = Math.floor(age / 70);

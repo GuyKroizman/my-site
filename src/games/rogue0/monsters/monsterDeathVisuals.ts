@@ -33,8 +33,11 @@ export function monsterDeathStyle(name: string): MonsterDeathStyle | undefined {
 /** Reuse the actual artwork, including custom textures and scaled offspring. */
 export function monsterDeathParts(style: MonsterDeathStyle, width: number, height: number): DeathPart[] {
   if (BODY_STYLES.has(style)) return [{ x: 0, y: 0, width, height }];
-  if (style === 'scatter' && width === 16 && height === 16) {
-    return FLY_POSITIONS.map(([x, y]) => ({ x, y, width: 7, height: 6 }));
+  if (style === 'scatter' && width === height && (width === 16 || width === 32)) {
+    const density = width / 16;
+    return FLY_POSITIONS.map(([x, y]) => ({
+      x: x * density, y: y * density, width: 7 * density, height: 6 * density
+    }));
   }
   const columns = style === 'illusion' || style === 'splinter' ? 1 : 4;
   const rows = style === 'dissolve' ? 1 : style === 'splinter' ? 2 : 4;
@@ -204,7 +207,7 @@ export function playMonsterDeath(context: GameContext, sprite: Phaser.GameObject
   const width = sprite.frame.width, height = sprite.frame.height;
   // A fatal hit can interrupt a tween. Keep the flask burst fixed to the death tile.
   const tileBound = style === 'flask-burst';
-  const sx = tileBound ? 1 : Math.abs(sprite.scaleX), sy = tileBound ? 1 : Math.abs(sprite.scaleY);
+  const sx = tileBound ? 16 / width : Math.abs(sprite.scaleX), sy = tileBound ? 16 / height : Math.abs(sprite.scaleY);
   const left = tileBound ? x * 16 : sprite.x - sprite.displayOriginX * sx;
   const top = tileBound ? y * 16 : sprite.y - sprite.displayOriginY * sy;
   const alpha = sprite.alpha, depth = Math.min(99, sprite.depth);
@@ -251,11 +254,12 @@ export function playMonsterDeath(context: GameContext, sprite: Phaser.GameObject
     });
     dust.clear();
     if (!visible) return;
+    const density = width === 32 || width === 48 ? 2 : 1;
     for (const mote of monsterDeathMotes(style, clock.elapsed)) {
-      const px = Math.round(left + (width / 2 + mote.x) * sx);
-      const py = Math.round(top + (height + mote.y) * sy);
+      const px = Math.round(left + (width / 2 + mote.x * density) * sx);
+      const py = Math.round(top + (height + mote.y * density) * sy);
       if (!context.visibleTiles.has(`${Math.floor(px / 16)},${Math.floor(py / 16)}`)) continue;
-      dust.fillStyle(mote.color, alpha * mote.alpha).fillRect(px, py, mote.size * sx, mote.size * sy);
+      dust.fillStyle(mote.color, alpha * mote.alpha).fillRect(px, py, mote.size * sx * density, mote.size * sy * density);
     }
   };
   scene.events.once('shutdown', cleanup);

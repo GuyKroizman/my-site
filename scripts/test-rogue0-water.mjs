@@ -13,7 +13,7 @@ for (let mask = 0; mask < 16; mask++) {
   const frames = new Set();
   for (let frame = 0; frame < WATER_FRAMES; frame++) {
     const pixels = waterPixels(mask, frame);
-    assert.equal(pixels.length, 256);
+    assert.equal(pixels.length, 1024);
     assert.ok(pixels.every(Number.isInteger));
     frames.add(JSON.stringify(pixels));
     const index = waterFrame(mask, 3, 5, frame * 180);
@@ -31,9 +31,9 @@ try {
 let exists = false, writes = 0, refreshes = 0;
 const atlas = new Map();
 const scene = { textures: { exists: () => exists, createCanvas(key, width, height) {
-  assert.equal(key, WATER_TEXTURE); assert.deepEqual([width, height], [128, 256]); exists = true;
-  return { getContext: () => ({ createImageData: () => ({ data: new Uint8ClampedArray(1024) }),
-    putImageData(image) { writes++; assert.ok([0, 255].includes(image.data[3])); assert.equal(image.data[(8 * 16 + 8) * 4 + 3], 255); } }),
+  assert.equal(key, WATER_TEXTURE); assert.deepEqual([width, height], [256, 512]); exists = true;
+  return { getContext: () => ({ createImageData: () => ({ data: new Uint8ClampedArray(4096) }),
+    putImageData(image) { writes++; assert.ok([0, 255].includes(image.data[3])); assert.equal(image.data[(16 * 32 + 16) * 4 + 3], 255); } }),
   add(id, source, x, y, w, h) { assert.equal(source, 0); atlas.set(id, [x, y, w, h]); },
   refresh() { refreshes++; } };
 } } };
@@ -61,6 +61,7 @@ Object.assign(s, { context: { map: { tileToWorldX: x => x * 16, tileToWorldY: y 
 });
 s.syncFeatures();
 assert.equal(sprite.texture, WATER_TEXTURE);
+assert.equal(sprite.scale, 0.5);
 assert.equal(s.waterSprites.size, 1);
 s.updateWater(180); assert.equal(sprite.frame, waterFrame(15, 0, 0, 180));
 sprite.visible = false; s.updateWater(360);

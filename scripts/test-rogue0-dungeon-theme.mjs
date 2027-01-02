@@ -2,7 +2,7 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('dungeon-theme');
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { dungeonTheme, WALL_TILE } from '../src/games/rogue0/dungeonTheme.ts';
+import { dungeonTheme, WALL_TILE, THEME_TILE_SIZE, floorVariantFrame } from '../src/games/rogue0/dungeonTheme.ts';
 const expected = [
   ...Array(4).fill('stone'), ...Array(5).fill('crypt'),
   ...Array(5).fill('sandstone'), ...Array(5).fill('crystal'),
@@ -30,18 +30,18 @@ assert.ok(scene.includes('this.add.sprite(x * 16, y * 16, `${theme}-tiles`, WALL
   'raised walls reuse the theme sheet instead of a second wall PNG');
 assert.ok(scene.includes('this.syncWallDecal(key, x, y, theme, raised,'), 'decals follow every wall cell (with optional forced frame, e.g. floor-7 ritual mural)');
 for (const theme of ['stone', 'crypt', 'sandstone', 'crystal', 'volcanic']) {
-  assert.ok(scene.includes(`this.load.spritesheet('${theme}-tiles', ${theme}TilesUrl, THEME_SHEET)`));
-  // All five sheets share one layout, so the shared wall frame index is valid.
+  const size = THEME_TILE_SIZE;
+  const frames = 5;
   const image = fs.readFileSync(`src/games/rogue0/assets/terrain/${theme}-tiles.png`);
-  assert.deepEqual(image.subarray(16, 24), fs.readFileSync('src/games/rogue0/assets/terrain/stone-tiles.png').subarray(16, 24));
+  assert.equal(image.readUInt32BE(16), frames * (size + 1) - 1);
+  assert.equal(image.readUInt32BE(20), size);
 }
-// Every sheet is a 16px grid with 1px spacing, which is what makes the
-// spritesheet frame index equal the tilemap tile index.
-assert.ok(scene.includes('frameWidth: 16, frameHeight: 16, spacing: 1'));
-const sheetWidth = fs.readFileSync('src/games/rogue0/assets/terrain/stone-tiles.png').readUInt32BE(16);
-const sheetHeight = fs.readFileSync('src/games/rogue0/assets/terrain/stone-tiles.png').readUInt32BE(20);
-const columns = Math.floor((sheetWidth + 1) / 17);
-const rows = Math.floor((sheetHeight + 1) / 17);
-assert.ok(WALL_TILE < columns * rows, `wall frame ${WALL_TILE} must exist in a ${columns}x${rows} sheet`);
-assert.notEqual(WALL_TILE, 0, 'the wall face cannot share the floor tile');
+assert.equal(THEME_TILE_SIZE, 32);
+assert.equal(WALL_TILE, 1);
+assert.deepEqual(new Set(floors.map(x => floorVariantFrame(x, 3))), new Set([0,2,3,4]));
+for (const key of ['characters/hero-color', 'monsters/goblin', 'monsters/skeleton', 'monsters/cultist']) {
+  const png = fs.readFileSync(`src/games/rogue0/assets/${key}.png`);
+  assert.equal(png.readUInt32BE(16), 32);
+  assert.equal(png.readUInt32BE(20), 44);
+}
 console.log('Dungeon themes: all 25 floors, region boundaries, fallbacks, atlas sizes and render wiring smoke checks passed');

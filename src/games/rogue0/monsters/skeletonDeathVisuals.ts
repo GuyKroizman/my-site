@@ -2,18 +2,18 @@ import type Phaser from 'phaser';
 import type { GameContext } from '../context';
 
 // Cut the existing pixel art into anatomical pieces, rather than substituting
-// generic particles. Rectangles are local to the skeleton's 16x22 sprite and
+// generic particles. Rectangles are local to the skeleton's 32x44 sprite and
 // together cover it exactly: skull + neck, ribcage, both arms, both legs (the
 // ragged shroud falls with the legs it covers).
-export const SKELETON_FRAME_WIDTH = 16;
-export const SKELETON_FRAME_HEIGHT = 22;
+export const SKELETON_FRAME_WIDTH = 32;
+export const SKELETON_FRAME_HEIGHT = 44;
 export const SKELETON_BONES = [
-  { name: 'skull', x: 4, y: 1, width: 8, height: 8, drift: 2, angle: 25, fall: 380 },
-  { name: 'left-arm', x: 1, y: 9, width: 3, height: 8, drift: -3, angle: -85, fall: 280 },
-  { name: 'ribs', x: 4, y: 9, width: 8, height: 6, drift: 0, angle: 90, fall: 320 },
-  { name: 'right-arm', x: 12, y: 9, width: 3, height: 8, drift: 3, angle: 85, fall: 300 },
-  { name: 'left-leg', x: 4, y: 15, width: 4, height: 7, drift: -2, angle: -90, fall: 180 },
-  { name: 'right-leg', x: 8, y: 15, width: 4, height: 7, drift: 2, angle: 90, fall: 210 },
+  { name: 'skull', x: 8, y: 0, width: 16, height: 18, drift: 4, angle: 25, fall: 380 },
+  { name: 'left-arm', x: 2, y: 18, width: 6, height: 16, drift: -6, angle: -85, fall: 280 },
+  { name: 'ribs', x: 8, y: 18, width: 16, height: 12, drift: 0, angle: 90, fall: 320 },
+  { name: 'right-arm', x: 24, y: 18, width: 6, height: 16, drift: 6, angle: 85, fall: 300 },
+  { name: 'left-leg', x: 8, y: 30, width: 8, height: 14, drift: -4, angle: -90, fall: 180 },
+  { name: 'right-leg', x: 16, y: 30, width: 8, height: 14, drift: 4, angle: 90, fall: 210 },
 ] as const;
 export const SKELETON_DEATH_DURATION = 900;
 
@@ -87,7 +87,7 @@ export function playSkeletonDeath(context: GameContext, sprite: Phaser.GameObjec
         const startY = top + (bone.y + bone.height / 2) * sy;
         const endY = ground - restingHeight / 2;
         fragment.setPosition(left + (bone.x + bone.width / 2 + pose.drift) * sx,
-          startY + (endY - startY) * pose.drop - pose.bounce * sy)
+          startY + (endY - startY) * pose.drop - pose.bounce * 2 * sy)
           .setAngle(pose.angle).setAlpha(alpha * pose.alpha).setVisible(visible);
       });
     },

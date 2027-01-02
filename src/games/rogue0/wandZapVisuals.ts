@@ -59,11 +59,11 @@ export function updateWandZaps(scene: Phaser.Scene, context: GameContext, now: n
     const length = Math.max(1, Math.hypot(dx, dy));
     const px = -dy / length, py = dx / length;
     const pixel = (x: number, y: number, size: number, tint: number, alpha: number) => {
-      x = Math.round(x); y = Math.round(y);
+      x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2;
       // Bolts fired past the edge of sight stay visible but dimmed: the
       // projectile reveals no terrain, and the player still sees the shot.
       const inSight = context.visibleTiles.has(`${Math.floor(x / 16)},${Math.floor(y / 16)}`) &&
-        context.visibleTiles.has(`${Math.floor((x + size - 1) / 16)},${Math.floor((y + size - 1) / 16)}`);
+        context.visibleTiles.has(`${Math.floor((x + size - 0.5) / 16)},${Math.floor((y + size - 0.5) / 16)}`);
       // Unlike an aimed projectile, splash must not reveal unseen victims.
       if (bolt.secondary && !inSight) return;
       g.fillStyle(tint, alpha * (inSight ? 1 : 0.35)).fillRect(x, y, size, size);
@@ -80,7 +80,15 @@ export function updateWandZaps(scene: Phaser.Scene, context: GameContext, now: n
         pixel(x, y, 1, core, 0.9);
       }
       const x = sx + dx * progress, y = sy + dy * progress;
+      // Layered halo and a pair of fine orbiting sparks, using the same
+      // visibility checks as the projectile core.
+      pixel(x - 4, y - 4, 9, color, 0.09);
+      pixel(x - 3, y - 3, 7, color, 0.16);
       pixel(x - 2, y - 2, 5, color, 0.3);
+      for (const sign of [-1, 1]) {
+        const phase = bolt.age / 55;
+        pixel(x + sign * Math.cos(phase) * 4, y + sign * Math.sin(phase) * 4, 0.5, core, 0.95);
+      }
       pixel(x - 1, y - 1, 3, core, 1);
       if (ice) {
         pixel(x - px * 4, y - py * 4, 1, core, 0.85);
@@ -88,6 +96,7 @@ export function updateWandZaps(scene: Phaser.Scene, context: GameContext, now: n
       }
     } else {
       const age = (bolt.age - bolt.duration) / 180;
+      pixel(sx + dx - 5, sy + dy - 5, 11, color, 0.22 * (1 - age));
       for (let i = 0; i < 8; i++) {
         const angle = i * Math.PI / 4;
         const radius = 2 + age * 8;
