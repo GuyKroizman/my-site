@@ -61,6 +61,7 @@ import scroll10ArtUrl from './assets/items/scrolls/scroll_10.png';
 import scroll11ArtUrl from './assets/items/scrolls/scroll_11.png';
 import statusIconsUrl from './assets/icons/status-icons.png';
 import statIconsUrl from './assets/icons/stat-icons.png';
+import { updateGoblinAnimation } from './goblinAnimation';
 import { updateHeroAnimation } from './heroAnimation';
 import { updateHeroBurning, clearHeroBurning } from './heroBurningVisuals';
 import { updateMonsterStatusVisuals, clearMonsterStatusVisuals } from './monsterStatusVisuals';
@@ -1215,6 +1216,7 @@ export class Scene0 extends Phaser.Scene {
     // Animate the Warrior after sorting actors.
     const stride = updateHeroAnimation(this.context.player, this.time.now);
     drawWarrior(this.context.player, this.weaponGrip, stride);
+    updateGoblinAnimation(this.context.entities, this.context.player);
     updateHeroBurning(this, this.context.player, this.time.now);
     updateHeroChilled(this, this.context.player, this.time.now);
     updateHeroLevitating(this, this.context.player, this.time.now);
