@@ -95,7 +95,7 @@ drawWarrior(fighter, grip);
 assert.equal(grip.key, 'grip-5');
 assert.equal(grip.scaleX, -0.5);
 assert.equal(grip.angle, -Math.PI / 2);
-assert.equal(fighter.sprite.frame.name, 'body-3');
+assert.equal(fighter.sprite.frame.name, 'side-body-3');
 delete fighter.meleePose;
 drawWarrior(fighter, grip);
 assert.equal(grip.visible, false);

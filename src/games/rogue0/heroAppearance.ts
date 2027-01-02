@@ -219,7 +219,7 @@ export function generateHeroTexture(scene: Phaser.Scene) {
   if (scene.textures.exists('hero-color')) return;
   const strides = [0, 1, 2, -1, -2];
   const rows = strides.length * fabrics.length * directions.length;
-  const texture = scene.textures.createCanvas('hero-color', width * columns, height * (rows + 2));
+  const texture = scene.textures.createCanvas('hero-color', width * columns, height * (rows + 1 + directions.length));
   if (!texture) return;
   const ctx = texture.getContext();
   const addFrame = (name: string, row: number, col: number, pixels: number[]) => {
@@ -246,7 +246,10 @@ export function generateHeroTexture(scene: Phaser.Scene) {
   }));
   for (let col = 0; col < columns; col++) {
     addFrame('grip-' + col, rows, col, heroPixels(0, col, 'grip'));
-    addFrame('body-' + col, rows + 1, col, heroPixels(col, 0, 'body'));
+    directions.forEach((direction, index) => {
+      addFrame(directionFrame('body-' + col, direction), rows + 1 + index, col,
+        heroPixels(col, 0, 'body', 0, direction));
+    });
   }
   texture.refresh();
 }
@@ -273,7 +276,7 @@ export function strikePose(tier: number, dx: number, dy: number, progress: numbe
   };
 }
 
-function directionFrame(frame: number, direction: Direction) {
+function directionFrame(frame: number | string, direction: Direction) {
   return direction === 'front' ? String(frame) : direction + '-' + frame;
 }
 
@@ -295,7 +298,7 @@ export function drawWarrior(hero?: BasicHero, grip?: Phaser.GameObjects.Image, s
     return;
   }
   const tier = hero.weapon?.tier ?? 0;
-  const body = 'body-' + (hero.armor?.tier ?? 0);
+  const body = directionFrame('body-' + (hero.armor?.tier ?? 0), hero.direction ?? 'front');
   if (sprite.frame.name !== body) sprite.setFrame(body, false, false);
   const pose = strikePose(tier, strike.dx, strike.dy, strike.tween.totalProgress);
   const side = sprite.flipX ? -1 : 1;
@@ -305,7 +308,7 @@ export function drawWarrior(hero?: BasicHero, grip?: Phaser.GameObjects.Image, s
     .setScale(side * sprite.scaleX, sprite.scaleY)
     .setRotation(side * pose.angle)
     .setPosition(sprite.x + 8 + side * pose.x, sprite.y + pose.y)
-    .setDepth(sprite.depth + 0.01)
+    .setDepth(sprite.depth + (strike.dy < 0 ? -0.01 : 0.01))
     .setAlpha(sprite.alpha)
     .setVisible(sprite.visible);
 }
