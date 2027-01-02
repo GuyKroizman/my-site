@@ -316,6 +316,7 @@ export abstract class Entity {
   moving: boolean = false;
   // Transient presentation state for the player's movement and melee tweens.
   declare walkTween?: Phaser.Tweens.Tween;
+  declare direction?: 'front' | 'back' | 'side';
   declare meleePose?: { dx: number; dy: number; tween: Phaser.Tweens.Tween };
   sprite: Phaser.GameObjects.Sprite | undefined;
   name: string = "Unknown Entity";

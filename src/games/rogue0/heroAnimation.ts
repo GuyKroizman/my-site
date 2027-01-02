@@ -11,6 +11,7 @@ const poses = new WeakMap<
     foot: number;
     walk?: Phaser.Tweens.Tween;
     facingLeft: boolean;
+    direction: 'front' | 'back' | 'side';
     originX: number;
     originY: number;
   }
@@ -28,6 +29,7 @@ export function updateHeroAnimation(hero: Entity | undefined, now: number): numb
       distance: 0,
       foot: -1,
       facingLeft: sprite.flipX,
+      direction: 'front',
       originX: sprite.displayOriginX,
       originY: sprite.displayOriginY,
     };
@@ -40,12 +42,16 @@ export function updateHeroAnimation(hero: Entity | undefined, now: number): numb
   let lift = 0;
   let stride = 0;
   if (!hero.walkTween) pose.walk = undefined;
+  const direction = (vx: number, vy: number) =>
+    Math.abs(vx) > Math.abs(vy) ? 'side' : vy < 0 ? 'back' : 'front';
   if (hero.meleePose) {
+    pose.direction = direction(hero.meleePose.dx, hero.meleePose.dy);
     if (hero.meleePose.dx) pose.facingLeft = hero.meleePose.dx < 0;
     pose.distance = 0;
     pose.idleSince = now;
     sprite.setFlipX(pose.facingLeft);
   } else if (hero.moving) {
+    if (dx !== 0 || dy !== 0) pose.direction = direction(dx, dy);
     if (dx !== 0) pose.facingLeft = dx < 0;
     // One small, pixel-snapped footfall per tile. Offset the drawing origin,
     // not position: movement tweens and camera tracking stay untouched.
@@ -75,6 +81,7 @@ export function updateHeroAnimation(hero: Entity | undefined, now: number): numb
     // A brief glance away, then back; long holds avoid nervous flickering.
     sprite.setFlipX(idle >= 2600 && idle < 3900 ? !pose.facingLeft : pose.facingLeft);
   }
+  hero.direction = pose.direction;
   sprite.setDisplayOrigin(pose.originX, pose.originY + lift);
   return stride;
 }

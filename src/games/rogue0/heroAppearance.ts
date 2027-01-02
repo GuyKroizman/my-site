@@ -2,6 +2,8 @@ import type BasicHero from './classes/basicHero';
 
 type Loadout = Pick<BasicHero, 'armor' | 'weapon'>;
 const columns = 6;
+const directions = ['front', 'back', 'side'] as const;
+type Direction = (typeof directions)[number];
 const width = 32,
   height = 44;
 
@@ -10,9 +12,9 @@ export function heroFrame(hero: Loadout): number {
   return (hero.armor?.tier ?? 0) * columns + hand;
 }
 
-export function syncHeroFrame(sprite: Phaser.GameObjects.Sprite | undefined, hero?: Loadout) {
+export function syncHeroFrame(sprite: Phaser.GameObjects.Sprite | undefined, hero?: Loadout, direction: Direction = 'front') {
   if (!sprite || !hero) return;
-  const frame = heroFrame(hero);
+  const frame = directionFrame(heroFrame(hero), direction);
   // Keep the walking animation's foot anchor and the portrait's fitted size.
   if (sprite.frame.name !== String(frame)) sprite.setFrame(String(frame), false, false);
 }
@@ -32,6 +34,7 @@ export function heroPixels(
   hand: number,
   layer: 'idle' | 'grip' | 'body' = 'idle',
   stride = 0,
+  direction: Direction = 'front',
 ) {
   const pixels = Array<number>(width * height).fill(-1);
   const ink = 0x191423,
@@ -187,6 +190,32 @@ export function heroPixels(
   swingingWeapon = false;
   if (!gripOnly) bevel(4 + stride, 30 - stride, 6, 5, shade, skin, light);
   if (layer !== 'body') bevel(hand || gripOnly ? 24 : 21 - stride, 30 + stride, 6, 5, shade, skin, light);
+  // Side and back views retain the same silhouette and equipment palette.
+  if (direction === 'side') {
+    for (let y = 0; y < height; y++) {
+      const row = y * width;
+      pixels.fill(-1, row, row + 6);
+      pixels.fill(-1, row + 24, row + width);
+    }
+    box(10, 9, 8, 9, skin);
+    box(10, 11, 8, 2, ink);
+    box(10, 14, 8, 1, shade);
+    box(9, 7, 10, 3, armor >= 3 ? mid : 0x432134);
+    box(9, 6, 8, 2, armor >= 3 ? bright : 0x864034);
+    if (hand) {
+      box(20, 20, 2, 13, 0x743825);
+      box(19, 21, 1, 5, 0x89b6dc);
+    }
+  } else if (direction === 'back') {
+    box(10, 7, 13, 11, armor >= 3 ? mid : 0x432134);
+    box(11, 9, 11, 2, armor >= 3 ? bright : 0x864034);
+    box(12, 12, 9, 5, armor >= 2 ? bright : 0x5a2d32);
+    pixels.fill(-1, 11 * width + 12, 11 * width + 22);
+    if (hand) {
+      // The held weapon remains visible beside the far shoulder.
+      for (let y = 5; y < 27; y++) box(25, y, 2, 1, y < 25 ? 0x89b6dc : 0x743825);
+    }
+  }
   // A one-pixel silhouette separates the sprite from lit and dark tiles.
   const result = pixels.slice();
   pixels.forEach((color, i) => {
@@ -199,7 +228,7 @@ export function heroPixels(
 export function generateHeroTexture(scene: Phaser.Scene) {
   if (scene.textures.exists('hero-color')) return;
   const strides = [0, 1, 2, -1, -2];
-  const rows = strides.length * fabrics.length;
+  const rows = strides.length * fabrics.length * directions.length;
   const texture = scene.textures.createCanvas('hero-color', width * columns, height * (rows + 2));
   if (!texture) return;
   const ctx = texture.getContext();
@@ -212,19 +241,19 @@ export function generateHeroTexture(scene: Phaser.Scene) {
     ctx.putImageData(image, col * width, row * height);
     texture.add(name, 0, col * width, row * height, width, height);
   };
-  strides.forEach((stride, index) => {
+  directions.forEach((direction, directionIndex) => strides.forEach((stride, index) => {
     for (let armor = 0; armor < fabrics.length; armor++) {
       for (let hand = 0; hand < columns; hand++) {
         const frame = armor * columns + hand;
         addFrame(
-          stride ? walkFrame(frame, stride) : String(frame),
-          index * fabrics.length + armor,
+          stride ? walkFrame(frame, stride, direction) : directionFrame(frame, direction),
+          directionIndex * strides.length * fabrics.length + index * fabrics.length + armor,
           hand,
-          heroPixels(armor, hand, 'idle', stride),
+          heroPixels(armor, hand, 'idle', stride, direction),
         );
       }
     }
-  });
+  }));
   for (let col = 0; col < columns; col++) {
     addFrame('grip-' + col, rows, col, heroPixels(0, col, 'grip'));
     addFrame('body-' + col, rows + 1, col, heroPixels(col, 0, 'body'));
@@ -254,8 +283,12 @@ export function strikePose(tier: number, dx: number, dy: number, progress: numbe
   };
 }
 
-function walkFrame(frame: number, stride: number) {
-  return 'walk-' + frame + ':' + stride;
+function directionFrame(frame: number, direction: Direction) {
+  return direction === 'front' ? String(frame) : direction + '-' + frame;
+}
+
+function walkFrame(frame: number, stride: number, direction: Direction = 'front') {
+  return direction === 'front' ? 'walk-' + frame + ':' + stride : 'walk-' + direction + '-' + frame + ':' + stride;
 }
 
 export function drawWarrior(hero?: BasicHero, grip?: Phaser.GameObjects.Image, stride = 0) {
@@ -264,10 +297,10 @@ export function drawWarrior(hero?: BasicHero, grip?: Phaser.GameObjects.Image, s
   if (!hero || !sprite || !strike || !grip || !hero.moving || hero.healthPoints <= 0) {
     grip?.setVisible(false);
     if (stride && sprite && hero) {
-      const frame = walkFrame(heroFrame(hero), stride);
+      const frame = walkFrame(heroFrame(hero), stride, hero.direction ?? 'front');
       if (sprite.frame.name !== frame) sprite.setFrame(frame, false, false);
     } else {
-      syncHeroFrame(sprite, hero);
+      syncHeroFrame(sprite, hero, hero?.direction ?? 'front');
     }
     return;
   }

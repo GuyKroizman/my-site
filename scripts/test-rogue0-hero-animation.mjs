@@ -99,7 +99,7 @@ assert.equal(fighter.sprite.frame.name, 'body-3');
 delete fighter.meleePose;
 drawWarrior(fighter, grip);
 assert.equal(grip.visible, false);
-assert.equal(fighter.sprite.frame.name, '23');
+assert.equal(fighter.sprite.frame.name, 'side-23');
 assert.equal(strikePose(1, 1, 0, 0.37).angle, Math.PI / 2);
 assert.ok(strikePose(1, 1, 0, 0.37).x > strikePose(1, 1, 0, 0).x);
 assert.ok(strikePose(5, 1, 0, 0).y < strikePose(5, 1, 0, 0.59).y);
@@ -115,22 +115,24 @@ for (let tier = 0; tier <= 5; tier++) {
 const walker = { ...fighter, sprite: { ...sprite(), frame: { name: '23' }, setFrame: actor.setFrame } };
 update(walker, 0);
 for (const side of [1, -1]) {
+  const startX = walker.sprite.x, startY = walker.sprite.y;
   walker.moving = true;
   walker.walkTween = { totalProgress: 0 };
   for (const [progress, lift] of [[0.15, 1], [0.5, 2], [0.85, 1]]) {
     walker.walkTween.totalProgress = progress;
-    walker.sprite.x = 32 + 16 * progress;
-    walker.sprite.y = side === 1 ? 48 + 16 * progress : 48;
+    walker.sprite.x = startX + 16 * progress;
+    walker.sprite.y = startY + (side === 1 ? 16 * progress : 0);
     const stride = update(walker, 100 * progress + (side === 1 ? 0 : 500));
     assert.equal(stride, side * lift);
     drawWarrior(walker, grip, stride);
-    assert.equal(walker.sprite.frame.name, 'walk-23:' + stride);
+    const facing = side === 1 ? '' : 'side-';
+    assert.equal(walker.sprite.frame.name, 'walk-' + facing + '23:' + stride);
     assert.equal(grip.visible, false);
   }
   delete walker.walkTween;
   walker.moving = false;
   drawWarrior(walker, grip, update(walker, side === 1 ? 100 : 600));
-  assert.equal(walker.sprite.frame.name, '23');
+  assert.equal(walker.sprite.frame.name, side === 1 ? '23' : 'side-23');
   assert.equal(walker.sprite.displayOriginY, 0);
 }
 walker.moving = true;
