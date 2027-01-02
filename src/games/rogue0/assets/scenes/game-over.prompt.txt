@@ -1,0 +1,9 @@
+Generated with the built-in image_gen tool.
+
+Use case: stylized-concept
+Asset type: Rogue0 game-over background illustration, landscape 3:2.
+Primary request: low-resolution pixel art of an undead dog dragging a fallen fantasy hero by the shoulder, looking directly at the audience. The camera is exactly at the dog's eye level, near the dungeon floor, never overhead.
+Subject: black undead hound with pointed ears, ragged dark fur, a few exposed ivory ribs, glowing red eyes, cool violet rim light. Its jaws grip the fabric at the hero's shoulder, visibly hauling the limp clothed hero along the stone floor. Fallen human adventurer in worn muted leather armor, entire body trailing behind toward the right. No gore.
+Scene: shadowy stone dungeon corridor, restrained charcoal, slate violet, bone and rusty red palette. Somber, eerie.
+Composition: dog and fallen hero occupy the central middle half of the image, dog facing camera, both fully readable. Keep bottom quarter mostly dark empty stone for UI controls, and top fifth dark quiet corridor for title. Keep both subjects within central 60 percent width so portrait layouts can preserve them.
+Style: authentic coarse low-res 16-bit game pixel illustration, visible large square pixel clusters, limited palette, hard pixel edges, sparse dithering, approximately 320x213 logical pixel detail. No smooth painted rendering, no blur, no text, no letters, no UI, no watermark.

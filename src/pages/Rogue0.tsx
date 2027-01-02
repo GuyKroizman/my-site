@@ -38,6 +38,7 @@ import { isLocalViteDev } from '../utils/runtime'
 import { isTouchFirstDevice } from '../games/rogue0/uiLabels'
 import ScenarioSetupPanel from '../components/rogue0/ScenarioSetupPanel'
 import NightScene from '../components/rogue0/NightScene'
+import gameOverArt from '../games/rogue0/assets/scenes/game-over.png'
 import { readScenarioDraft, writeScenarioDraft, type Scenario } from '../games/rogue0/scenario'
 
 // Native clicks cover keyboard and touch as well as mouse activation. Capture
@@ -577,7 +578,11 @@ export default function Rogue0() {
 
   if (result) {
     return (
-      <div className="rogue0-shell" onClickCapture={soundButtonClick}>
+      <div className={`rogue0-shell${result.victory ? '' : ' rogue0-death-shell'}`} onClickCapture={soundButtonClick}>
+        {!result.victory && (
+          <img className="rogue0-death-art" src={gameOverArt}
+            alt="An undead dog looks directly at you as it drags the fallen hero by the shoulder through the dungeon." />
+        )}
         <div className="rogue0-panel">
           <h1 className={`rogue0-title ${result.victory ? 'rogue0-win' : 'rogue0-lose'}`}>
             {result.victory ? 'You escaped!' : 'You died'}
