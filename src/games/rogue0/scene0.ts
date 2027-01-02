@@ -19,7 +19,7 @@ import { dialogBubbleWrapWidth, layoutDialogBubble } from './dialogBubbleLayout'
 // of Infusion.
 export const CHASM_CHEST_GOLD = 150;
 
-import heroArtUrl from './assets/characters/hero-color.png';
+import { generateHeroTexture, syncHeroFrame } from './heroAppearance';
 import cultistArtUrl from './assets/monsters/cultist.png';
 import goblinArtUrl from './assets/monsters/goblin.png';
 import ghoulArtUrl from './assets/monsters/ghoul.png';
@@ -415,7 +415,6 @@ export class Scene0 extends Phaser.Scene {
 
   preload() {
     this.load.image('shop-background', shopArtUrl);
-    this.load.image('hero-color', heroArtUrl);
     this.load.image('cultist', cultistArtUrl);
     this.load.image('goblin', goblinArtUrl);
     this.load.image('ghoul', ghoulArtUrl);
@@ -477,6 +476,7 @@ export class Scene0 extends Phaser.Scene {
 
   create() {
     generatePortalTexture(this);
+    generateHeroTexture(this);
     // Short procedural fallbacks cover slow or unsupported OGG decoding.
     void loadSfxBuffers({ ...DEATH_SOUNDS, ...cueSamples }).catch((error) => {
       console.warn('Sound clips could not be preloaded:', error);
@@ -1211,6 +1211,7 @@ export class Scene0 extends Phaser.Scene {
       sprite.setDepth(worldDepth(footY, isItem ? 'item' : 'actor'));
     }
     updateHeroAnimation(this.context.player, this.time.now);
+    syncHeroFrame(this.context.player?.sprite, this.context.player);
     updateHeroBurning(this, this.context.player, this.time.now);
     updateHeroChilled(this, this.context.player, this.time.now);
     updateHeroLevitating(this, this.context.player, this.time.now);
@@ -1527,7 +1528,8 @@ export class Scene0 extends Phaser.Scene {
     this.context.cellOpening = true;
     const y = CELL_EXIT.y * 16;
     const panel = this.add.sprite(CELL_EXIT.x * 16, y, 'cellBars', 0);
-    panel.setOrigin(0, actorOriginY(panel.height)).setDepth(worldDepth(y, 'terrain'));
+    panel.scale = 0.5;
+    panel.setOrigin(0, actorOriginY(panel.height * panel.scale)).setDepth(worldDepth(y, 'terrain'));
     this.tweens.add({ targets: panel, x: panel.x - 16, delay: 200, duration: 600,
       ease: 'Sine.easeInOut', onStart: () => sfx.gateRise(1), onComplete: () => {
         panel.destroy();
@@ -2405,6 +2407,7 @@ export class Scene0 extends Phaser.Scene {
       if (this.add?.sprite && this.tweens) {
         const ghost = this.add.sprite(fromX, fromY, FACTORY_STATUE_TEXTURE, 1)
           .setOrigin(0, 0).setDepth(250);
+        ghost.scale = 0.5;
         this.tweens.add({
           targets: ghost, y: fromY - 16, alpha: 0, duration: 320,
           onComplete: () => ghost.destroy()
@@ -2928,9 +2931,8 @@ export class Scene0 extends Phaser.Scene {
       // The chasm atlas carries a four-world-unit margin for its rim shadow, so its cell
       // is inset and the sprite origin must be shifted to match.
       const flatOrigin = state.feature === 'chasm' ? CHASM_MARGIN / CHASM_SIZE : 0;
-      // Reconciliation reuses sprites when features change, so reset both axes.
-      sprite.scale = state.feature === 'chasm' ? 1 / CHASM_DENSITY
-        : ['portal', 'trap', 'door', 'grass', 'water', 'ice'].includes(state.feature) ? 0.5 : 1;
+      // All feature atlases use two source pixels per world unit.
+      sprite.scale = 0.5;
       sprite.setOrigin(flatOrigin, upright ? actorOriginY(sprite.height * sprite.scale) : flatOrigin);
       sprite.setDepth(upright ? worldDepth(sprite.y, 'terrain')
         : state.feature === 'chasm' ? CHASM_SURFACE_DEPTH : 0);

@@ -1,3 +1,4 @@
+import { syncHeroFrame } from './heroAppearance';
 import { applyInspectChoice, isModalOpen, type GameContext } from "./context";
 import { InventoryWindow } from "./inventoryWindow";
 import { KnowledgeWindow } from "./knowledgeWindow";
@@ -787,6 +788,7 @@ export class UI extends Phaser.Scene {
   }
 
   update() {
+    syncHeroFrame(this.heroIcon, this.context.player);
     if (!this.log) return;
 
     // Death view: show the banner and hide the action buttons (wait/inspect;

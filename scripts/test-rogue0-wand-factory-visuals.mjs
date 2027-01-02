@@ -109,6 +109,23 @@ function makeScene() {
   const scene = {
     textures: {
       exists: key => textures.has(key),
+      createCanvas(key, width, height) {
+        textures.add(key);
+        textureSizes.set(key, [width, height]);
+        const starts = new Set();
+        return {
+          ...this.get(key),
+          getContext: () => ({
+            createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h) }),
+            putImageData(image, x, y) {
+              assert.ok(x + image.width <= width && y + image.height <= height);
+              assert.ok(image.data.some((value, i) => i % 4 === 3 && value === 255));
+              starts.add(`${x},${y}`);
+            }
+          }),
+          refresh() { assert.equal(starts.size, FACTORY_FRAMES); }
+        };
+      },
       get: key => ({ add(name, source, x, y, w, h) {
         const [width, height] = textureSizes.get(key);
         assert.ok(x >= 0 && y >= 0 && x + w <= width && y + h <= height, 'atlas frame fits texture');
@@ -173,6 +190,8 @@ const hall = { x: 32, y: 22, w: 16, h: 16 };
     assert.equal(FACTORY_MACHINE_HEIGHT_TILES, 3);
     assert.equal(sprites.length, 38, '31 fog-clipped machine tiles, three belt tiles, crate and three wands');
     assert.equal(atlasFrames.size, 31 * FACTORY_FRAMES, 'all tile animation frames exist');
+    assert.ok([...atlasFrames.values()].every(frame => frame.w === 32 && frame.h === 32));
+    assert.ok(sprites.every(s => s.scale === 0.5), 'all factory tiles and props use double density');
     const count = atlasFrames.size;
     generateWandFactoryTextures(scene);
     assert.equal(atlasFrames.size, count, 'texture generation is idempotent');
@@ -180,7 +199,7 @@ const hall = { x: 32, y: 22, w: 16, h: 16 };
       'the belt carries existing wand art');
     const belts = sprites.filter(s => s.kind === 'tile');
     const belt = belts[0];
-    assert.equal(belts.reduce((w, s) => w + s.width, 0), FACTORY_BELT_TILES * 16,
+    assert.equal(belts.reduce((w, s) => w + s.width * s.scale, 0), FACTORY_BELT_TILES * 16,
       'the fog-clipped belt is three tiles long');
     assert.deepEqual(belts.map(s => s.x), [41, 42, 43].map(x => x * 16));
 
@@ -270,6 +289,8 @@ const hall = { x: 32, y: 22, w: 16, h: 16 };
   updateWandFactoryVisuals(scene, 200, false, new Set([bottleTile]), 1);
   assert.ok(overlay.fills.some(f => f.w === 7 && f.h === 5 && f.color === 0xf4742c),
     'a ready flask draws the bottle full');
+  const liquid = overlay.fills.find(f => f.color === 0xf4742c);
+  assert.equal(liquid.y + liquid.h, (hall.y + 1) * 16 + 59, 'the fill stops above the glass base');
   clearWandFactoryVisuals(scene);
   assert.equal(overlay.destroyed, true, 'leaving the floor destroys the liquid overlay');
 }

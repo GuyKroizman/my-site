@@ -58,12 +58,12 @@ function drawCradle(ctx: CanvasRenderingContext2D, frame: number) {
     ctx.fillRect(x, y, w, h);
   };
   const oval = (cx: number, cy: number, rx: number, ry: number, color: string) => {
-    for (let y = -ry; y <= ry; y++) {
-      const r = Math.round(rx * Math.sqrt(1 - (y / ry) ** 2));
-      rect(cx - r, cy + y, 2 * r + 1, 1, color);
+    for (let y = -ry; y <= ry; y += 0.5) {
+      const r = Math.round(2 * rx * Math.sqrt(1 - (y / ry) ** 2)) / 2;
+      rect(cx - r, cy + y, 2 * r + 1, 0.5, color);
     }
   };
-  // Stamp integer pixels along each bend, keeping the specular edge
+  // Stamp half-unit pixels along each bend, keeping the specular edge
   // continuous through elbows and vertical runs.
   const tube = (path: Point[], radius: number, colors: string[]) => {
     colors.forEach((color, layer) => {
@@ -71,10 +71,10 @@ function drawCradle(ctx: CanvasRenderingContext2D, frame: number) {
       const offset = layer === 3 ? -1 : 0;
       for (let i = 1; i < path.length; i++) {
         const [x, y] = path[i - 1], [u, v] = path[i];
-        const steps = Math.max(Math.abs(u - x), Math.abs(v - y));
+        const steps = 2 * Math.max(Math.abs(u - x), Math.abs(v - y));
         for (let j = 0; j <= steps; j++) {
-          rect(x + Math.round((u - x) * j / steps) - r + offset,
-            y + Math.round((v - y) * j / steps) - r + offset, 2 * r + 1, 2 * r + 1, color);
+          rect(x + Math.round(2 * (u - x) * j / steps) / 2 - r + offset,
+            y + Math.round(2 * (v - y) * j / steps) / 2 - r + offset, 2 * r + 1, 2 * r + 1, color);
         }
       }
     });
@@ -101,6 +101,12 @@ function drawCradle(ctx: CanvasRenderingContext2D, frame: number) {
       rect(2, y + 1, 9, 3, bronze);
       rect(3, y + 1, 3, 3, gold);
       rect(8, y + 1, 2, 3, patina);
+    }
+    // Copper collar screws and a thin reflection along each riser.
+    rect(4, 15, 0.5, 14, '#ffe3a2');
+    for (const y of [15, 26]) {
+      rect(9, y, 1.5, 1.5, ink);
+      rect(9, y, 1, 1, gold);
     }
     // A pair of perfusion chambers with rising bubbles.
     rect(9, 18, 8, 15, ink);
@@ -135,18 +141,21 @@ function drawCradle(ctx: CanvasRenderingContext2D, frame: number) {
 
 export function createLabBackdrop(scene: Phaser.Scene) {
   if (!scene.textures.exists('labFloor')) {
-    const floor = scene.textures.createCanvas('labFloor', size, size)!;
+    const floor = scene.textures.createCanvas('labFloor', size * 2, size * 2)!;
+    floor.context.scale(2, 2);
     drawLabFloor(floor.context);
     floor.refresh();
-    const cradle = scene.textures.createCanvas('labCradle', width * LAB_FRAMES, height)!;
+    const cradle = scene.textures.createCanvas('labCradle', width * LAB_FRAMES * 2, height * 2)!;
+    cradle.context.scale(2, 2);
     for (let i = 0; i < LAB_FRAMES; i++) {
       drawCradle(cradle.context, i);
-      cradle.add(String(i), 0, i * width, 0, width, height);
+      cradle.add(String(i), 0, i * width * 2, 0, width * 2, height * 2);
       cradle.context.translate(width, 0);
     }
     cradle.refresh();
   }
   const floor = scene.add.image(0, 0, 'labFloor').setOrigin(0).setDepth(0.35);
   const cradle = scene.add.sprite(120, 82, 'labCradle', 0).setOrigin(0.5, 1).setDepth(0.4);
+  floor.scale = cradle.scale = 0.5;
   return { floor, cradle };
 }

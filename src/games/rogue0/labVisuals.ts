@@ -1,3 +1,4 @@
+import { reliefImage } from './pixelRelief.ts';
 import type Phaser from 'phaser';
 
 // Eight frames per instrument. Keep the feet at the bottom of each frame so
@@ -12,12 +13,15 @@ export function generateLabTextures(scene: Phaser.Scene): void {
   for (const part of parts) {
     if (scene.textures.exists(part)) continue;
     const count = part === 'cellBars' ? 1 : LAB_FRAMES;
-    const texture = scene.textures.createCanvas(part, count * width, height)!;
-    const ctx = texture.context;
+    const texture = scene.textures.createCanvas(part, count * width * 2, height * 2)!;
+    const ctx = texture.getContext();
     for (let i = 0; i < count; i++) {
+      const pixels = Array<number>(width * height).fill(-1);
       const rect = (x: number, y: number, w: number, h: number, color: string) => {
-        ctx.fillStyle = color;
-        ctx.fillRect(i * width + x, y, w, h);
+        const value = parseInt(color.slice(1), 16);
+        for (let row = y; row < y + h; row++) {
+          pixels.fill(value, row * width + x, row * width + x + w);
+        }
       };
       const dot = (x: number, y: number, color: string) => rect(x, y, 1, 1, color);
       const band = (y: number) => {
@@ -112,7 +116,54 @@ export function generateLabTextures(scene: Phaser.Scene): void {
         for (let j = 0; j < 3; j++) dot(6 + (i + j) % 3, (i + 2 * j) % 5, '#e1c1eb');
         band(20);
       }
-      texture.add(String(i), 0, i * width, 0, width, height);
+      const left = i * width * 2;
+      ctx.putImageData(reliefImage(ctx, width, pixels, height), left, 0);
+      // Small fittings are drawn directly on the high-resolution grid.
+      const detail = (x: number, y: number, w: number, h: number, color: string) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(left + x, y, w, h);
+      };
+      if (part === 'cellBars') {
+        for (let x = 2; x < 32; x += 8) {
+          for (const y of [6, 36]) {
+            detail(x, y, 3, 3, ink);
+            detail(x, y, 2, 2, brass);
+            detail(x, y, 1, 1, '#fff3bd');
+          }
+        }
+      } else if (part === 'scientist') {
+        const bob = i >= 4 ? 2 : 0;
+        for (const x of [12, 20]) {
+          detail(x, 18 + bob, 4, 1, '#b1fcff');
+          detail(x + 1, 19 + bob, 1, 1, '#ffffff');
+        }
+        detail(19, 32 + bob, 5, 1, '#748198');
+        detail(21, 29 + bob, 1, 4, '#d74337');
+      } else if (part === 'labTank') {
+        for (let y = 12; y < 37; y += 4) detail(21, y, y % 8 ? 4 : 2, 1, glass);
+        for (let j = 0; j < 3; j++) {
+          const y = 35 - (2 * i + 5 * j) % 16;
+          detail(11 + j * 3, y, 2, 2, '#78efd4');
+          detail(11 + j * 3, y, 1, 1, glass);
+        }
+        detail(6, 11, 1, 25, '#69d7e4');
+      } else if (part === 'labClock') {
+        for (let tick = 0; tick < 12; tick++) {
+          const a = tick * Math.PI / 6;
+          detail(15 + Math.round(Math.cos(a) * 8), 17 + Math.round(Math.sin(a) * 8), 1, 1, ink);
+        }
+        detail(14, 16, 2, 2, copper);
+      } else {
+        // Angled glass outlet and a single falling drop.
+        for (let x = 17; x < 28; x++) {
+          const y = 11 + Math.floor((x - 17) / 2);
+          detail(x, y, 1, 3, '#55819e');
+          detail(x, y, 1, 1, glass);
+        }
+        detail(27, 18 + i % 4, 2, 2, '#ff9edd');
+        detail(9, 25, 1, 5, '#ffeaff');
+      }
+      texture.add(String(i), 0, left, 0, width * 2, height * 2);
     }
     texture.refresh();
   }

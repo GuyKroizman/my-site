@@ -1,3 +1,4 @@
+import { reliefImage } from './pixelRelief.ts';
 import type Phaser from 'phaser';
 import { FIRE_ELEMENTAL_PIXELS, FIRE_ELEMENTAL_PALETTE } from './monsters/fireElementalTexture.ts';
 
@@ -191,48 +192,74 @@ export function generateWandFactoryTextures(scene: Phaser.Scene): void {
   for (const kind of ['assembler', 'distiller'] as const) {
     const key = kind === 'assembler' ? FACTORY_ASSEMBLER_TEXTURE : FACTORY_DISTILLER_TEXTURE;
     if (scene.textures.exists(key)) continue;
-    const g = scene.make.graphics(undefined, false);
+    // Pack complete frames before slicing into fog-aware tiles. Lighting the
+    // whole grid avoids bevels at the seams between parts of a machine.
     const width = kind === 'assembler' ? 80 : 64, height = kind === 'assembler' ? 48 : 64;
+    const columns = 4;
+    const texture = scene.textures.createCanvas(key, width * 2 * columns, height * 2 * Math.ceil(FACTORY_FRAMES / columns));
+    if (!texture) continue;
+    const ctx = texture.getContext();
     for (let frame = 0; frame < FACTORY_FRAMES; frame++) {
-      // The distiller atlas is baked with an empty bottle; the live liquid
-      // level is drawn as an overlay from the real tray state.
-      const pixels = kind === 'distiller' ? factoryMachinePixels(kind, frame, 0) : factoryMachinePixels(kind, frame);
-      pixels.forEach((row, y) => row.forEach((color, x) => {
-        if (color < 0) return;
-        g.fillStyle(color, 1); g.fillRect(frame * width + x, y, 1, 1);
-      }));
-    }
-    g.generateTexture(key, width * FACTORY_FRAMES, height); g.destroy();
-    const texture = scene.textures.get(key);
-    // Tile-sized atlas frames keep fog clipping exact, without WebGL masks.
-    for (let frame = 0; frame < FACTORY_FRAMES; frame++) {
+      const left = frame % columns * width * 2;
+      const top = Math.floor(frame / columns) * height * 2;
+      // The live fill overlay uses the actual tray state.
+      const pixels = factoryMachinePixels(kind, frame, 0);
+      const image = reliefImage(ctx, width, pixels.flat(), height);
+      // Reflections on the dials and a pulsating copper glow around the
+      // furnace are baked into the same frames as the moving mechanisms.
+      const glint = (x: number, y: number, red: number, green: number, blue: number) => {
+        const offset = (y * image.width + x) * 4;
+        image.data[offset] += red;
+        image.data[offset + 1] += green;
+        image.data[offset + 2] += blue;
+      };
+      const gauges = kind === 'assembler' ? [[43, 17], [57, 17]] : [[19, 21]];
+      for (const [cx, cy] of gauges) {
+        for (let i = 0; i < 5; i++) glint(cx * 2 - 6 + i, cy * 2 - i, 34, 50, 78);
+      }
+      if (kind === 'distiller') {
+        const pulse = 1 + 0.16 * Math.sin(frame * Math.PI / 2);
+        for (let y = 51; y < 97; y++) for (let x = 15; x < 61; x++) {
+          const warmth = Math.max(0, 1 - Math.hypot(x - 38, y - 74) / 23) * pulse;
+          glint(x, y, 74 * warmth, 24 * warmth, 3 * warmth);
+        }
+      }
+      ctx.putImageData(image, left, top);
       for (let y = 0; y < height / 16; y++) for (let x = 0; x < width / 16; x++) {
-        texture.add(`${frame}:${x}:${y}`, 0, frame * width + x * 16, y * 16, 16, 16);
+        texture.add(`${frame}:${x}:${y}`, 0, left + x * 32, top + y * 32, 32, 32);
       }
     }
+    texture.refresh();
   }
   if (!scene.textures.exists(FACTORY_BELT_TEXTURE)) {
     const g = scene.make.graphics(undefined, false);
-    g.fillStyle(C.outline); g.fillRect(0, 0, 16, 6);
-    g.fillStyle(C.steel); g.fillRect(0, 0, 16, 1);
-    g.fillStyle(C.brassDark); g.fillRect(0, 5, 16, 1);
-    for (let x = 0; x < 16; x += 4) {
-      g.fillStyle(C.iron); g.fillRect(x, 1, 3, 3);
-      g.fillStyle(C.brass); g.fillRect(x, 4, 2, 1);
+    g.fillStyle(C.outline); g.fillRect(0, 0, 32, 12);
+    g.fillStyle(C.steel); g.fillRect(0, 0, 32, 1);
+    g.fillStyle(C.brassDark); g.fillRect(0, 10, 32, 2);
+    for (let x = 0; x < 32; x += 8) {
+      g.fillStyle(C.iron); g.fillRect(x, 2, 7, 6);
+      g.fillStyle(C.steel); g.fillRect(x, 2, 6, 1);
+      g.fillStyle(C.brass); g.fillRect(x + 1, 8, 4, 2);
+      g.fillStyle(C.light); g.fillRect(x + 2, 4, 2, 1);
     }
-    g.generateTexture(FACTORY_BELT_TEXTURE, 16, 6); g.destroy();
+    g.generateTexture(FACTORY_BELT_TEXTURE, 32, 12); g.destroy();
   }
   if (!scene.textures.exists(FACTORY_CRATE_TEXTURE)) {
     const g = scene.make.graphics(undefined, false);
-    g.fillStyle(C.outline); g.fillRect(0, 1, 16, 14);
-    g.fillStyle(C.wood); g.fillRect(1, 2, 14, 12);
-    g.fillStyle(C.shadow); g.fillRect(2, 2, 12, 4);
-    g.fillStyle(C.woodLight);
-    for (const y of [1, 7, 12]) g.fillRect(1, y, 14, 1);
-    for (const x of [2, 13]) g.fillRect(x, 6, 1, 7);
-    g.fillStyle(C.brass);
-    for (const x of [1, 14]) for (const y of [7, 12]) g.fillRect(x, y, 1, 1);
-    g.generateTexture(FACTORY_CRATE_TEXTURE, 16, 16); g.destroy();
+    g.fillStyle(C.outline); g.fillRect(0, 2, 32, 28);
+    g.fillStyle(C.wood); g.fillRect(2, 4, 28, 24);
+    g.fillStyle(C.shadow); g.fillRect(4, 4, 24, 8);
+    for (const y of [3, 13, 19, 25]) {
+      g.fillStyle(C.woodLight); g.fillRect(2, y, 28, 1);
+      g.fillStyle(C.brassDark); g.fillRect(2, y + 4, 28, 1);
+    }
+    for (const x of [3, 25]) {
+      g.fillStyle(C.iron); g.fillRect(x, 12, 4, 16);
+      g.fillStyle(C.steel); g.fillRect(x, 12, 1, 16);
+      g.fillStyle(C.gold);
+      for (const y of [14, 24]) g.fillRect(x + 1, y, 2, 2);
+    }
+    g.generateTexture(FACTORY_CRATE_TEXTURE, 32, 32); g.destroy();
   }
 }
 
@@ -263,6 +290,7 @@ export function createWandFactoryVisuals(
   const objects: FactoryVisuals['objects'] = [], watches: Watch[] = [];
   const tiles: FactoryVisuals['tiles'] = [];
   const track = <T extends Watch['sprite']>(sprite: T): T => {
+    sprite.scale = 0.5;
     objects.push(sprite); watches.push({ sprite }); return sprite;
   };
   for (const [key, left, top, cols, rows] of [
@@ -278,18 +306,17 @@ export function createWandFactoryVisuals(
   const beltX = wx(9), beltY = wy(1) + 34;
   // Separate belt tiles avoid revealing the whole conveyor through a single visible cell.
   const belts = Array.from({ length: FACTORY_BELT_TILES }, (_, i) => track(
-    scene.add.tileSprite(beltX + i * 16, beltY, 16, 6, FACTORY_BELT_TEXTURE)
+    scene.add.tileSprite(beltX + i * 16, beltY, 32, 12, FACTORY_BELT_TEXTURE)
       .setOrigin(0, 0).setDepth(21)));
   track(scene.add.sprite(wx(8), wy(4), FACTORY_CRATE_TEXTURE).setOrigin(0, 0).setDepth(23));
   const wands = [0, 1, 2].map(() => track(
     scene.add.sprite(beltX, beltY, FACTORY_WAND_TEXTURE).setOrigin(0.5, 0.5).setDepth(22)));
-  for (const wand of wands) wand.scale = 0.5;
   // The liquid overlay sits inside the distiller's baked-dry bottle: machine
-  // pixel x46..52, bottom at pixel row 60 of the 64px machine.
+  // pixel x46..52, bottom just above the glass base at row 59 of the 64px machine.
   const fillGraphics = scene.add.graphics().setDepth(24);
   states.set(scene, {
     objects, belts, wands, tiles, watches, map, beltX, beltY, clock: 0, lastTime: -1,
-    fillGraphics, bottleX: wx(1) + 46, bottleY: wy(1) + 60
+    fillGraphics, bottleX: wx(1) + 46, bottleY: wy(1) + 59
   });
   updateWandFactoryVisuals(scene, 0, true);
   // Don't count time since scene start as animation time on first update.
@@ -305,7 +332,7 @@ export function updateWandFactoryVisuals(
   if (state.lastTime < 0) state.lastTime = now;
   state.clock += paused ? 0 : Math.max(0, now - state.lastTime);
   state.lastTime = now;
-  for (const belt of state.belts) belt.tilePositionX = factoryBeltOffset(state.clock);
+  for (const belt of state.belts) belt.tilePositionX = 2 * factoryBeltOffset(state.clock);
   const frame = factoryMachineFrame(state.clock);
   for (const tile of state.tiles) tile.sprite.setFrame(`${frame}:${tile.x}:${tile.y}`);
   if (state.fillGraphics) {
@@ -321,6 +348,8 @@ export function updateWandFactoryVisuals(
         g.fillRect(state.bottleX, state.bottleY - fillPx, 7, fillPx);
         g.fillStyle(0xffcd64, alpha);
         g.fillRect(state.bottleX, state.bottleY - fillPx, 7, 1);
+        g.fillStyle(C.light, alpha);
+        g.fillRect(state.bottleX + 0.5, state.bottleY - fillPx, 0.5, fillPx);
       }
     }
   }

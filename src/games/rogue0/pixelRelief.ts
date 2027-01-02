@@ -27,10 +27,10 @@ export function paintRelief(
 }
 
 /** A fresh ImageData starts transparent. Write only the solid details. */
-export function reliefImage(ctx: CanvasRenderingContext2D, size: number, pixels: number[]): ImageData {
-  const image = ctx.createImageData(size * 2, size * 2);
-  paintRelief(size, size, (x, y) => pixels[y * size + x], (x, y, color) => {
-    const i = (y * size * 2 + x) * 4;
+export function reliefImage(ctx: CanvasRenderingContext2D, width: number, pixels: number[], height = width): ImageData {
+  const image = ctx.createImageData(width * 2, height * 2);
+  paintRelief(width, height, (x, y) => pixels[y * width + x], (x, y, color) => {
+    const i = (y * width * 2 + x) * 4;
     image.data[i] = color >> 16;
     image.data[i + 1] = (color >> 8) & 255;
     image.data[i + 2] = color & 255;

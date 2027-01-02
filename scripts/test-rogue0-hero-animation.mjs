@@ -2,6 +2,7 @@ import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('hero-animation');
 import assert from 'node:assert/strict';
 import { updateHeroAnimation as update } from '../src/games/rogue0/heroAnimation.ts';
+import { heroFrame, heroPixels, syncHeroFrame } from "../src/games/rogue0/heroAppearance.ts";
 function sprite() {
   return { x: 32, y: 48, flipX: false, displayOriginX: 0, displayOriginY: 0,
     setFlipX(v) { this.flipX = v; },
@@ -42,4 +43,34 @@ update(undefined, 7100);
 hero.healthPoints = 0;
 update(hero, 9800);
 assert.equal(hero.sprite.flipX, false);
-console.log('Hero idle glances, walking bounce, facing, neutral attacks/teleports and sprite lifecycle passed');
+
+const frames = new Set();
+const art = new Set();
+for (let armor = 0; armor <= 5; armor++) {
+  for (let hand = 0; hand < 6; hand++) {
+    const loadout = {
+      armor: armor ? { tier: armor } : undefined,
+      weapon: hand ? { tier: hand } : undefined,
+    };
+    const frame = heroFrame(loadout);
+    assert.equal(frame, armor * 6 + hand);
+    frames.add(frame);
+    const pixels = heroPixels(armor, hand);
+    assert.equal(pixels.length, 32 * 44);
+    art.add(JSON.stringify(pixels));
+  }
+}
+assert.equal(frames.size, 36);
+assert.equal(art.size, 36);
+const changes = [];
+const actor = { frame: { name: '0' }, setFrame(name, resize, origin) {
+  changes.push([name, resize, origin]);
+  this.frame.name = name;
+} };
+syncHeroFrame(actor, {});
+syncHeroFrame(actor, { weapon: { tier: 1 } });
+syncHeroFrame(actor, { armor: { tier: 5 }, weapon: { tier: 1 } });
+syncHeroFrame(actor, { armor: { tier: 5 }, weapon: { tier: 1 } });
+syncHeroFrame(actor, {});
+assert.deepEqual(changes, [['1', false, false], ['31', false, false], ['0', false, false]]);
+console.log('Hero poses, movement, sprite lifecycle and all 36 equipment appearances passed');

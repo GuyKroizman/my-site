@@ -1,3 +1,4 @@
+import { paintRelief } from './pixelRelief.ts';
 import type Phaser from 'phaser';
 import type { GlyphKind } from './tiles.ts';
 
@@ -151,20 +152,18 @@ export function generateFactoryGateTextures(scene: Phaser.Scene): void {
   const atlas = (key: string, frames: number[][][]) => {
     if (scene.textures.exists(key)) return;
     const g = scene.make.graphics(undefined, false);
-    const width = 16 * frames.length;
-    const frameHeight = frames[0]?.length ?? 16;
+    const frameHeight = frames[0].length * 2;
     frames.forEach((pixels, frame) => {
-      pixels.forEach((row, y) => row.forEach((color, x) => {
-        if (color < 0) return;
+      paintRelief(16, pixels.length, (x, y) => pixels[y][x], (x, y, color) => {
         g.fillStyle(color, 1);
-        g.fillRect(frame * 16 + x, y, 1, 1);
-      }));
+        g.fillRect(frame * 32 + x, y, 1, 1);
+      });
     });
-    g.generateTexture(key, width, frameHeight);
+    g.generateTexture(key, 32 * frames.length, frameHeight);
     g.destroy();
     const texture = scene.textures.get(key);
     for (let frame = 0; frame < frames.length; frame++) {
-      texture.add(`${frame}`, 0, frame * 16, 0, 16, frameHeight);
+      texture.add(`${frame}`, 0, frame * 32, 0, 32, frameHeight);
     }
   };
   atlas(FACTORY_GATE_TEXTURE, Array.from({ length: FACTORY_GATE_MAX_HEIGHT + 1 }, (_, h) => factoryGatePixels(h)));

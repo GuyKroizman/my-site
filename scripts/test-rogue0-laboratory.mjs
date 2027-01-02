@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import PF from 'pathfinding';
+import { generateLabTextures, LAB_FRAMES } from '../src/games/rogue0/labVisuals.ts';
 import { recordTestRun } from './rogue0-test-history.mjs';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
 import { createGameContext, isModalOpen } from '../src/games/rogue0/context.ts';
@@ -48,14 +49,46 @@ Object.assign(player, spawn);
 const { Scene0 } = load('scene0', { Phaser: { Scene: class {} }, dungeon, sfx,
   terrainFor, isModalOpen, actorOriginY, worldDepth, CELL_EXIT,
   startDialogue, advanceDialogue, scientistDialog, TieredWeapon });
+{
+  const textures = new Map();
+  const lab = { textures: {
+    exists: key => textures.has(key),
+    createCanvas(key, width, height) {
+      const frames = new Set();
+      textures.set(key, frames);
+      assert.deepEqual([width, height], [32 * (key === 'cellBars' ? 1 : LAB_FRAMES), 48]);
+      return {
+        getContext: () => ({
+          createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+          putImageData(image) {
+            assert.equal(image.data.length, 32 * 48 * 4);
+            assert.ok(image.data.includes(255));
+          },
+          fillRect(x, y, w, h) {
+            assert.ok(x >= 0 && y >= 0 && x + w <= width && y + h <= height);
+          }
+        }),
+        add(name, ...bounds) {
+          assert.deepEqual(bounds, [0, Number(name) * 32, 0, 32, 48]);
+          frames.add(name);
+        },
+        refresh() { assert.equal(frames.size, key === 'cellBars' ? 1 : LAB_FRAMES); }
+      };
+    }
+  } };
+  generateLabTextures(lab);
+  assert.equal(textures.size, 5);
+}
 const scene = Object.create(Scene0.prototype);
 scene.context = context;
 let slide;
-scene.add = { sprite: (x, y) => ({ x, y, height: 24, setOrigin() { return this; }, setDepth() {}, destroy() {} }) };
+scene.add = { sprite: (x, y) => ({ x, y, height: 48, setOrigin(x, y) { this.originY = y; return this; }, setDepth() {}, destroy() {} }) };
 scene.tweens = { add: options => { slide = options; } };
 scene.openCell();
 assert.equal(player.canAct(), false);
 assert.equal(slide.targets.x, CELL_EXIT.x * 16);
+assert.equal(slide.targets.height * slide.targets.scale, 24);
+assert.equal(slide.targets.originY, actorOriginY(24));
 assert.equal(Math.abs(slide.x - slide.targets.x), 16);
 slide.onComplete();
 assert.equal(player.canAct(), true);
