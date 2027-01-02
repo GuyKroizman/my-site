@@ -1,3 +1,4 @@
+import { animateDog } from "../dogFetch";
 import Monster from "./monster";
 import type { GameContext } from "../context";
 import { dogEscapeStep, enemyCanSeePlayer, wanderStep } from "../ai";
@@ -14,6 +15,11 @@ export default class UndeadDog extends Monster {
       protection: 0, range: 0, visionRadius: 9, initiallyAwake: true,
       poisonImmune: true, xp: 0, gold: 0, loot: []
     }, x, y);
+  }
+
+  init(context: GameContext, x?: number, y?: number) {
+    super.init(context, x, y);
+    if (this.sprite) animateDog(this.sprite);
   }
 
   turn() {

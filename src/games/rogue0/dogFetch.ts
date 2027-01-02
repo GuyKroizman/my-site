@@ -184,9 +184,41 @@ export function drawDog(scene: Phaser.Scene) {
     r: 0xb4142b, e: 0xff081c, E: 0xff9882,
   };
   const brush = scene.add.graphics();
-  art.forEach((row, y) => [...row].forEach((pixel, x) => {
-    if (pixel !== ' ') brush.fillStyle(colors[pixel]).fillRect(x, y, 1, 1);
-  }));
-  brush.generateTexture('undead-dog', 16, 16);
+  // Keep the paws planted as the shoulders and muzzle settle one pixel.
+  const low = ['                ', ...art.slice(0, 10)];
+  const poses = [
+    art,
+    [...low, ...art.slice(11)],
+    [...low, ' kkkk   kkk     ', ' dk k   kd k    ', 'sk  rk kr   k   ', 'krr   brr   kbr '],
+    [...art.slice(0, 11), '  kkk   kkk     ', '  dk k  dk k    ', '  kr kb kr kb   ', '  krr   krr     '],
+    [...low, ' kkkk   kkk     ', ' k dk   k dk    ', 'kr  dk kr  dk   ', 'kbr  rrkbr  rr  '],
+    [...art.slice(0, 11), ' kkk    kkk     ', ' k dk   k dk    ', ' kr k   kr k    ', '   kbr    kbr   '],
+  ];
+  poses.forEach((rows, i) => {
+    brush.clear();
+    rows.forEach((row, y) => [...row].forEach((pixel, x) => {
+      if (pixel !== ' ') brush.fillStyle(colors[pixel]).fillRect(x, y, 1, 1);
+    }));
+    brush.generateTexture(i ? `undead-dog-${i}` : 'undead-dog', 16, 16);
+  });
   brush.destroy();
+}
+
+// Both dungeon turns and the rescue move sprites by tween. Sample after
+// tweens so the gait follows actual travel even while turns are suspended.
+export function animateDog(sprite: Phaser.GameObjects.Sprite, offset = 0) {
+  const events = sprite.scene.events;
+  let { x, y } = sprite;
+  let distance = 0;
+  const update = (time: number) => {
+    const step = Math.hypot(sprite.x - x, sprite.y - y);
+    x = sprite.x;
+    y = sprite.y;
+    distance += step;
+    const pose = step ? 2 + Math.floor(distance / 8) % 4 : Number((time + offset) % 1800 < 800);
+    const key = pose ? `undead-dog-${pose}` : 'undead-dog';
+    if (sprite.texture.key !== key) sprite.setTexture(key);
+  };
+  events.on('postupdate', update);
+  sprite.once('destroy', () => events.off('postupdate', update));
 }

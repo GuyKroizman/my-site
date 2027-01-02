@@ -140,7 +140,7 @@ import FangOfTheBeast from "./items/FangOfTheBeast";
 import Antidote from "./items/antidote";
 import Quloptsh from "./monsters/quloptsh";
 import Goblin from "./monsters/goblin";
-import { clearReturnArea, drawDog, LAB_PACK, planFetch, scatterMonsters, shouldFetch } from './dogFetch';
+import { animateDog, clearReturnArea, drawDog, LAB_PACK, planFetch, scatterMonsters, shouldFetch } from './dogFetch';
 import UndeadDog from "./monsters/undeadDog";
 import Ghoul from "./monsters/ghoul";
 import Brute from "./monsters/brute";
@@ -1030,6 +1030,7 @@ export class Scene0 extends Phaser.Scene {
       const [dx, dy] = LAB_PACK[index];
       const dog = this.add.sprite(x * 16 + 8, y * 16 + 8, 'undead-dog')
         .setDepth(99).setVisible(false);
+      animateDog(dog, index * 370);
       return { dog, dx, dy };
     });
 

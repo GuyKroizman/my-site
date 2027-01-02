@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { recordTestRun } from './rogue0-test-history.mjs';
 import { loadLogic } from './lib/rogue0-logic-loader.mjs';
 import { generateMap } from '../src/games/rogue0/mapgen.ts';
-import { clearReturnArea, LAB_PACK, planFetch, scatterMonsters, shouldFetch } from '../src/games/rogue0/dogFetch.ts';
+import { animateDog, clearReturnArea, LAB_PACK, planFetch, scatterMonsters, shouldFetch } from '../src/games/rogue0/dogFetch.ts';
 import { bodyDistance } from '../src/games/rogue0/actorBodies.ts';
 import { applyAttackResult } from '../src/games/rogue0/combatApplication.ts';
 import { tickEffects } from '../src/games/rogue0/effectLifecycle.ts';
@@ -181,7 +181,7 @@ assert.equal(dog.x, 3);
 const saves = [], timers = [], ui = [];
 const { Scene0 } = loadLogic('src/games/rogue0/scene0.ts', {
   Phaser: { Scene: class {}, Math: { Clamp: n => n } },
-  LAB_PACK, planFetch, scatterMonsters, clearReturnArea, UndeadDog: Dog, createTerrifiedEffect, fleeDestination,
+  animateDog, LAB_PACK, planFetch, scatterMonsters, clearReturnArea, UndeadDog: Dog, createTerrifiedEffect, fleeDestination,
   hasEffect: (actor, id) => actor.status === id,
   terrainFor: () => ({ isBlocking: () => false, getTileState() {}, getDoorState() {} }),
   dungeon: { canFootprintOccupy: () => true, canStepBetween: () => true,
@@ -193,9 +193,13 @@ const { Scene0 } = loadLogic('src/games/rogue0/scene0.ts', {
   writeRunSave: ({ graph }) => { saves.push(graph); return true; },
   startDialogue, advanceDialogue, sfx: { dialogPop() {} },
 });
-const sprite = () => ({
+const events = new EventEmitter();
+const pack = [];
+const sprite = (x, y, key) => Object.assign(new EventEmitter(), {
+  x, y, texture: { key }, scene: { events },
+  setTexture(key) { this.texture.key = key; },
   setOrigin() { return this; }, setAngle() { return this; }, setDepth() { return this; },
-  setVisible() { return this; }, setFlipX() { return this; }, setPosition(x, y) { Object.assign(this, { x, y }); return this; }, destroy() {},
+  setVisible() { return this; }, setFlipX() { return this; }, setPosition(x, y) { Object.assign(this, { x, y }); return this; }, destroy() { this.emit("destroy"); },
 });
 const hero = { x: 2, y: 0, healthPoints: 9, sprite: sprite() };
 // No attacker is recorded. A non-combat trigger scatters the whole group.
@@ -211,7 +215,11 @@ const scene = Object.assign(Object.create(Scene0.prototype), {
   floors: new Map([[0, { features: [{ feature: 'scientist', x: 7, y: 8 }] }]]),
   scene: { sleep: key => ui.push('sleep ' + key), wake: key => ui.push('wake ' + key) },
   cameras: { main: { width: 800, height: 600, setZoom() {}, fadeIn() {}, fadeOut() {}, flash() {} } },
-  add: { sprite, circle: sprite }, time: { delayedCall: (_, fn) => timers.push(fn) },
+  add: { sprite(x, y, key) {
+    const dog = sprite(x, y, key);
+    if (key === 'undead-dog') pack.push(dog);
+    return dog;
+  }, circle: sprite }, time: { delayedCall: (_, fn) => timers.push(fn) },
   tweens: { add() {}, addCounter({ onUpdate, onComplete, to }) {
     onUpdate({ getValue: () => to });
     onComplete?.();
@@ -246,6 +254,12 @@ while (timers.length || run.dialog) {
   assert.equal(resumed.finishDogReturn(), false);
   if (run.dialog) {
     waitedForPlayer = true;
+    events.emit('postupdate', 100);
+    assert.match(pack[0].texture.key, /^undead-dog-[2-5]$/);
+    events.emit('postupdate', 200);
+    assert.equal(pack[0].texture.key, 'undead-dog-1');
+    events.emit('postupdate', 1100);
+    assert.equal(pack[0].texture.key, 'undead-dog');
     assert.equal(run.dialog.scriptId, 'dog-fetch');
     assert.equal(timers.length, 0, 'no automatic dismissal');
     const keyboard = scene.input.keyboard;
@@ -263,3 +277,4 @@ assert.equal(run.dogFetchActive, false);
 assert.deepEqual(saves, [checkpoint, { ...checkpoint, pending: false }]);
 assert.deepEqual(ui, [true, 'sleep ui-scene', 'wake ui-scene', false]);
 assert.equal(scene.input.enabled, true);
+assert.equal(events.listenerCount('postupdate'), 0);
