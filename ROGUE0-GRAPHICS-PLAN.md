@@ -15,7 +15,7 @@ Preserve the HD 2.5D presentation and the Warrior's visible equipment progressio
 3. Refine Warrior directional anatomy, including diagonal attacks and weapon grips.
 4. Add restrained enchantment visuals that communicate equipped weapon effects.
 5. Improve local lighting from torches, fire and spells.
-6. Add environmental details that support the laboratory and dungeon story.
+6. Added discarded lab notes, stitched specimen cloth, reagent spills, glass fragments and dungeon prisoner tallies. Visual review remains.
 7. Review animation readability at normal zoom and under fog.
 
 ## Validation

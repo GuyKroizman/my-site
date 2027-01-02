@@ -20,6 +20,32 @@ function drawLabFloor(ctx: CanvasRenderingContext2D) {
   for (const x of [72, 168]) glow(x, 140, 39, '#06bdae50');
   glow(120, 161, 45, '#bc643728');
 
+  // Discarded trial notes and cut specimen wrappings beside the apparatus.
+  for (const [x, y] of [[54, 151], [176, 111], [61, 119]]) {
+    ctx.fillStyle = '#171b25';
+    ctx.fillRect(x + 1, y + 1, 7, 5);
+    ctx.fillStyle = '#b7a885';
+    ctx.fillRect(x, y, 6, 4);
+    ctx.fillStyle = '#625b50';
+    ctx.fillRect(x + 1, y + 1, 4, 0.5);
+    ctx.fillRect(x + 1, y + 2, 3, 0.5);
+    ctx.fillStyle = '#6c3038';
+    ctx.fillRect(x + 4, y + 2, 1, 1);
+  }
+  ctx.fillStyle = '#75665b';
+  ctx.fillRect(174, 153, 9, 3);
+  ctx.fillStyle = '#b2a08b';
+  for (let x = 175; x < 182; x += 2) ctx.fillRect(x, 152.5, 0.5, 4);
+  // Small glass fragments and an old reagent spill stay clear of the route.
+  ctx.fillStyle = '#22483e';
+  ctx.fillRect(52, 137, 7, 3);
+  ctx.fillRect(54, 135, 3, 6);
+  ctx.fillStyle = '#759a99';
+  for (const [x, y] of [[51, 135], [59, 139], [56, 142]]) {
+    ctx.fillRect(x, y, 2, 0.5);
+    ctx.fillRect(x + 0.5, y - 1, 0.5, 1);
+  }
+
   // A body dragged up the steps, past the scientist's left side and
   // through the open bars. Break the edges into streaks and satellite drops.
   let seed = 42;

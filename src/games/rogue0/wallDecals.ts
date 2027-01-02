@@ -331,7 +331,16 @@ export function decalPixels(theme: string, kind: DecalKind, variant: number): nu
   const pixels = emptyPixels();
   const rand = seeded(hashText(`${theme}:${kind}:${variant}`) ^ 0x9e3779b9);
   switch (kind) {
-    case 'crack': crack(pixels, ink, rand); break;
+    case 'crack':
+      if (variant === 2 && (theme === 'stone' || theme === 'crypt')) {
+        // Five-count tally, scratched into the wall by a former captive.
+        for (const x of [4, 6, 8, 10]) for (let y = 5; y < 11; y++) {
+          put(pixels, x, y, ink.crack);
+          put(pixels, x + 1, y, ink.crackLight);
+        }
+        for (let x = 3; x < 12; x++) put(pixels, x, 11 - Math.floor((x - 3) / 2), ink.crackLight);
+      } else crack(pixels, ink, rand);
+      break;
     case 'vine': vine(pixels, ink, rand); break;
     case 'ore': ore(pixels, ink, rand); break;
     case 'bones': bones(pixels, ink, rand, variant); break;
