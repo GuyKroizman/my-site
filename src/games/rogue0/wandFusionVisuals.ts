@@ -86,12 +86,12 @@ function showFusion(scene: Phaser.Scene, state: FusionState, fusion: WandFusionR
   (scene.tweens as any).killTweensOf?.(merged);
   state.hiddenSprites.add(merged);
   merged.setAlpha(0);
-  merged.setScale(0.35);
+  merged.setScale(0.175);
 
   const texture = wand.spriteTextureKey;
   const frame = wand.spriteFrame;
   const ghosts = [fusion.leftX, fusion.rightX].map(x =>
-    scene.add.sprite(x * 16, fusion.rightY * 16, texture, frame).setOrigin(0).setDepth(98)
+    scene.add.sprite(x * 16, fusion.rightY * 16, texture, frame).setOrigin(0).setScale(0.5).setDepth(98)
   );
   for (const ghost of ghosts) state.objects.add(ghost);
 
@@ -106,8 +106,8 @@ function showFusion(scene: Phaser.Scene, state: FusionState, fusion: WandFusionR
     const reveal = scene.tweens.add({
       targets: merged,
       alpha: 1,
-      scaleX: 1,
-      scaleY: 1,
+      scaleX: 0.5,
+      scaleY: 0.5,
       duration: 220,
       ease: 'Back.easeOut',
       onComplete: () => {
@@ -194,7 +194,7 @@ export function clearWandFusionVisuals(scene: Phaser.Scene): void {
   for (const sprite of state.hiddenSprites) {
     (scene.tweens as any).killTweensOf?.(sprite);
     sprite.setAlpha(1);
-    sprite.setScale(1);
+    sprite.setScale(0.5);
   }
   state.hiddenSprites.clear();
   states.delete(scene);

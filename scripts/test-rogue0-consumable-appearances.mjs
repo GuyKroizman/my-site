@@ -33,7 +33,7 @@ try {
       const key = item.spriteTextureKey;
       keys.add(key);
       labels.add(item.unidentifiedName);
-      assert.equal(item.sprite.scale, category === 'potion' ? 0.5 : 1);
+      assert.equal(item.sprite.scale, category === 'potion' ? 0.25 : 1);
       assert.equal(item.unidentifiedTextureKey, key);
       item.identified = true;
       assert.equal(item.spriteTextureKey, key);

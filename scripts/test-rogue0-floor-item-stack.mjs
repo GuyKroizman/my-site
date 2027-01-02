@@ -22,7 +22,7 @@ assert.equal(floorItemInset('glyph-stone-blink'), 4);
 const tiny = { x: 100, y: 200, scale: 1, setScale(value) { this.scale = value; },
   setPosition(x, y) { this.x = x; this.y = y; } };
 presentFloorItem(tiny, 'potion-3');
-assert.equal(tiny.scale, 0.5, 'half-size artwork is unchanged by the fan helper');
+assert.equal(tiny.scale * 32, 8, 'half-size artwork is unchanged by the fan helper');
 assert.deepEqual([tiny.x, tiny.y], [104, 204], 'centred artwork keeps its inset');
 
 // Every item in an actor-free cell is drawn, while actors still claim a cell.

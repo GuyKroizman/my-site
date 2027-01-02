@@ -4,6 +4,7 @@
 // as an apple), so we draw crisp, colored flasks ourselves and store them as
 // named single-frame textures. Potion items point at these via `textureKey`.
 import type Phaser from "phaser";
+import { drawGem, drawRing } from './ringTextures.ts';
 import { doorTextureKeys, type DoorStyle } from "./dungeonTheme.ts";
 
 export const POTION_COLORS = {
@@ -28,7 +29,7 @@ export function generatePotionTextures(scene: Phaser.Scene): void {
     if (scene.textures.exists(key)) scene.textures.remove(key);
     const g = scene.make.graphics(undefined, false);
     drawFlask(g, color);
-    g.generateTexture(key, 16, 16);
+    g.generateTexture(key, 32, 32);
     g.destroy();
   });
 }
@@ -39,7 +40,7 @@ export function generateUnknownItemTextures(scene: Phaser.Scene): void {
   if (!scene.textures.exists("unknown-potion")) {
     const g = scene.make.graphics(undefined, false);
     drawFlask(g, 0x9a9a9a);
-    g.generateTexture("unknown-potion", 16, 16);
+    g.generateTexture("unknown-potion", 32, 32);
     g.destroy();
   }
   if (!scene.textures.exists("unknown-scroll")) {
@@ -63,18 +64,14 @@ export function generateUnknownItemTextures(scene: Phaser.Scene): void {
   for (const [key, color] of Object.entries(wandColors)) {
     if (scene.textures.exists(key)) continue;
     const g = scene.make.graphics(undefined, false);
-    g.lineStyle(2, 0x8a5a2b, 1);
-    g.lineBetween(3, 13, 12, 4);
-    g.fillStyle(color, 1);
-    g.fillCircle(13, 3, 2);
-    g.generateTexture(key, 16, 16);
+    drawWand(g, color);
+    g.generateTexture(key, 32, 32);
     g.destroy();
   }
   if (!scene.textures.exists("unknown-ring")) {
     const g = scene.make.graphics(undefined, false);
-    g.lineStyle(2, 0xc9a227, 1);
-    g.strokeCircle(8, 8, 5);
-    g.generateTexture("unknown-ring", 16, 16);
+    drawRing(g, 0x9a9a9a);
+    g.generateTexture("unknown-ring", 32, 32);
     g.destroy();
   }
   if (!scene.textures.exists("unknown-artifact")) {
@@ -257,28 +254,60 @@ function drawDoorThreshold(g: Phaser.GameObjects.Graphics, style: DoorStyle, sid
   }
 }
 
-// Draws a 16x16 round-bottom flask: cork, glass neck + bulb, colored liquid,
-// a dark outline, and a glass shine.
+// Layer glass, a curved meniscus and tiny reflected highlights. Keep a wide
+// unshaded area of the run's colour legible even on an eight-unit floor drop.
 export function drawFlask(g: Phaser.GameObjects.Graphics, liquid: number): void {
-  // Cork.
-  g.fillStyle(0x8a5a2b, 1);
-  g.fillRect(6, 0, 4, 2);
+  const rect = (color: number, x: number, y: number, w: number, h: number, alpha = 1) => {
+    g.fillStyle(color, alpha);
+    g.fillRect(x, y, w, h);
+  };
+  const edge = 0x202035;
+  rect(edge, 11, 1, 10, 11);
+  rect(0xa36132, 12, 2, 8, 4);
+  rect(0xebae68, 12, 2, 7, 1);
+  rect(0x703419, 17, 3, 1, 2);
+  rect(edge, 9, 5, 14, 4);
+  rect(0x8aa8be, 10, 6, 12, 2);
+  rect(0xe4fcff, 11, 6, 7, 1);
+  rect(0x7792a9, 12, 9, 8, 4);
+  rect(0xd4f4ff, 13, 9, 2, 4);
+  for (let y = 10; y <= 30; y++) {
+    const width = Math.round(Math.sqrt(121 - (y - 20) ** 2));
+    rect(edge, 16 - width, y, width * 2, 1);
+    if (y === 30) continue;
+    rect(0x7896b3, 17 - width, y, width * 2 - 2, 1);
+    rect(0xc6e9f6, 17 - width, y, width * 2 - 4, 1);
+    if (y < 16 || y > 28) continue;
+    rect(liquid, 18 - width, y, width * 2 - 4, 1);
+    rect(0x271336, 16 + width - 4, y, 2, 1, 0.36);
+    if (y >= 26) rect(0x24123c, 18 - width, y, width * 2 - 4, 1, 0.33);
+  }
+  rect(0xc6e9f6, 13, 10, 5, 2);
+  rect(0xffffff, 9, 16, 13, 1, 0.55);
+  rect(0xffffff, 11, 13, 3, 2);
+  rect(0xffffff, 9, 15, 2, 5);
+  rect(0xffffff, 9, 21, 2, 2, 0.7);
+  rect(0xffffff, 19, 19, 2, 2, 0.52);
+  rect(0xffffff, 16, 23, 1, 1, 0.78);
+  rect(0xffffff, 12, 27, 5, 1, 0.32);
+}
 
-  // Glass neck + bulb (light, translucent blue-gray).
-  g.fillStyle(0xdceaf2, 1);
-  g.fillRect(6, 2, 4, 2);
-  g.fillCircle(8, 9, 6);
-
-  // Colored liquid inside the bulb.
-  g.fillStyle(liquid, 1);
-  g.fillCircle(8, 10, 4);
-
-  // Outline for definition.
-  g.lineStyle(1, 0x5a707e, 1);
-  g.strokeCircle(8, 9, 6);
-  g.strokeRect(6, 2, 4, 2);
-
-  // Shine highlight.
-  g.fillStyle(0xffffff, 0.55);
-  g.fillRect(6, 7, 2, 3);
+function drawWand(g: Phaser.GameObjects.Graphics, color: number): void {
+  // Complete each layer before starting the next, so overlapping pixels
+  // along the diagonal never erase the grain.
+  for (const [color, offset, width] of [[0x221528, -2, 5], [0x945538, -1, 3], [0xe6a35e, -1, 1]]) {
+    g.fillStyle(color, 1);
+    for (let x = 3; x <= 23; x++) g.fillRect(x + offset, 31 - x + offset, width, width);
+  }
+  // Brass wraps, heel cap and forked setting.
+  for (const x of [4, 8, 11, 18, 20]) {
+    for (let d = -2; d <= 2; d++) {
+      g.fillStyle(d < 0 ? 0xffeb98 : 0xc67823, 1);
+      g.fillRect(x + d, 31 - x + d, 2, 2);
+    }
+  }
+  g.fillStyle(0xf1b549, 1);
+  g.fillRect(17, 6, 2, 7);
+  g.fillRect(19, 12, 7, 2);
+  drawGem(g, 24, 7, color);
 }

@@ -352,7 +352,7 @@ function wand(Type, context, x, y, level = 0) {
     fusion: { wand: merged, impactX: 4, impactY: 3, leftX: 2, leftY: 3, rightX: 3, rightY: 3, power: 2 },
   });
   assert.equal(mergedSprite.alpha, 0, 'the real wand waits for the ghosts');  assert.equal(hidden.sprites.filter(s => s !== mergedSprite).length, 2, 'two ghost wands carry the animation');
-  assert.ok(hidden.sprites.filter(s => s !== mergedSprite).every(s => s.depth === 98));
+  assert.ok(hidden.sprites.filter(s => s !== mergedSprite).every(s => s.depth === 98 && s.scaleX === 0.5));
   hidden.tweens[1].onComplete();
   hidden.tweens[2].onComplete();
   assert.equal(mergedSprite.alpha, 0.85, 'the merged wand appears at the meeting point');
@@ -360,6 +360,7 @@ function wand(Type, context, x, y, level = 0) {
   const burstTween = hidden.tweens.at(-1);
   const revealTween = hidden.tweens.at(-2);
   assert.equal(revealTween.targets, mergedSprite);
+  assert.equal(revealTween.scaleX * 32, 16, 'fusion ends at the normal floor width');
   assert.equal(revealTween.alpha, 1, 'the reveal ends fully opaque');
   mergedSprite.alpha = revealTween.alpha;
   revealTween.onComplete();

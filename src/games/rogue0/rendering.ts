@@ -9,32 +9,23 @@ export function worldDepth(worldY: number, kind: 'item' | 'terrain' | 'actor'): 
  * affected; the entity keeps its tile anchor for depth, inspection and saves. */
 export type FloorItemView = { scale: number; centred: boolean };
 
-const FILLED_CELL_VIEW: FloorItemView = { scale: 1, centred: false };
-// Small finds — potions and glyph stones — draw half size in the middle of
-// their cell instead of filling it. Inventory icons are unaffected: they
-// always draw at 100%.
-const CENTRED_HALF_VIEW: FloorItemView = { scale: 0.5, centred: true };
-
-/** Artwork size and position for an item's floor texture. Glyph-stone keys are
- * GLYPH_STONE_TEXTURES ("glyph-stone-…"), potion appearances are "potion-N". */
-export function equipmentDensity(key?: string): number {
-  return key?.startsWith('weapon-') || key?.startsWith('armor-') ? 2 : 1;
+/** Source pixels per world unit for a full-size item. */
+export function itemTextureDensity(key?: string): number {
+  if (!key) return 1;
+  if (key === 'chest-closed' || key.startsWith('weapon-') || key.startsWith('armor-')) return 2;
+  if (/^(potion|ring)-\d+$/.test(key) || /^unknown-(potion|ring|wand)$/.test(key)) return 2;
+  return /^wand-(fire|ice|shock|magic)$/.test(key) ? 2 : 1;
 }
 
 export function floorItemView(textureKey?: string): FloorItemView {
-  if (textureKey === 'antidote' || textureKey?.startsWith('potion-') || textureKey?.startsWith('glyph-stone-')) {
-    return CENTRED_HALF_VIEW;
-  }
-  if (textureKey === 'chest-closed' || equipmentDensity(textureKey) === 2) {
-    return { scale: 0.5, centred: false };
-  }
-  return FILLED_CELL_VIEW;
+  const centred = textureKey === 'antidote' || !!textureKey?.startsWith('potion-') ||
+    !!textureKey?.startsWith('glyph-stone-');
+  return { scale: (centred ? 0.5 : 1) / itemTextureDensity(textureKey), centred };
 }
 
-/** Inset that keeps half-size artwork centred in its 16px cell. */
+/** All small finds occupy the middle eight world units regardless of density. */
 export function floorItemInset(textureKey?: string): number {
-  const view = floorItemView(textureKey);
-  return view.centred ? 8 * (1 - view.scale) : 0;
+  return floorItemView(textureKey).centred ? 4 : 0;
 }
 
 /** Pixel offsets for items sharing one cell. Index 0 keeps the original cell

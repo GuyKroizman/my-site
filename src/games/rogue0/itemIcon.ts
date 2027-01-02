@@ -1,4 +1,4 @@
-import { equipmentDensity } from './rendering.ts';
+import { itemTextureDensity } from './rendering.ts';
 import type Phaser from "phaser";
 import type { Entity } from "./entity";
 import type { WeaponGlyph } from "./equipmentGlyphs";
@@ -32,7 +32,7 @@ export function addItemIcon(
   const back = glyph ? scene.add.graphics?.() : undefined;
   const sprite = scene.add.sprite(x, y, key, item.spriteFrame);
   // Glyph coordinates remain in the original 16px icon space.
-  const density = equipmentDensity(key);
+  const density = itemTextureDensity(key);
   const scale = size === undefined ? ICON_SCALE : Math.min(size * density / sprite.width, size * density / sprite.height, maxScale);
   sprite.setScale(scale / density);
   if (item.tint) sprite.tint = item.tint;

@@ -179,7 +179,7 @@ for (const kind of GLYPH_STONE_KINDS) {
   assert.deepEqual(floorItemView(GLYPH_STONE_TEXTURES[kind]), { scale: 0.5, centred: true },
     `${kind} is drawn half size and centred on its tile`);
 }
-assert.deepEqual(floorItemView('potion-3'), { scale: 0.5, centred: true },
+assert.deepEqual(floorItemView('potion-3'), { scale: 0.25, centred: true },
   'potions are half size too, centred on the tile');
 assert.deepEqual(floorItemView(undefined), { scale: 1, centred: false },
   'ordinary items still fill their whole tile');

@@ -1,4 +1,4 @@
-import { equipmentDensity } from '../rendering';
+import { itemTextureDensity } from '../rendering';
 import { xpForHeroLevel } from '../progression';
 import type { EntityType } from "../entity";
 import { Entity, removeEntity, identify } from "../entity";
@@ -860,9 +860,8 @@ export default class BasicHero extends Entity implements HeroControlHost {
       .sprite(map.tileToWorldX(this.x)!, map.tileToWorldY(this.y)!, item.spriteTextureKey, item.spriteFrame)
       .setOrigin(0)
       .setDepth(250);
-    if (equipmentDensity(item.spriteTextureKey) === 2) {
-      projectile.setScale(0.5);
-    }
+    const density = itemTextureDensity(item.spriteTextureKey);
+    projectile.scale = 1 / density;
     if (item.tint) projectile.tint = item.tint;
 
     const targetX = map.tileToWorldX(tx)!;
@@ -889,8 +888,8 @@ export default class BasicHero extends Entity implements HeroControlHost {
             targets: projectile,
             y: targetY + 6,
             alpha: 0,
-            scaleX: 0.2,
-            scaleY: 0.2,
+            scaleX: 0.2 / density,
+            scaleY: 0.2 / density,
             duration: 160,
             ease: "Sine.easeIn",
             onComplete: finishThrow

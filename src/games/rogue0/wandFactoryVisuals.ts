@@ -283,6 +283,7 @@ export function createWandFactoryVisuals(
   track(scene.add.sprite(wx(8), wy(4), FACTORY_CRATE_TEXTURE).setOrigin(0, 0).setDepth(23));
   const wands = [0, 1, 2].map(() => track(
     scene.add.sprite(beltX, beltY, FACTORY_WAND_TEXTURE).setOrigin(0.5, 0.5).setDepth(22)));
+  for (const wand of wands) wand.scale = 0.5;
   // The liquid overlay sits inside the distiller's baked-dry bottle: machine
   // pixel x46..52, bottom at pixel row 60 of the 64px machine.
   const fillGraphics = scene.add.graphics().setDepth(24);

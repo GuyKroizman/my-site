@@ -124,7 +124,7 @@ function check(name, p, level) {
   assert.equal(RING_GEM_COLORS.length, RING_APPEARANCES.length,
     'ringTextures.ts and entity.ts list the same number of appearances');
   assert.equal(new Set(RING_GEM_COLORS).size, RING_GEM_COLORS.length, 'gem colours are unique');
-  for (const { width, height } of textures.values()) assert.deepEqual([width, height], [16, 16]);
+  for (const { width, height } of textures.values()) assert.deepEqual([width, height], [32, 32]);
 }
 // Custom artwork on ring-slot items is never replaced by a generated colour.
 {

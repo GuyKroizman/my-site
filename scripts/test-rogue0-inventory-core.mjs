@@ -407,9 +407,9 @@ assert.equal(equipSoundKind(gear('weapon', { name: 'Greatsword' })), 'weapon',
   placeFloorItem(item);
   assert.equal(destroyed, 1);
   assert.equal(item.sprite, sprites[0]);
-  // A half-scale flask is inset 4px so it sits in the middle of the tile.
+  // An eight-unit flask is inset 4px so it sits in the middle of the tile.
   assert.deepEqual([item.sprite.x, item.sprite.y, item.sprite.key, item.sprite.frame, item.sprite.scale, item.sprite.tint],
-    [48 + 4, 64 + 4, 'potion-3', 0, 0.5, 0x123456]);
+    [48 + 4, 64 + 4, 'potion-3', 0, 0.25, 0x123456]);
   assert.equal(tweens[0].targets, item.sprite);
   assert.equal(tweens[0].repeat, -1);
 }

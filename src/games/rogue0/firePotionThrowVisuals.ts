@@ -17,7 +17,7 @@ function ensureFlameFlaskTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(FLAME_FLASK)) return;
   const g = scene.make.graphics(undefined, false);
   drawFlask(g, 0xff8a2b);
-  g.generateTexture(FLAME_FLASK, 16, 16);
+  g.generateTexture(FLAME_FLASK, 32, 32);
   g.destroy();
 }
 
@@ -56,7 +56,7 @@ export function showFirePotionThrown(
   state.flasks.push(glow);
   const flask = scene.add.image(sx, sy, FLAME_FLASK)
     .setOrigin(0.5, 0.5)
-    .setScale(1)
+    .setScale(0.5)
     .setDepth(285);
   state.flasks.push(flask);
   flight(glow, () => scene.tweens.add({ targets: glow, alpha: 0, duration: 400 }));
@@ -69,7 +69,7 @@ export function showFirePotionThrown(
       const end = range * 2.2;
       const shard = scene.add.image(tx + Math.cos(angle) * range, ty + Math.sin(angle) * range, FLAME_FLASK)
         .setOrigin(0.5, 0.5)
-        .setScale(0.45)
+        .setScale(0.225)
         .setTint(0xffa86a)
         .setDepth(285);
       state!.flasks.push(shard);
@@ -81,8 +81,8 @@ export function showFirePotionThrown(
     }
     onArrived?.();
   }, (tween) => {
-    // Size 1 when thrown, biggest part-way through the flight.
-    flask.setScale(1 + 0.15 * Math.sin(Math.max(0, Math.min(1, tween.progress)) * Math.PI));
+    // Full tile when thrown, biggest part-way through the flight.
+    flask.setScale(0.5 + 0.075 * Math.sin(Math.max(0, Math.min(1, tween.progress)) * Math.PI));
   });
 }
 

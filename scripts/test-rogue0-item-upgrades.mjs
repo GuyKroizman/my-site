@@ -17,12 +17,13 @@ for (const equipSlot of ['weapon', 'armor', 'ring', 'artifact', 'consumable', 'j
         type: 'item', equipSlot, textureKey, identified, tile: 123, tint: 0xabc123,
       });
       let rendered;
-      const sprite = { x: 32, y: 48, setOrigin() {}, setDepth() {} };
+      const sprite = { x: 32, y: 48, scale: 1, setScale(value) { this.scale = value; }, setOrigin() {}, setDepth() {} };
       item.init({
         map: { tileToWorldX: x => x * 16, tileToWorldY: y => y * 16 },
         scene: { add: { sprite(...args) { rendered = args; return sprite; } }, tweens: { add() {} } },
       }, 2, 3);
       assert.deepEqual(rendered, [32, 48, item.spriteTextureKey, item.spriteFrame]);
+      assert.equal(sprite.scale, equipSlot === "ring" && !textureKey ? 0.5 : 1);
       assert.equal(sprite.tint, item.tint);
       assert.equal(item.identified, identified, 'drawing must not identify an item');
     }

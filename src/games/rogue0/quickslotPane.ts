@@ -1,4 +1,4 @@
-import { equipmentDensity } from './rendering';
+import { itemTextureDensity } from './rendering';
 import { isModalOpen, type GameContext } from './context';
 import { InventoryWindow } from './inventoryWindow';
 import Wand from './items/wand';
@@ -65,7 +65,7 @@ export class QuickslotPane {
       icon.setVisible(!!item);
       if (!item) { label.setText('+'); return; }
       icon.setTexture(item.spriteTextureKey, item.spriteFrame);
-      icon.setScale(1 / equipmentDensity(item.spriteTextureKey));
+      icon.setScale(1 / itemTextureDensity(item.spriteTextureKey));
       icon.clearTint();
       if (item.tint) icon.setTint(item.tint);
       label.setText(item instanceof Wand ? item.chargeBadge : item.count > 1 ? `${item.count}` : '');
