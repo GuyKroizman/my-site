@@ -637,7 +637,7 @@ const { BOSS_ARENA_DORMANCY } = Boss;
     'the Writhing Maw is placed by the floor spawner');
   // Exercise the scene's actual actor-sorting block without booting Phaser.
   const sorting = sceneSource.split('// Use interpolated sprite positions')[1]
-    .split('    updateHeroAnimation(')[0];
+    .split('// Animate the Warrior after sorting actors.')[0];
   const updateActors = new Function('worldDepth', sorting.slice(sorting.indexOf('    //')));
   const makeSprite = (y, alpha, size = 16) => ({
     x: 0, y, alpha, depth: 0,

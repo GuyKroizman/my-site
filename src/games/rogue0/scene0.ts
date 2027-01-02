@@ -19,7 +19,7 @@ import { dialogBubbleWrapWidth, layoutDialogBubble } from './dialogBubbleLayout'
 // of Infusion.
 export const CHASM_CHEST_GOLD = 150;
 
-import { generateHeroTexture, syncHeroFrame } from './heroAppearance';
+import { generateHeroTexture, drawWarrior } from './heroAppearance';
 import cultistArtUrl from './assets/monsters/cultist.png';
 import goblinArtUrl from './assets/monsters/goblin.png';
 import ghoulArtUrl from './assets/monsters/ghoul.png';
@@ -386,6 +386,7 @@ export class Scene0 extends Phaser.Scene {
   private bossArena?: { x: number; y: number };
   private cursor!: Phaser.GameObjects.Graphics;
   private dungeonZoom = 2;
+  private weaponGrip?: Phaser.GameObjects.Image;
   private labBackdrop?: ReturnType<typeof createLabBackdrop>;
   private labZoom?: number;
   private MIN_ZOOM = 0.2;
@@ -477,6 +478,7 @@ export class Scene0 extends Phaser.Scene {
   create() {
     generatePortalTexture(this);
     generateHeroTexture(this);
+    this.weaponGrip = this.add.image(0, 0, 'hero-color', 'grip-0').setOrigin(27 / 32, 32 / 44).setVisible(false);
     // Short procedural fallbacks cover slow or unsupported OGG decoding.
     void loadSfxBuffers({ ...DEATH_SOUNDS, ...cueSamples }).catch((error) => {
       console.warn('Sound clips could not be preloaded:', error);
@@ -1210,8 +1212,9 @@ export class Scene0 extends Phaser.Scene {
         ? (this.context.map?.tileToWorldY(entity.y) ?? entity.y * 16) : sprite.y;
       sprite.setDepth(worldDepth(footY, isItem ? 'item' : 'actor'));
     }
-    updateHeroAnimation(this.context.player, this.time.now);
-    syncHeroFrame(this.context.player?.sprite, this.context.player);
+    // Animate the Warrior after sorting actors.
+    const stride = updateHeroAnimation(this.context.player, this.time.now);
+    drawWarrior(this.context.player, this.weaponGrip, stride);
     updateHeroBurning(this, this.context.player, this.time.now);
     updateHeroChilled(this, this.context.player, this.time.now);
     updateHeroLevitating(this, this.context.player, this.time.now);

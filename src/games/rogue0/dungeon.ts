@@ -1320,9 +1320,10 @@ const dungeon = {
     }
     entity.moving = true;
 
-    context.scene.tweens.add({
+    const walk = context.scene.tweens.add({
       targets: entity.sprite!,
       onComplete: () => {
+        delete entity.walkTween;
         entity.moving = false;
         closeDoorBehind();
       },
@@ -1331,6 +1332,9 @@ const dungeon = {
       ease: "Linear",
       duration: 100
     });
+    if (entity === context.player && entity.moving && entering && !flying && destX === x && destY === y) {
+      entity.walkTween = walk;
+    }
   },
 
   // Returns a random walkable, unoccupied, feature-unblocked tile. Used by
@@ -1869,9 +1873,13 @@ const dungeon = {
     attacker.tweens += 1;
 
     if (!rangedAttack) {
-      context.scene.tweens.add({
+      const strike = attacker === context.player;
+      const dx = victim.x! - attacker.x!;
+      const dy = victim.y! - attacker.y!;
+      const tween = context.scene.tweens.add({
         targets: attacker.sprite!,
         onComplete: () => {
+          if (strike) delete attacker.meleePose;
           attacker.sprite!.x = context.map!.tileToWorldX(attacker.x!)!;
           attacker.sprite!.y = context.map!.tileToWorldY(attacker.y!)!;
           attacker.moving = false;
@@ -1885,14 +1893,16 @@ const dungeon = {
             damageType
           );
         },
-        x: context.map.tileToWorldX(victim.x!)!,
-        y: context.map.tileToWorldY(victim.y!)!,
+        // Leave room between combatants for the Warrior's extended weapon.
+        x: strike ? attacker.sprite!.x + 4 * Math.sign(dx) : context.map.tileToWorldX(victim.x!)!,
+        y: strike ? attacker.sprite!.y + 4 * Math.sign(dy) : context.map.tileToWorldY(victim.y!)!,
         ease: "Power2",
         hold: 0,
         duration: 50,
         delay: 0,
         yoyo: true
       });
+      if (strike && attacker.moving) attacker.meleePose = { dx, dy, tween };
     } else {
       const x = context.map.tileToWorldX(attacker.x!)!;
       const y = context.map.tileToWorldY(attacker.y!)!;

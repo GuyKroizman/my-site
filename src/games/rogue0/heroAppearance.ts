@@ -27,7 +27,12 @@ const fabrics = [
   [0x34385c, 0x617db2, 0xe2f5ff],
 ];
 
-export function heroPixels(armor: number, hand: number) {
+export function heroPixels(
+  armor: number,
+  hand: number,
+  layer: 'idle' | 'grip' | 'body' = 'idle',
+  stride = 0,
+) {
   const pixels = Array<number>(width * height).fill(-1);
   const ink = 0x191423,
     skin = 0xe78d56,
@@ -35,8 +40,15 @@ export function heroPixels(armor: number, hand: number) {
     shade = 0x983f31;
   const [dark, mid, bright] = fabrics[armor];
   const gold = 0xf6b344;
+  // Pivot the blade around the hand, keeping the widest axe inside its frame.
+  let swingingWeapon = false;
+  const swing = Math.abs(stride);
   function box(x: number, y: number, w: number, h: number, color: number) {
-    for (let row = y; row < y + h; row++) pixels.fill(color, row * width + x, row * width + x + w);
+    for (let row = y; row < y + h; row++) {
+      const lean = swingingWeapon && hand !== 5 ? Math.round(((32 - row) * stride) / 26) : 0;
+      const start = (row + (swingingWeapon ? stride : 0)) * width + x - Math.max(0, lean);
+      pixels.fill(color, start, start + w);
+    }
   }
   function bevel(x: number, y: number, w: number, h: number, low: number, base: number, high: number) {
     box(x, y, w, h, low);
@@ -46,8 +58,18 @@ export function heroPixels(armor: number, hand: number) {
   }
   // Spread stance, ragged hem and tied waist.
   for (const x of [8, 17]) {
-    bevel(x, 32, 6, 9, 0x372235, 0x664039, 0x996046);
-    bevel(x, 39, 8, 4, 0x31202b, armor >= 2 ? 0x81452a : skin, armor >= 2 ? 0xd28147 : light);
+    const lifted = x === 8 ? stride > 0 : stride < 0;
+    const step = lifted ? swing : -swing;
+    bevel(x + step, 32, 6, 9 - step, 0x372235, 0x664039, 0x996046);
+    bevel(
+      x + step,
+      39 - Math.max(0, step),
+      8,
+      4,
+      0x31202b,
+      armor >= 2 ? 0x81452a : skin,
+      armor >= 2 ? 0xd28147 : light,
+    );
   }
   bevel(8, 19, 15, 16, dark, mid, bright);
   box(7, 31, 17, 4, dark);
@@ -76,12 +98,13 @@ export function heroPixels(armor: number, hand: number) {
   box(16, 29, 2, 1, dark);
   if (!armor) box(14, 30, 2, 5, bright);
   for (const x of [4, 21]) {
-    bevel(x, 23, 6, 9, shade, skin, light);
+    const offset = x === 4 ? -stride : stride;
+    bevel(x, 23, 6, 9 + offset, shade, skin, light);
     bevel(x, 20, 6, armor ? 7 : 5, dark, mid, bright);
     if (armor >= 2) {
       bevel(x - 1, 19, 8, 6, dark, mid, bright);
       box(x, 24, 6, 1, armor >= 4 ? gold : dark);
-      bevel(x, 26, 6, 5, dark, mid, bright);
+      bevel(x, 26 + offset, 6, 5, dark, mid, bright);
     }
   }
   // Face and tousled dark hair remain visible under open helmets.
@@ -134,7 +157,10 @@ export function heroPixels(armor: number, hand: number) {
       pixels.copyWithin(start, start + 2, start + width);
     }
   }
+  const gripOnly = layer === 'grip';
+  if (gripOnly) pixels.fill(-1);
   if (hand) {
+    swingingWeapon = true;
     const top = [0, 20, 13, 11, 4, 7][hand];
     box(26, top + 2, 2, 34 - top, 0x743825);
     box(26, 34, 2, 2, gold);
@@ -158,7 +184,9 @@ export function heroPixels(armor: number, hand: number) {
       box(24, 27, 6, 1, gold);
     }
   }
-  for (const x of [4, hand ? 24 : 21]) bevel(x, 30, 6, 5, shade, skin, light);
+  swingingWeapon = false;
+  if (!gripOnly) bevel(4 + stride, 30 - stride, 6, 5, shade, skin, light);
+  if (layer !== 'body') bevel(hand || gripOnly ? 24 : 21 - stride, 30 + stride, 6, 5, shade, skin, light);
   // A one-pixel silhouette separates the sprite from lit and dark tiles.
   const result = pixels.slice();
   pixels.forEach((color, i) => {
@@ -170,19 +198,91 @@ export function heroPixels(armor: number, hand: number) {
 
 export function generateHeroTexture(scene: Phaser.Scene) {
   if (scene.textures.exists('hero-color')) return;
-  const texture = scene.textures.createCanvas('hero-color', width * columns, height * fabrics.length);
+  const strides = [0, 1, 2, -1, -2];
+  const rows = strides.length * fabrics.length;
+  const texture = scene.textures.createCanvas('hero-color', width * columns, height * (rows + 2));
   if (!texture) return;
   const ctx = texture.getContext();
-  for (let row = 0; row < fabrics.length; row++) {
-    for (let col = 0; col < columns; col++) {
-      const image = ctx.createImageData(width, height);
-      heroPixels(row, col).forEach((color, i) => {
-        if (color < 0) return;
-        image.data.set([color >> 16, (color >> 8) & 255, color & 255, 255], i * 4);
-      });
-      ctx.putImageData(image, col * width, row * height);
-      texture.add(String(row * columns + col), 0, col * width, row * height, width, height);
+  const addFrame = (name: string, row: number, col: number, pixels: number[]) => {
+    const image = ctx.createImageData(width, height);
+    pixels.forEach((color, i) => {
+      if (color < 0) return;
+      image.data.set([color >> 16, (color >> 8) & 255, color & 255, 255], i * 4);
+    });
+    ctx.putImageData(image, col * width, row * height);
+    texture.add(name, 0, col * width, row * height, width, height);
+  };
+  strides.forEach((stride, index) => {
+    for (let armor = 0; armor < fabrics.length; armor++) {
+      for (let hand = 0; hand < columns; hand++) {
+        const frame = armor * columns + hand;
+        addFrame(
+          stride ? walkFrame(frame, stride) : String(frame),
+          index * fabrics.length + armor,
+          hand,
+          heroPixels(armor, hand, 'idle', stride),
+        );
+      }
     }
+  });
+  for (let col = 0; col < columns; col++) {
+    addFrame('grip-' + col, rows, col, heroPixels(0, col, 'grip'));
+    addFrame('body-' + col, rows + 1, col, heroPixels(col, 0, 'body'));
   }
   texture.refresh();
+}
+
+// The blade points up at rest. Local angles are measured clockwise from up,
+// then mirrored for left-facing attacks. Each swing crosses its target before recovery.
+export function strikePose(tier: number, dx: number, dy: number, progress: number) {
+  const aim = Math.atan2(dy, Math.abs(dx));
+  const target = aim + Math.PI / 2;
+  const thrust = tier <= 1;
+  const impact = [0.45, 0.37, 0.46, 0.49, 0.54, 0.59][tier];
+  const reach = [2.5, 2.5, 2, 2, 1, 1][tier];
+  const arc = [0, 0, 0.85, 1.2, 1.55, 1.95][tier];
+  const t = Math.min(1, Math.max(0, progress));
+  const extension = t < impact ? t / impact : (1 - t) / (1 - impact);
+  const sweep = Math.max(-1, Math.min(1, (t - impact) / 0.24));
+  const recovery = Math.max(0, (t - 0.78) / 0.22);
+  const angle = thrust ? target : (target + arc * sweep) * (1 - recovery);
+  const lift = tier === 5 ? 5 * Math.max(0, 1 - t / impact) : 0;
+  return {
+    angle,
+    x: 4 + reach * extension * Math.cos(aim),
+    y: Math.min(11, 9 + (reach + 2) * extension * Math.sin(aim) - lift - (thrust ? 0 : 2 * extension)),
+  };
+}
+
+function walkFrame(frame: number, stride: number) {
+  return 'walk-' + frame + ':' + stride;
+}
+
+export function drawWarrior(hero?: BasicHero, grip?: Phaser.GameObjects.Image, stride = 0) {
+  const sprite = hero?.sprite;
+  const strike = hero?.meleePose;
+  if (!hero || !sprite || !strike || !grip || !hero.moving || hero.healthPoints <= 0) {
+    grip?.setVisible(false);
+    if (stride && sprite && hero) {
+      const frame = walkFrame(heroFrame(hero), stride);
+      if (sprite.frame.name !== frame) sprite.setFrame(frame, false, false);
+    } else {
+      syncHeroFrame(sprite, hero);
+    }
+    return;
+  }
+  const tier = hero.weapon?.tier ?? 0;
+  const body = 'body-' + (hero.armor?.tier ?? 0);
+  if (sprite.frame.name !== body) sprite.setFrame(body, false, false);
+  const pose = strikePose(tier, strike.dx, strike.dy, strike.tween.totalProgress);
+  const side = sprite.flipX ? -1 : 1;
+  // Mirror about the hand pivot. flipX would reflect the artwork around the frame centre.
+  grip
+    .setFrame('grip-' + tier, false, false)
+    .setScale(side * sprite.scaleX, sprite.scaleY)
+    .setRotation(side * pose.angle)
+    .setPosition(sprite.x + 8 + side * pose.x, sprite.y + pose.y)
+    .setDepth(sprite.depth + 0.01)
+    .setAlpha(sprite.alpha)
+    .setVisible(sprite.visible);
 }

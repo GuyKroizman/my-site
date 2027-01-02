@@ -1,15 +1,36 @@
 import type { Entity } from './entity';
 
 // Presentation clock only: never consume gameplay RNG or schedule world actions.
-const poses = new WeakMap<object, { x: number; y: number; idleSince: number; distance: number; facingLeft: boolean; originX: number; originY: number }>();
+const poses = new WeakMap<
+  object,
+  {
+    x: number;
+    y: number;
+    idleSince: number;
+    distance: number;
+    foot: number;
+    walk?: Phaser.Tweens.Tween;
+    facingLeft: boolean;
+    originX: number;
+    originY: number;
+  }
+>();
 
-export function updateHeroAnimation(hero: Entity | undefined, now: number): void {
+export function updateHeroAnimation(hero: Entity | undefined, now: number): number {
   const sprite = hero?.sprite;
-  if (!hero || !sprite || hero.healthPoints <= 0) return;
+  if (!hero || !sprite || hero.healthPoints <= 0) return 0;
   let pose = poses.get(sprite);
   if (!pose) {
-    pose = { x: sprite.x, y: sprite.y, idleSince: now, distance: 0,
-      facingLeft: sprite.flipX, originX: sprite.displayOriginX, originY: sprite.displayOriginY };
+    pose = {
+      x: sprite.x,
+      y: sprite.y,
+      idleSince: now,
+      distance: 0,
+      foot: -1,
+      facingLeft: sprite.flipX,
+      originX: sprite.displayOriginX,
+      originY: sprite.displayOriginY,
+    };
     poses.set(sprite, pose);
   }
   const dx = sprite.x - pose.x;
@@ -17,12 +38,30 @@ export function updateHeroAnimation(hero: Entity | undefined, now: number): void
   pose.x = sprite.x;
   pose.y = sprite.y;
   let lift = 0;
-  if (hero.moving) {
+  let stride = 0;
+  if (!hero.walkTween) pose.walk = undefined;
+  if (hero.meleePose) {
+    if (hero.meleePose.dx) pose.facingLeft = hero.meleePose.dx < 0;
+    pose.distance = 0;
+    pose.idleSince = now;
+    sprite.setFlipX(pose.facingLeft);
+  } else if (hero.moving) {
     if (dx !== 0) pose.facingLeft = dx < 0;
     // One small, pixel-snapped footfall per tile. Offset the drawing origin,
     // not position: movement tweens and camera tracking stay untouched.
-    pose.distance += Math.hypot(dx, dy);
-    lift = Math.round(Math.abs(Math.sin(pose.distance / 16 * Math.PI)) * 2);
+    if (hero.walkTween) {
+      // A diagonal move takes the same time as a cardinal move. Alternate
+      // feet by completed tiles, even when input pauses between turns.
+      if (pose.walk !== hero.walkTween) {
+        pose.walk = hero.walkTween;
+        pose.foot *= -1;
+      }
+      pose.distance = 16 * hero.walkTween.totalProgress;
+    } else {
+      pose.distance += Math.hypot(dx, dy);
+    }
+    lift = Math.round(Math.abs(Math.sin((pose.distance / 16) * Math.PI)) * 2);
+    if (hero.walkTween) stride = pose.foot * lift;
     pose.idleSince = now;
     sprite.setFlipX(pose.facingLeft);
   } else if (hero.tweens > 0 || dx !== 0 || dy !== 0) {
@@ -37,4 +76,5 @@ export function updateHeroAnimation(hero: Entity | undefined, now: number): void
     sprite.setFlipX(idle >= 2600 && idle < 3900 ? !pose.facingLeft : pose.facingLeft);
   }
   sprite.setDisplayOrigin(pose.originX, pose.originY + lift);
+  return stride;
 }
