@@ -284,21 +284,22 @@ function walkFrame(frame: number, stride: number, direction: Direction = 'front'
   return direction === 'front' ? 'walk-' + frame + ':' + stride : 'walk-' + direction + '-' + frame + ':' + stride;
 }
 
+// Keep the face visible while movement mirrors the pose and attacks aim the weapon.
 export function drawWarrior(hero?: BasicHero, grip?: Phaser.GameObjects.Image, stride = 0) {
   const sprite = hero?.sprite;
   const strike = hero?.meleePose;
   if (!hero || !sprite || !strike || !grip || !hero.moving || hero.healthPoints <= 0) {
     grip?.setVisible(false);
     if (stride && sprite && hero) {
-      const frame = walkFrame(heroFrame(hero), stride, hero.direction ?? 'front');
+      const frame = walkFrame(heroFrame(hero), stride);
       if (sprite.frame.name !== frame) sprite.setFrame(frame, false, false);
     } else {
-      syncHeroFrame(sprite, hero, hero?.direction ?? 'front');
+      syncHeroFrame(sprite, hero);
     }
     return;
   }
   const tier = hero.weapon?.tier ?? 0;
-  const body = directionFrame('body-' + (hero.armor?.tier ?? 0), hero.direction ?? 'front');
+  const body = 'body-' + (hero.armor?.tier ?? 0);
   if (sprite.frame.name !== body) sprite.setFrame(body, false, false);
   const pose = strikePose(tier, strike.dx, strike.dy, strike.tween.totalProgress);
   const side = sprite.flipX ? -1 : 1;

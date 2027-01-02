@@ -95,11 +95,11 @@ drawWarrior(fighter, grip);
 assert.equal(grip.key, 'grip-5');
 assert.equal(grip.scaleX, -0.5);
 assert.equal(grip.angle, -Math.PI / 2);
-assert.equal(fighter.sprite.frame.name, 'side-body-3');
+assert.equal(fighter.sprite.frame.name, 'body-3');
 delete fighter.meleePose;
 drawWarrior(fighter, grip);
 assert.equal(grip.visible, false);
-assert.equal(fighter.sprite.frame.name, 'side-23');
+assert.equal(fighter.sprite.frame.name, '23');
 assert.equal(strikePose(1, 1, 0, 0.37).angle, Math.PI / 2);
 assert.ok(strikePose(1, 1, 0, 0.37).x > strikePose(1, 1, 0, 0).x);
 assert.ok(strikePose(5, 1, 0, 0).y < strikePose(5, 1, 0, 0.59).y);
@@ -125,14 +125,13 @@ for (const side of [1, -1]) {
     const stride = update(walker, 100 * progress + (side === 1 ? 0 : 500));
     assert.equal(stride, side * lift);
     drawWarrior(walker, grip, stride);
-    const facing = side === 1 ? '' : 'side-';
-    assert.equal(walker.sprite.frame.name, 'walk-' + facing + '23:' + stride);
+    assert.equal(walker.sprite.frame.name, 'walk-23:' + stride);
     assert.equal(grip.visible, false);
   }
   delete walker.walkTween;
   walker.moving = false;
   drawWarrior(walker, grip, update(walker, side === 1 ? 100 : 600));
-  assert.equal(walker.sprite.frame.name, side === 1 ? '23' : 'side-23');
+  assert.equal(walker.sprite.frame.name, '23');
   assert.equal(walker.sprite.displayOriginY, 0);
 }
 walker.moving = true;
@@ -150,3 +149,17 @@ for (let armor = 0; armor < 6; armor++) {
   }
 }
 console.log('Warrior alternating steps, 36 loadouts, melee direction, grip, recoil and recovery passed');
+
+
+// The Warrior's face stays visible regardless of movement or attack direction.
+for (const direction of ['front', 'back', 'side']) {
+  fighter.direction = direction;
+  drawWarrior(fighter, grip, 1);
+  assert.equal(fighter.sprite.frame.name, 'walk-23:1');
+  drawWarrior(fighter, grip);
+  assert.equal(fighter.sprite.frame.name, '23');
+  fighter.meleePose = { dx: 0, dy: -1, tween: { totalProgress: 0.5 } };
+  drawWarrior(fighter, grip);
+  assert.equal(fighter.sprite.frame.name, 'body-3');
+  delete fighter.meleePose;
+}
