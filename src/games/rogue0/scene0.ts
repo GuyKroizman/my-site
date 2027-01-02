@@ -2929,7 +2929,7 @@ export class Scene0 extends Phaser.Scene {
       // is inset and the sprite origin must be shifted to match.
       const flatOrigin = state.feature === 'chasm' ? CHASM_MARGIN / CHASM_SIZE : 0;
       // Reconciliation reuses sprites when features change, so reset both axes.
-      sprite.scale = state.feature === 'door' || state.feature === 'grass' || state.feature === 'water' || state.feature === 'ice' ? 0.5 : 1;
+      sprite.scale = state.feature === 'trap' || state.feature === 'door' || state.feature === 'grass' || state.feature === 'water' || state.feature === 'ice' ? 0.5 : 1;
       sprite.setOrigin(flatOrigin, upright ? actorOriginY(sprite.height * sprite.scale) : flatOrigin);
       sprite.setDepth(upright ? worldDepth(sprite.y, 'terrain')
         : state.feature === 'chasm' ? CHASM_SURFACE_DEPTH : 0);
@@ -3021,6 +3021,7 @@ export class Scene0 extends Phaser.Scene {
       .setOrigin(0, raised ? UPRIGHT_LIFT / 16 : 0)
       .setDepth(raised ? worldDepth(y * 16, 'terrain') + 0.02 : 0.3)
       .setVisible(this.seen[y]?.[x] === true);
+    sprite.scale = 0.5;
     this.wallDecals.set(key, { sprite, raised });
   }
 
@@ -3060,29 +3061,50 @@ export class Scene0 extends Phaser.Scene {
     const sealed = bossSealsFloor(this.context);
     const upstairsSealed = sealed || this.isFactoryUpstairsLocked();
     this.factoryUpstairsLockedShown = upstairsSealed;
-    const color = sealed ? 0xd9534f : 0x918b94;
-    const wx = this.context.map.tileToWorldX(x)!;
-    const wy = this.context.map.tileToWorldY(y)!;
-
-    const g = this.add.graphics();
-    g.fillStyle(color, 1);
-    // Descending staircase drawn as narrowing steps.
-    g.fillRect(wx + 3, wy + 3, 10, 2);
-    g.fillRect(wx + 3, wy + 6, 8, 2);
-    g.fillRect(wx + 3, wy + 9, 6, 2);
-    g.fillRect(wx + 3, wy + 12, 4, 1);
-    g.setDepth(0.5);
-    this.stairsLabel = g;
+    this.stairsLabel = this.drawStairway(x, y, false, sealed);
     if (this.context.floor === 0) return;
-    const ux = this.context.map.tileToWorldX(this.context.upstairsX!)!;
-    const uy = this.context.map.tileToWorldY(this.context.upstairsY!)!;
-    const up = this.add.graphics().setDepth(0.5);
-    up.fillStyle(upstairsSealed ? 0xd9534f : color, 1);
-    up.fillRect(ux + 3, uy + 3, 4, 1);
-    up.fillRect(ux + 3, uy + 5, 6, 2);
-    up.fillRect(ux + 3, uy + 8, 8, 2);
-    up.fillRect(ux + 3, uy + 11, 10, 2);
-    this.upstairsLabel = up;
+    this.upstairsLabel = this.drawStairway(this.context.upstairsX!, this.context.upstairsY!, true, upstairsSealed);
+  }
+
+  private drawStairway(x: number, y: number, ascending: boolean, sealed: boolean) {
+    const wx = this.context.map!.tileToWorldX(x)!;
+    const wy = this.context.map!.tileToWorldY(y)!;
+    const g = this.add.graphics().setDepth(0.5);
+    // Draw on a 32px grid inside a single 16-unit tile. The treads narrow
+    // towards the far end, while the bright nosing stays on the upper edge.
+    const rect = (color: number, u: number, v: number, w: number, h: number) => {
+      g.fillStyle(color, 1);
+      g.fillRect(wx + u / 2, wy + v / 2, w / 2, h / 2);
+    };
+    const tread = sealed ? 0xd9534f : 0x9d98ac;
+    const edge = sealed ? 0xffab7d : 0xe0deea;
+    const riser = sealed ? 0x802a38 : 0x514e6a;
+    rect(0x171524, 2, 2, 28, 28);
+    rect(0x302e43, 3, 3, 26, 26);
+    rect(0x100f1c, 5, 4, 22, 24);
+    for (let i = 0; i < 5; i++) {
+      const inset = 4 + (ascending ? 4 - i : i) * 2;
+      const y = 4 + i * 5;
+      rect(riser, inset, y, 32 - inset * 2, 4);
+      rect(tread, inset, y, 32 - inset * 2, 3);
+      rect(edge, inset, y, 31 - inset * 2, 1);
+      rect(riser, inset + 2, y + 1, 1, 2);
+    }
+    // A directional chevron or an explicit padlock also works without colour.
+    rect(0x211d30, 10, 10, 12, 12);
+    if (sealed) {
+      rect(edge, 13, 11, 6, 6);
+      rect(0x211d30, 14, 12, 4, 4);
+      rect(tread, 12, 15, 8, 6);
+      rect(0x351429, 15, 17, 2, 3);
+    } else {
+      for (let i = 0; i <= 4; i++) {
+        const y = ascending ? 12 + i : 17 - i;
+        rect(0xffdb77, 15 - i, y, 2, 3);
+        rect(0xffdb77, 15 + i, y, 2, 3);
+      }
+    }
+    return g;
   }
 
   // Premade scenario setups: a named arrangement layered onto the generated

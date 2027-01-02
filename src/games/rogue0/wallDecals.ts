@@ -1,3 +1,4 @@
+import { reliefImage } from './pixelRelief.ts';
 // Sparse decoration for raised wall faces.
 //
 // Walls repeat one 16x16 face per theme, which reads as wallpaper over a long
@@ -344,24 +345,19 @@ export function generateWallDecalTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists(DECAL_TEXTURE)) return;
   const columns = 8;
   const rows = Math.ceil(DECAL_FRAMES.length / columns);
-  const texture = scene.textures.createCanvas(DECAL_TEXTURE, columns * SIZE, rows * SIZE);
+  const frameSize = SIZE * 2;
+  const texture = scene.textures.createCanvas(DECAL_TEXTURE, columns * frameSize, rows * frameSize);
   if (!texture) return;
   const context = texture.getContext();
   for (const entry of DECAL_FRAMES) {
-    const image = context.createImageData(SIZE, SIZE);
     const pixels = 'special' in entry
       ? bootRitualMuralPixels()
       : decalPixels(entry.theme, entry.kind, entry.variant);
-    pixels.forEach((color, i) => {
-      image.data[i * 4] = color < 0 ? 0 : color >> 16;
-      image.data[i * 4 + 1] = color < 0 ? 0 : (color >> 8) & 255;
-      image.data[i * 4 + 2] = color < 0 ? 0 : color & 255;
-      image.data[i * 4 + 3] = color < 0 ? 0 : 255;
-    });
-    const x = (entry.frame % columns) * SIZE;
-    const y = Math.floor(entry.frame / columns) * SIZE;
+    const image = reliefImage(context, SIZE, pixels);
+    const x = (entry.frame % columns) * frameSize;
+    const y = Math.floor(entry.frame / columns) * frameSize;
     context.putImageData(image, x, y);
-    texture.add(entry.frame, 0, x, y, SIZE, SIZE);
+    texture.add(entry.frame, 0, x, y, frameSize, frameSize);
   }
   texture.refresh();
 }

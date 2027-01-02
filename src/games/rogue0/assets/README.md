@@ -13,7 +13,7 @@ location: e.g.
 | `weapons/` | `dagger.png`, `shortsword.png`, `falchion.png`, `greatsword.png`, `greataxe.png` (tiers 1–5) | `weapon-<filename without extension>` |
 | `armor/` | `cloth-armor.png`, `leather-armor.png`, `mail-armor.png`, `scale-armor.png`, `plate-armor.png` (tiers 1–5) | `armor-cloth`, `armor-leather`, `armor-mail`, `armor-scale`, `armor-plate` |
 | `items/` | `antidote.png`, `chalice-of-nutrition.png`, `fang-of-the-beast.png` | texture named after the file |
-| `items/scrolls/` | `scroll.png` (unknown scroll) + `scroll_1.png`…`scroll_11.png` | `unknown-scroll`, `scroll_1`…`scroll_11` |
+| `items/scrolls/` | `scroll.png` (unknown scroll) + `scroll_1.png`…`scroll_11.png` (32×32) | `unknown-scroll`, `scroll_1`…`scroll_11` |
 | `icons/` | `status-icons.png` (24×648 sheet: one 24px frame per effect in `STATUS_ICON_IDS` order, unknown frame last), `stat-icons.png` (24×144 sheet: strength, level, xp, hp, suppression = antidote artwork, gold = pile-of-coins artwork) | `status-icons`, `stat-icons` (spritesheets) |
 | `terrain/` | `stone-tiles.png`, `crypt-tiles.png`, `sandstone-tiles.png`, `crystal-tiles.png`, `volcanic-tiles.png` (32px frames for every theme), `tall-grass-0.png`…`tall-grass-2.png` | `<theme>-tiles`, `tall-grass-<n>` |
 | `scenes/` | `shop.png` (store background) | `shop-background` |

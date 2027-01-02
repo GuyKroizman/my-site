@@ -236,7 +236,7 @@ const pane = Object.assign(Object.create(QuickslotPane.prototype), {
   context: { player: { quickslotItem: () => displayed } }, slots: [{ icon, label }],
 });
 for (const identified of [false, true]) {
-  for (const [key, frame] of [['weapon-dagger', 0], ['armor-mail', 0], ['wand-fire', 0], ['ring-0', 0], ['potion-1', 0], ['custom-item', 0], ['tiles', 123]]) {
+  for (const [key, frame] of [['weapon-dagger', 0], ['armor-mail', 0], ['wand-fire', 0], ['ring-0', 0], ['potion-1', 0], ['scroll_1', 0], ['custom-item', 0], ['tiles', 123]]) {
     displayed = Object.freeze({ identified, count: 2, tint: 0xabc123,
       spriteTextureKey: key, spriteFrame: frame, unidentifiedTextureKey: 'wrong-placeholder' });
     pane.refresh();

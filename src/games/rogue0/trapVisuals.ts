@@ -1,3 +1,4 @@
+import { reliefImage } from './pixelRelief.ts';
 import type Phaser from 'phaser';
 import type { TrapKind } from './tiles';
 
@@ -271,22 +272,17 @@ export const TRAP_FRAME_COUNT = TRAP_KINDS.length * 2;
 
 export function generateTrapTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists(TRAP_TEXTURE)) return;
-  const texture = scene.textures.createCanvas(TRAP_TEXTURE, SIZE, SIZE * TRAP_FRAME_COUNT);
+  const frameSize = SIZE * 2;
+  const texture = scene.textures.createCanvas(TRAP_TEXTURE, frameSize, frameSize * TRAP_FRAME_COUNT);
   if (!texture) return;
   const context = texture.getContext();
   for (const kind of TRAP_KINDS) {
     for (const spent of [false, true]) {
       const frame = trapFrame(kind, spent);
-      const image = context.createImageData(SIZE, SIZE);
-      trapPixels(kind, spent).forEach((color, i) => {
-        image.data[i * 4] = color < 0 ? 0 : color >> 16;
-        image.data[i * 4 + 1] = color < 0 ? 0 : (color >> 8) & 255;
-        image.data[i * 4 + 2] = color < 0 ? 0 : color & 255;
-        image.data[i * 4 + 3] = color < 0 ? 0 : 255;
-      });
-      const y = frame * SIZE;
+      const image = reliefImage(context, SIZE, trapPixels(kind, spent));
+      const y = frame * frameSize;
       context.putImageData(image, 0, y);
-      texture.add(frame, 0, 0, y, SIZE, SIZE);
+      texture.add(frame, 0, 0, y, frameSize, frameSize);
     }
   }
   texture.refresh();

@@ -13,7 +13,7 @@ export type FloorItemView = { scale: number; centred: boolean };
 export function itemTextureDensity(key?: string): number {
   if (!key) return 1;
   if (key === 'chest-closed' || key.startsWith('weapon-') || key.startsWith('armor-')) return 2;
-  if (/^(potion|ring)-\d+$/.test(key) || /^unknown-(potion|ring|wand)$/.test(key)) return 2;
+  if (/^scroll_\d+$/.test(key) || /^(potion|ring)-\d+$/.test(key) || /^unknown-(potion|ring|wand|scroll)$/.test(key)) return 2;
   return /^wand-(fire|ice|shock|magic)$/.test(key) ? 2 : 1;
 }
 

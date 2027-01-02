@@ -1,6 +1,7 @@
 import { recordTestRun } from './rogue0-test-history.mjs';
 recordTestRun('item-art');
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { generatePotionTextures, generateUnknownItemTextures } from '../src/games/rogue0/potionTextures.ts';
 import { generateRingTextures } from '../src/games/rogue0/ringTextures.ts';
 import { floorItemInset, floorItemView, itemTextureDensity } from '../src/games/rogue0/rendering.ts';
@@ -46,4 +47,16 @@ for (const [category, variants] of [
   }
   assert.equal(artwork.size, variants.length + 1, 'each appearance has a distinct colour');
 }
-console.log('Potion, ring and wand artwork, identification silhouettes and floor placement passed');
+const scrolls = new Set();
+for (let n = 0; n <= 11; n++) {
+  const key = n ? `scroll_${n}` : 'unknown-scroll';
+  const file = n ? key : 'scroll';
+  const png = readFileSync(`src/games/rogue0/assets/items/scrolls/${file}.png`);
+  assert.equal(png.readUInt32BE(16), 32);
+  assert.equal(png.readUInt32BE(20), 32);
+  assert.equal(png[25], 6);
+  assert.deepEqual(floorItemView(key), { scale: 0.5, centred: false });
+  scrolls.add(png.toString('base64'));
+}
+assert.equal(scrolls.size, 12, 'the fallback and eleven scroll appearances are distinct');
+console.log('Potion, ring, scroll and wand artwork, identification silhouettes and floor placement passed');

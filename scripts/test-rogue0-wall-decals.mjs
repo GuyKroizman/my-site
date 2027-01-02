@@ -11,6 +11,7 @@ import { dungeonThemeName, dungeonTheme } from '../src/games/rogue0/dungeonTheme
 const THEMES = ['stone', 'crypt', 'sandstone', 'crystal', 'volcanic'];
 const KINDS = ['crack', 'vine', 'ore', 'bones', 'moss', 'stain'];
 const SIZE = 16;
+const FRAME_SIZE = 32;
 const THEMED_FRAMES = DECAL_FRAMES.filter((f) => 'theme' in f);
 const MURAL = DECAL_FRAMES.find((f) => f.special === 'boot-ritual-mural' || f.special === 'shoe-ritual-mural');
 
@@ -137,12 +138,12 @@ const scene = {
       createCalls++;
       assert.equal(key, DECAL_TEXTURE);
       const columns = 8;
-      assert.equal(width, columns * SIZE);
-      assert.equal(height, Math.ceil(DECAL_FRAMES.length / columns) * SIZE);
+      assert.equal(width, columns * FRAME_SIZE);
+      assert.equal(height, Math.ceil(DECAL_FRAMES.length / columns) * FRAME_SIZE);
       exists = true;
       return {
         getContext: () => ({
-          createImageData: () => ({ data: new Uint8ClampedArray(SIZE * SIZE * 4) }),
+          createImageData: () => ({ data: new Uint8ClampedArray(FRAME_SIZE * FRAME_SIZE * 4) }),
           putImageData(image) {
             writes++;
             assert.ok(image.data.every((v, i) => i % 4 === 3 ? v === 0 || v === 255 : true));
@@ -162,7 +163,7 @@ assert.equal(writes, DECAL_FRAMES.length);
 assert.equal(refreshes, 1);
 assert.equal(added.length, DECAL_FRAMES.length);
 assert.deepEqual(added.map((a) => a[0]), DECAL_FRAMES.map((f) => f.frame));
-assert.ok(added.every(([, source, , , w, h]) => source === 0 && w === SIZE && h === SIZE));
+assert.ok(added.every(([, source, , , w, h]) => source === 0 && w === FRAME_SIZE && h === FRAME_SIZE));
 assert.equal(new Set(added.map(([, , x, y]) => `${x},${y}`)).size, DECAL_FRAMES.length, 'frames do not overlap in the atlas');
 
 // --- scene wiring ----------------------------------------------------------

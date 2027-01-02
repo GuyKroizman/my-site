@@ -9,6 +9,7 @@ const {
   trapPixels, trapFrame, generateTrapTextures
 } = visuals;
 const SIZE = 16;
+const FRAME_SIZE = 32;
 const GLYPH_ORIGIN = 3;
 const GLYPH_SIZE = 10;
 
@@ -129,11 +130,11 @@ const scene = {
     exists: (key) => key === TRAP_TEXTURE && exists,
     createCanvas(key, width, height) {
       assert.equal(key, TRAP_TEXTURE);
-      assert.deepEqual([width, height], [SIZE, SIZE * TRAP_FRAME_COUNT]);
+      assert.deepEqual([width, height], [FRAME_SIZE, FRAME_SIZE * TRAP_FRAME_COUNT]);
       exists = true;
       return {
         getContext: () => ({
-          createImageData: () => ({ data: new Uint8ClampedArray(SIZE * SIZE * 4) }),
+          createImageData: () => ({ data: new Uint8ClampedArray(FRAME_SIZE * FRAME_SIZE * 4) }),
           putImageData(image, x, y) {
             writes++;
             assert.equal(x, 0);
@@ -153,8 +154,8 @@ assert.equal(writes, TRAP_FRAME_COUNT);
 assert.equal(refreshes, 1, 'the canvas is built once per texture cache');
 for (const [id, [x, y, w, h]] of atlas) {
   assert.equal(x, 0);
-  assert.equal(y, id * SIZE);
-  assert.deepEqual([w, h], [SIZE, SIZE]);
+  assert.equal(y, id * FRAME_SIZE);
+  assert.deepEqual([w, h], [FRAME_SIZE, FRAME_SIZE]);
 }
 
 // --- scene wiring ---------------------------------------------------------
@@ -176,6 +177,7 @@ Object.assign(s, { context: { map: { tileToWorldX: (x) => x * 16, tileToWorldY: 
   featureSprites: new Map(), wallSprites: new Map(), seen: [], lastWaterStep: -1 });
 
 s.syncFeatures();
+assert.equal(sprite.scale, 0.5);
 assert.equal(sprite.texture, TRAP_TEXTURE, 'traps draw from the plate atlas');
 assert.equal(sprite.frame, trapFrame('fire', false), 'an armed fire trap shows its own glyph');
 assert.equal(sprite.tint, 0xffffff, 'kind identity no longer rides on a tint');

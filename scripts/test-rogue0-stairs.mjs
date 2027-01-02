@@ -55,6 +55,37 @@ const { Scene0 } = loadLogic('src/games/rogue0/scene0.ts', {
   removeEntity: () => { deaths++; }, Skeleton: TrapSkeleton, isBossFloor, bossSealsFloor,
   woundDamageForFloor, applyEffect, createWoundedEffect,
 });
+// The stair artwork occupies one tile, keeps the two directions distinct,
+// and marks a factory entrance lock independently of the downstairs.
+{
+  const room = Object.create(Scene0.prototype);
+  room.context = { floor: 2, upstairsX: 1, upstairsY: 3,
+    map: { tileToWorldX: x => x * 16, tileToWorldY: y => y * 16 } };
+  room.add = { graphics: () => ({
+    marks: [],
+    setDepth(depth) { this.depth = depth; return this; },
+    fillStyle(ink) { this.ink = ink; },
+    fillRect(x, y, w, h) { this.marks.push([this.ink, x, y, w, h]); },
+    destroy() { this.destroyed = true; }
+  }) };
+  room.renderStairs(4, 2);
+  const down = room.stairsLabel, up = room.upstairsLabel;
+  const local = (art, tx, ty) => art.marks.map(([ink, x, y, w, h]) => {
+    const u = x - tx * 16, v = y - ty * 16;
+    assert.ok(u >= 0 && v >= 0 && u + w <= 16 && v + h <= 16);
+    return [ink, u, v, w, h];
+  });
+  assert.notDeepEqual(local(up, 1, 3), local(down, 4, 2));
+  room.isFactoryUpstairsLocked = () => true;
+  room.renderStairs(4, 2);
+  assert.ok(up.destroyed && down.destroyed);
+  assert.deepEqual(room.stairsLabel.marks, down.marks);
+  assert.ok(room.upstairsLabel.marks.some(([ink]) => ink === 0xd9534f));
+  assert.ok(!room.upstairsLabel.marks.some(([ink]) => ink === 0xffdb77));
+  room.context.floor = 0;
+  room.renderStairs(4, 2);
+  assert.equal(room.upstairsLabel, undefined);
+}
 const scene = Object.create(Scene0.prototype);
 const gear = { name: 'carried potion' };
 const player = { x: 0, y: 0, canAct: () => true, getAllItems: () => [gear] };

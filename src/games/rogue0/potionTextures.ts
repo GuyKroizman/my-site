@@ -46,11 +46,11 @@ export function generateUnknownItemTextures(scene: Phaser.Scene): void {
   if (!scene.textures.exists("unknown-scroll")) {
     const g = scene.make.graphics(undefined, false);
     g.fillStyle(0xd8d0c0, 1);
-    g.fillRect(3, 3, 10, 10);
+    g.fillRect(6, 6, 20, 20);
     g.fillStyle(0x8a8274, 1);
-    g.fillRect(3, 3, 10, 2);
-    g.fillRect(3, 11, 10, 2);
-    g.generateTexture("unknown-scroll", 16, 16);
+    g.fillRect(6, 6, 20, 4);
+    g.fillRect(6, 22, 20, 4);
+    g.generateTexture("unknown-scroll", 32, 32);
     g.destroy();
   }
   // Keep the same wand silhouette before and after identification.
