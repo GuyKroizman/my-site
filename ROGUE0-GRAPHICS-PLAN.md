@@ -1,0 +1,23 @@
+# Rogue0 graphics improvement plan
+
+Preserve the HD 2.5D presentation and the Warrior's visible equipment progression.
+
+## Current work
+
+- Improve monster deaths with grounded topples, collapses and impact particles.
+- Preserve the skeleton bone breakup and fire potion thrower burst.
+- Verify cleanup, visibility and floor transitions for death effects.
+
+## Planned improvements
+
+1. Give the goblin dedicated bow draw and release poses.
+2. Expand monster walking and attack poses, with distinct movement for each creature.
+3. Refine Warrior directional anatomy, including diagonal attacks and weapon grips.
+4. Add restrained enchantment visuals that communicate equipped weapon effects.
+5. Improve local lighting from torches, fire and spells.
+6. Add environmental details that support the laboratory and dungeon story.
+7. Review animation readability at normal zoom and under fog.
+
+## Validation
+
+Run focused Rogue0 suites for changed systems and the full Rogue0 suite before completion. Check build and lint. Inspect animation timing and appearance in Chromium. Record test failures and their diagnosed causes in the local test history.

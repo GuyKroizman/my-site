@@ -179,7 +179,7 @@ export function monsterDeathMotes(style: MonsterDeathStyle, elapsed: number) {
   const t = clamp(elapsed / DEATH_DURATIONS[style]);
   if (style === 'flask-burst') return flaskBurst(t);
   const palette: Partial<Record<MonsterDeathStyle, number>> = {
-    slam: 0xa68c71, robe: 0xb88cff, melt: 0x8ca648, 'belly-flop': 0x95b84b, deflate: 0xb8ae65,
+    topple: 0xa68c71, crumple: 0x857565, splinter: 0xb88a50, slam: 0xa68c71, robe: 0xb88cff, melt: 0x8ca648, 'belly-flop': 0x95b84b, deflate: 0xb8ae65,
   };
   const color = palette[style];
   if (color === undefined) return [];
@@ -247,8 +247,16 @@ export function playMonsterDeath(context: GameContext, sprite: Phaser.GameObject
       const part = parts[index];
       const pose = monsterDeathPose(style, part, index, clock.elapsed, width, height);
       const cx = part.x + part.width / 2, cy = part.y + part.height / 2;
+      // Keep collapsing bodies on the floor as their rotated bounds change.
+      // The intact sprite's bottom remains the contact plane throughout the fall.
+      const grounded = BODY_STYLES.has(style) && style !== 'flask-burst' && style !== 'belly-flop';
+      const radians = pose.angle * Math.PI / 180;
+      const extent = (Math.abs(Math.sin(radians)) * part.width * sx * pose.scaleX
+        + Math.abs(Math.cos(radians)) * part.height * sy * pose.scaleY) / 2;
+      const centerY = grounded ? top + height * sy - extent
+        : top + (flipY ? height - cy : cy) * sy + pose.y * sy;
       image.setPosition(left + ((flipX ? width - cx : cx) + pose.x * (flipX ? -1 : 1)) * sx,
-        top + (flipY ? height - cy : cy) * sy + pose.y * sy)
+        centerY)
         .setScale(sx * pose.scaleX, sy * pose.scaleY).setAngle(pose.angle * (flipX ? -1 : 1))
         .setAlpha(alpha * pose.alpha).setVisible(visible);
     });
