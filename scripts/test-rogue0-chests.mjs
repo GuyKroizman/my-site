@@ -130,4 +130,28 @@ try {
   assert.equal(context.entities[0].name, chest.contents.length ? chest.contents[0].name : '');
   assert.ok(context.entities.every(e => !e.isContainer), 'opened chest stays gone in floor snapshots');
 } finally { Math.random = originalRandom; }
-console.log('Rogue0 chests: reward categories, depth, opening costs, keyboard/auto-walk, full backpack, no duplicates and saved contents passed');
+
+const { CHEST_ROWS, MIMIC_ROWS, CHEST_PALETTE, generateChestTextures } = await import('../src/games/rogue0/chestTextures.ts');
+const { floorItemView } = await import('../src/games/rogue0/rendering.ts');
+for (const rows of [CHEST_ROWS, MIMIC_ROWS]) {
+  assert.equal(rows.length, 32);
+  assert.ok(rows.every(row => row.length === 32));
+  assert.ok([...rows.join('')].every(symbol => symbol === '.' || symbol in CHEST_PALETTE));
+}
+assert.notDeepEqual(CHEST_ROWS, MIMIC_ROWS);
+const generated = [];
+const artScene = {
+  textures: { exists: key => generated.some(frame => frame.key === key) },
+  make: { graphics: () => ({
+    fillStyle() {}, fillRect() {}, destroy() {},
+    generateTexture(key, width, height) { generated.push({ key, width, height }); }
+  }) }
+};
+generateChestTextures(artScene);
+generateChestTextures(artScene);
+assert.deepEqual(generated, [
+  { key: 'chest-closed', width: 32, height: 32 },
+  { key: 'mimic-revealed', width: 32, height: 32 }
+]);
+assert.deepEqual(floorItemView('chest-closed'), { scale: 0.5, centred: false });
+console.log('Rogue0 chests: artwork, reward categories, depth, opening costs, keyboard/auto-walk, full backpack, no duplicates and saved contents passed');

@@ -532,6 +532,7 @@ assert.equal(offspring.sprite.scale * 32, 16 * 0.7, 'small swarm scale survives 
   assert.equal(chest.attackDamage, 14);
   assert.equal(chest.protection(), 1);
   assert.equal(chest.spriteTextureKey, 'chest-closed', 'a dormant mimic wears the chest art');
+  assert.equal(chest.sprite.scale, 0.5, 'dormant mimic fits the same cell as a real chest');
   const deep = new Mimic({ ...ctx, floor: 25 }, 2, 2);
   assert.equal(deep.maxHealthPoints, 64);
   assert.equal(deep.attackDamage, 30);

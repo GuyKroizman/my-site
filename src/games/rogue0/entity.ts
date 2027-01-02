@@ -713,6 +713,8 @@ export abstract class Entity {
       case 'cultist':
       case 'goblin':
       case 'skeleton':
+      case 'chest-closed':
+      case 'mimic-revealed':
       case 'monster-fire-elemental':
       case 'monster-ice-elemental':
       case 'monster-lightning-elemental':

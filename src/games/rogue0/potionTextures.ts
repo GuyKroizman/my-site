@@ -96,7 +96,7 @@ export function generateUnknownItemTextures(scene: Phaser.Scene): void {
 
 // Doors keep their regional silhouettes, but use contrasting colors rather
 // than copying the walls: amber / copper / teal / gold / icy cyan. Panels are
-// 21px tall (floor at local y=16 plus a 5px wall-height rise); open doors leave
+// 42px tall (21 world units including a 5-unit rise); open doors leave
 // a matching doorstep. All five sets are generated once and cached.
 export function generateDoorThresholdTexture(scene: Phaser.Scene): void {
   for (const style of DOOR_STYLES) {
@@ -104,10 +104,10 @@ export function generateDoorThresholdTexture(scene: Phaser.Scene): void {
     // Front face (north–south passage) and narrow side panel (east–west
     // passage). The side art is drawn narrow rather than rotated, which would
     // put the handle and planks sideways.
-    generateCachedTexture(scene, keys.front, 16, 21, g => drawDoorPanel(g, style, false));
-    generateCachedTexture(scene, keys.side, 16, 21, g => drawDoorPanel(g, style, true));
-    generateCachedTexture(scene, keys.threshold, 16, 16, g => drawDoorThreshold(g, style, false));
-    generateCachedTexture(scene, keys.thresholdSide, 16, 16, g => drawDoorThreshold(g, style, true));
+    generateCachedTexture(scene, keys.front, 32, 42, g => drawDoorPanel(g, style, false));
+    generateCachedTexture(scene, keys.side, 32, 42, g => drawDoorPanel(g, style, true));
+    generateCachedTexture(scene, keys.threshold, 32, 32, g => drawDoorThreshold(g, style, false));
+    generateCachedTexture(scene, keys.thresholdSide, 32, 32, g => drawDoorThreshold(g, style, true));
   }
 }
 
@@ -159,163 +159,101 @@ function generateCachedTexture(
 }
 
 function drawDoorPanel(g: Phaser.GameObjects.Graphics, style: DoorStyle, side: boolean): void {
-  if (side) {
-    drawSideDoor(g, style);
-    return;
-  }
-  const palette = DOOR_PALETTES[style];
-  switch (style) {
-    case 'wood': {
-      g.fillStyle(palette.frame, 1);
-      g.fillRect(1, 0, 14, 21);
-      g.fillStyle(palette.panel, 1);
-      g.fillRect(2, 1, 12, 19);
-      g.fillStyle(palette.highlight, 1);
-      for (const x of [3, 7, 11]) g.fillRect(x, 2, 2, 17);
-      g.fillStyle(palette.seam, 1);
-      for (const x of [6, 10]) g.fillRect(x, 1, 1, 19);
-      g.fillStyle(palette.band, 1);
-      g.fillRect(2, 5, 12, 2);
-      g.fillRect(2, 15, 12, 2);
-      g.fillStyle(palette.handle, 1);
-      g.fillRect(11, 10, 2, 2);
-      return;
-    }
-    case 'iron': {
-      // Copper-clad iron contrasts with the crypt's cold blue walls.
-      g.fillStyle(palette.frame, 1);
-      g.fillRect(1, 0, 14, 21);
-      g.fillStyle(palette.panel, 1);
-      g.fillRect(2, 1, 12, 19);
-      g.fillStyle(palette.highlight, 1);
-      for (const x of [3, 7, 11]) g.fillRect(x, 2, 2, 17);
-      g.fillStyle(palette.seam, 1);
-      for (const x of [6, 10]) g.fillRect(x, 1, 1, 19);
-      g.fillStyle(palette.band, 1);
-      g.fillRect(2, 5, 12, 2);
-      g.fillRect(2, 15, 12, 2);
-      g.fillStyle(palette.glint, 1);
-      for (const y of [5, 15]) for (const x of [4, 8, 12]) g.fillRect(x, y, 1, 1);
-      g.fillStyle(palette.handle, 1);
-      g.fillRect(11, 10, 2, 2);
-      return;
-    }
-    case 'stone-slab': {
-      // Teal stone with a lit lintel stands apart from warm sandstone.
-      g.fillStyle(palette.frame, 1);
-      g.fillRect(1, 0, 14, 21);
-      g.fillStyle(palette.panel, 1);
-      g.fillRect(2, 1, 12, 19);
-      g.fillStyle(palette.highlight, 1);
-      g.fillRect(2, 1, 12, 2);
-      g.fillStyle(palette.seam, 1);
-      for (const x of [5, 10]) g.fillRect(x, 3, 1, 17);
-      g.fillStyle(palette.band, 1);
-      g.fillRect(2, 8, 12, 2);
-      g.fillRect(2, 16, 12, 1);
-      g.fillStyle(palette.handle, 1);
-      g.fillRect(11, 11, 2, 2);
-      return;
-    }
-    case 'crystal': {
-      // Golden crystal facets contrast with the region's violet walls.
-      g.fillStyle(palette.frame, 1);
-      g.fillRect(1, 0, 14, 21);
-      g.fillStyle(palette.panel, 1);
-      g.fillRect(2, 1, 12, 19);
-      g.fillStyle(palette.highlight, 1);
-      for (const x of [4, 8]) g.fillRect(x, 2, 2, 17);
-      g.fillStyle(palette.facet, 1);
-      g.fillRect(6, 2, 1, 17);
-      g.fillStyle(palette.band, 1);
-      g.fillRect(2, 6, 12, 1);
-      g.fillRect(2, 14, 12, 1);
-      g.fillStyle(palette.glint, 1);
-      g.fillRect(12, 3, 1, 2);
-      g.fillRect(3, 12, 1, 2);
-      g.fillStyle(palette.handle, 1);
-      g.fillRect(11, 10, 2, 2);
-      return;
-    }
-    case 'basalt': {
-      // Frost-blue mineral coating and luminous cracks against dark lava rock.
-      g.fillStyle(palette.frame, 1);
-      g.fillRect(1, 0, 14, 21);
-      g.fillStyle(palette.panel, 1);
-      g.fillRect(2, 1, 12, 19);
-      g.fillStyle(palette.highlight, 1);
-      for (const x of [3, 7, 11]) g.fillRect(x, 2, 2, 17);
-      g.fillStyle(palette.seam, 1);
-      for (const x of [6, 10]) g.fillRect(x, 1, 1, 19);
-      g.fillStyle(palette.band, 1);
-      g.fillRect(2, 5, 12, 2);
-      g.fillRect(2, 15, 12, 2);
-      g.fillStyle(palette.crack, 1);
-      for (const [x, y] of [[4, 3], [5, 4], [5, 5], [4, 6], [4, 7], [9, 9], [10, 10], [10, 11], [9, 12]]) {
-        g.fillRect(x, y, 1, 1);
-      }
-      g.fillStyle(palette.glint, 1);
-      g.fillRect(5, 5, 1, 1);
-      g.fillRect(9, 12, 1, 1);
-      g.fillStyle(palette.handle, 1);
-      g.fillRect(11, 10, 2, 2);
-      return;
-    }
-  }
-}
+  const p = DOOR_PALETTES[style];
+  const left = side ? 10 : 2, right = 31 - left;
+  const width = right - left + 1;
+  const rect = (color: number, x: number, y: number, w = 1, h = 1) => {
+    g.fillStyle(color, 1);
+    g.fillRect(x, y, w, h);
+  };
 
-function drawSideDoor(g: Phaser.GameObjects.Graphics, style: DoorStyle): void {
-  const { frame, panel, highlight, seam, glint, crack } = DOOR_PALETTES[style];
-  g.fillStyle(frame, 1);
-  g.fillRect(5, 0, 6, 21);
-  g.fillStyle(panel, 1);
-  g.fillRect(6, 1, 4, 19);
-  g.fillStyle(highlight, 1);
-  g.fillRect(6, 2, 1, 17);
-  g.fillStyle(seam, 1);
-  g.fillRect(7, 4, 3, 1);
-  g.fillRect(7, 16, 3, 1);
-  if (style === 'iron') {
-    g.fillStyle(glint, 1);
-    g.fillRect(8, 10, 1, 1);
+  // A recessed face under a stepped lintel, with light on the left jamb.
+  rect(p.frame, left, 2, width, 40);
+  rect(p.frame, left + 2, 0, width - 4, 2);
+  rect(p.panel, left + 2, 2, width - 4, 38);
+  rect(p.highlight, left + 2, 2, width - 4, 2);
+  rect(p.glint, left + 3, 2, width - 7);
+  rect(p.highlight, left + 1, 4, 1, 35);
+  rect(p.seam, right - 1, 4, 1, 36);
+  rect(p.seam, left + 2, 39, width - 4);
+
+  if (style === 'wood' || style === 'iron') {
+    for (let x = left + 2; x < right - 1; x += 8) {
+      rect(p.highlight, x + 1, 5, 2, 33);
+      if (x > left + 2) rect(p.seam, x, 4, 1, 35);
+      if (style === 'wood') {
+        // Short staggered grain marks and a dark knot on each plank.
+        const y = 16 + (x * 3) % 9;
+        rect(p.seam, x + 5, y, 1, 3);
+        rect(p.highlight, x + 4, y + 2, 1, 5);
+        rect(p.highlight, x + 5, 6, 1, 2);
+      } else {
+        rect(p.glint, x + 1, 5, 1, 6);
+        rect(p.seam, x + 6, 15, 1, 14);
+      }
+    }
+  } else if (style === 'stone-slab') {
+    // Inlaid stepped lozenge carved into the turquoise slab.
+    for (let y = 0; y < 17; y++) {
+      const radius = Math.round((8 - Math.abs(8 - y)) * (side ? 0.35 : 0.95));
+      rect(p.band, 15 - radius, 12 + y, radius * 2 + 2);
+      rect(p.highlight, 15 - radius, 12 + y, 2);
+      if (radius > 2) rect(p.accent, 17 - radius, 12 + y, radius * 2 - 3);
+    }
+    rect(p.glint, 15, 17, 2, 7);
   } else if (style === 'crystal') {
-    g.fillStyle(glint, 1);
-    g.fillRect(8, 8, 1, 2);
-  } else if (style === 'basalt') {
-    g.fillStyle(crack, 1);
-    g.fillRect(8, 9, 1, 2);
-    g.fillStyle(glint, 1);
-    g.fillRect(8, 10, 1, 1);
+    for (let x = left + 2; x < right - 1; x += 8) {
+      for (let y = 4; y < 39; y++) {
+        const facet = Math.floor((y - 4) / 6);
+        rect(p.highlight, x + 1, y, 6 - facet);
+        rect(p.facet, x + 6 - facet, y);
+      }
+      rect(p.glint, x + 2, 6, 1, 4);
+    }
+  } else {
+    // Frost-filled fractures run between the darker basalt ribs.
+    for (let x = left + 2; x < right - 1; x += 8) {
+      rect(p.highlight, x, 4, 1, 35);
+      for (let y = 5; y < 38; y++) {
+        const vein = x + 3 + Math.round(Math.sin((y + x) * 0.47) * 2);
+        rect(p.crack, vein, y, 2);
+        if (y % 7 === 0) rect(p.glint, vein - 1, y, 2);
+      }
+    }
   }
+
+  for (const y of [9, 30]) {
+    rect(p.seam, left + 1, y, width - 2, 5);
+    rect(p.band, left + 1, y, width - 2, 4);
+    rect(p.highlight, left + 1, y, width - 2);
+    for (let x = left + 3; x < right - 1; x += 7) {
+      rect(p.frame, x, y + 1, 2, 2);
+      rect(p.glint, x, y + 1);
+    }
+  }
+  // A ring pull with a dark centre stays legible even on the narrow edge.
+  const x = right - 6;
+  rect(p.frame, x - 2, 18, 6, 7);
+  rect(p.handle, x, 18, 2, 2);
+  rect(p.handle, x - 1, 20, 4, 4);
+  rect(p.frame, x, 21, 2, 2);
+  rect(p.glint, x - 1, 20, 2);
 }
 
 function drawDoorThreshold(g: Phaser.GameObjects.Graphics, style: DoorStyle, side: boolean): void {
-  const { accent, seam, highlight, glint } = DOOR_PALETTES[style];
-  if (style === 'stone-slab') {
-    // A worn stone sill instead of a dotted timber doorstep.
-    g.fillStyle(seam, 1);
-    if (side) g.fillRect(6, 1, 4, 14);
-    else g.fillRect(1, 11, 14, 4);
-    g.fillStyle(accent, 1);
-    if (side) g.fillRect(7, 1, 2, 13);
-    else g.fillRect(1, 12, 14, 2);
-    g.fillStyle(highlight, 1);
-    if (side) g.fillRect(7, 4, 2, 1);
-    else g.fillRect(4, 12, 2, 1);
-    return;
-  }
-  g.fillStyle(accent, 1);
-  if (side) {
-    for (let y = 1; y <= 13; y += 3) g.fillRect(7, y, 2, 2);
-  } else {
-    for (let x = 1; x <= 13; x += 3) g.fillRect(x, 12, 2, 2);
-  }
-  // A single bright glint keeps the iron, crystal and basalt sills distinct
-  // from the plain timber dots without changing the footprint.
-  if (style !== 'wood') {
-    g.fillStyle(glint, 1);
-    if (side) g.fillRect(8, 7, 1, 1);
-    else g.fillRect(7, 12, 1, 1);
+  const p = DOOR_PALETTES[style];
+  // Rotate only the flat sill. Keep the centre open to signal passage.
+  const strip = (color: number, along: number, across: number, length: number, thickness: number) => {
+    g.fillStyle(color, 1);
+    if (side) g.fillRect(12 + across, along, thickness, length);
+    else g.fillRect(along, 22 + across, length, thickness);
+  };
+  strip(p.seam, 2, 1, 28, 6);
+  strip(p.accent, 2, 1, 28, 4);
+  strip(p.highlight, 3, 1, 26, 1);
+  for (let x = 4; x <= 26; x += 11) {
+    strip(p.panel, x, 2, 2, 3);
+    strip(p.glint, x, 2, 1, 1);
   }
 }
 

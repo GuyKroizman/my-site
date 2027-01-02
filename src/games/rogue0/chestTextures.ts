@@ -11,7 +11,7 @@ import type Phaser from 'phaser';
 export const CHEST_TEXTURE = 'chest-closed';
 export const MIMIC_TEXTURE = 'mimic-revealed';
 
-const SIZE = 16;
+const SIZE = 32;
 
 // Palette taken from the dungeon tilesheet (stone/iron/gold) with warmer,
 // browner wood tones than the tilesheet's salmon, plus one darker-than-outline
@@ -30,46 +30,83 @@ export const CHEST_PALETTE: Record<string, number> = {
   r: 0xe6482e // tongue
 };
 
-// Closed chest: domed lid, iron rim, corner straps, gold clasp with a keyhole.
-export const CHEST_ROWS: readonly string[] = [
-  '................',
-  '.oooooooooooooo.',
-  'ohhhhhhhhhhhhhho',
-  'ohhwwwwwwwwwwwwo',
-  'oijwwwwwwwwwwijo',
-  'oijwwwlgglwwwijo',
-  'oijwwwggggwwwijo',
-  'oiiiiigoogiiiiio',
-  'ojjjjjkkkkjjjjjo',
-  'oijwwwwwwwwwwijo',
-  'oijwwwwwwwwwwijo',
-  'oijwwwwwwwwwwijo',
-  'oijwwwwwwwwwwijo',
-  'oddddddddddddddo',
-  'oooooooooooooooo',
-  '..dddddddddddd..'
-];
+// Both forms share the same curved lid, timber joints, straps and feet.
+// The music preview and the in-game renderer consume these same grids.
+function chestRows(revealed: boolean): string[] {
+  const pixels = Array.from({ length: SIZE }, () => Array<string>(SIZE).fill('.'));
+  function rect(color: string, x: number, y: number, w = 1, h = 1) {
+    for (let row = y; row < y + h; row++) pixels[row].fill(color, x, x + w);
+  }
 
-// Provoked mimic: the lid is the upper jaw, the body the lower one. Gold eyes
-// sit where the treasure would be, so the reveal still reads as a chest.
-export const MIMIC_ROWS: readonly string[] = [
-  '................',
-  '.oooooooooooooo.',
-  'ohhhhhhhhhhhhhho',
-  'owwgggwwwwgggwwo',
-  'owwgkgwwwwgkgwwo',
-  'oooooooooooooooo',
-  '.xxiixiixiixiix.',
-  '.xxixxixxixxixx.',
-  '.xxxxxroorxxxxx.',
-  '.xixxirrrrxixix.',
-  '.jjjjjjjjjjjjjj.',
-  'oijwwwwwwwwwwijo',
-  'oijwwwwwwwwwwijo',
-  'oijwwwwwwwwwwijo',
-  'oddddddddddddddo',
-  '..dddddddddddd..'
-];
+  // Two feet, with a narrow gap under the chest.
+  for (const x of [3, 23]) {
+    rect('o', x, 28, 6, 4);
+    rect('d', x + 1, 30, 4);
+  }
+  for (let y = 2; y < 30; y++) {
+    const inset = y === 2 ? 5 : y === 3 ? 3 : y < 6 ? 2 : 1;
+    rect('o', inset, y, SIZE - inset * 2);
+    if (y === 2 || y === 29) continue;
+    rect(y < 6 ? 'h' : y > 26 ? 'd' : 'w', inset + 1, y, SIZE - inset * 2 - 2);
+  }
+  rect('l', 6, 3, 17);
+  for (const y of [8, 13, 22, 27]) {
+    rect('d', 2, y, 28);
+    rect('h', 3, y + 1, 24);
+  }
+  for (const [x, y] of [[10, 6], [17, 11], [7, 20], [19, 24], [12, 25]]) {
+    rect('d', x, y, 4);
+    rect('h', x + 1, y - 1, 2);
+  }
+  for (const x of [4, 24]) {
+    rect('o', x, 4, 4, 25);
+    rect('j', x + 1, 4, 2, 24);
+    rect('i', x + 1, 4, 1, 22);
+    for (const y of [6, 11, 24]) {
+      rect('o', x + 1, y, 2, 2);
+      rect('l', x + 1, y);
+    }
+  }
+
+  if (revealed) {
+    // Slit eyes and interlocking teeth against a recessed mouth.
+    for (const x of [8, 18]) {
+      rect('o', x, 6, 6, 6);
+      rect('g', x, 7, 6, 4);
+      rect('l', x + 1, 7, 4);
+      rect('x', x + 2, 7, 2, 4);
+    }
+    rect('o', 1, 12, 30, 11);
+    rect('x', 2, 13, 28, 9);
+    rect('r', 12, 18, 8, 5);
+    rect('r', 13, 21, 6, 5);
+    rect('o', 16, 18, 1, 4);
+    for (const x of [3, 8, 13, 16, 21, 26]) {
+      rect('i', x, 13, 3, 2);
+      rect('l', x, 13, 1, 2);
+      rect('i', x + 1, 15, 1, x === 3 || x === 26 ? 4 : 2);
+    }
+    for (const x of [5, 9, 20, 24]) {
+      rect('i', x, 20, 3, 2);
+      rect('l', x + 1, 18, 1, 2);
+    }
+  } else {
+    rect('o', 1, 14, 30, 5);
+    rect('i', 2, 15, 28);
+    rect('j', 2, 16, 28, 2);
+    rect('o', 11, 11, 10, 11);
+    rect('k', 12, 12, 8, 9);
+    rect('g', 12, 12, 7, 8);
+    rect('l', 12, 12, 7);
+    rect('l', 12, 13, 1, 6);
+    rect('o', 14, 14, 4, 3);
+    rect('o', 15, 17, 2, 2);
+  }
+  return pixels.map(row => row.join(''));
+}
+
+export const CHEST_ROWS = chestRows(false);
+export const MIMIC_ROWS = chestRows(true);
 
 function paint(scene: Phaser.Scene, key: string, rows: readonly string[]): void {
   if (scene.textures.exists(key)) return;

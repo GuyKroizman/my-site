@@ -85,7 +85,7 @@ for (let floor = 1; floor <= 25; floor++) {
   for (const [kind, key] of Object.entries(keys)) {
     const texture = textures.get(key);
     assert.ok(texture, `floor ${floor} ${kind} texture ${key} is generated`);
-    assert.deepEqual([texture.width, texture.height], kind.startsWith('threshold') ? [16, 16] : [16, 21],
+    assert.deepEqual([texture.width, texture.height], kind.startsWith('threshold') ? [32, 32] : [32, 42],
       `${key} keeps the panel/threshold size that anchors it to the floor`);
     assert.ok(texture.cells > 0, `${key} is not blank`);
   }
@@ -104,7 +104,7 @@ assert.notEqual(textures.get('door-front').signature, textures.get('door-side').
 // Representative masonry face colors sampled from the five *-tiles.png wall
 // frames (not their dark mortar or bright highlights). Compare the actual
 // drawn pixels, not palette declarations: a bright handle alone isn't enough.
-const wallColors = [0x64706a, 0x4b6077, 0x98764b, 0x74608e, 0x514449];
+const wallColors = [0x373448, 0x33444a, 0x7f4c3c, 0x383263, 0x40303e];
 function rgb(color) {
   return [color >> 16 & 255, color >> 8 & 255, color & 255];
 }
@@ -124,7 +124,7 @@ for (const [i, keys] of allKeys.entries()) {
     const face = pixels.filter(([cell]) => {
       if (kind.startsWith('threshold')) return true;
       const [x, y] = cell.split(',').map(Number);
-      return y > 0 && y < 20 && (kind === 'front' ? x >= 2 && x <= 13 : x >= 6 && x <= 9);
+      return y >= 2 && y < 40 && (kind === 'front' ? x >= 4 && x <= 27 : x >= 12 && x <= 19);
     });
     const contrasting = face.filter(([, color]) =>
       distance(rgb(color), rgb(wallColors[i])) >= 85 &&

@@ -321,7 +321,7 @@ const MONSTER_ART: Partial<Record<MusicCue, MonsterArt>> = {
   cultist: { image: cultistImg },
   quloptsh: { image: quloptshImg },
   wraith: { pixels: WRAITH_PIXELS, palette: WRAITH_PALETTE },
-  mimic: { pixels: CHEST_ROWS, palette: CHEST_PALETTE }, // disguised as a chest in-game
+  mimic: { pixels: CHEST_ROWS, palette: CHEST_PALETTE, width: 32, height: 32 }, // disguised as a chest in-game
   deadlyFrog: { pixels: DEADLY_FROG_PIXELS, palette: DEADLY_FROG_PALETTE },
   swarmOfFlies: { pixels: FLY_PIXELS, palette: FLY_PALETTE, width: 16, height: 16, positions: FLY_POSITIONS },
   fireElemental: { pixels: FIRE_ELEMENTAL_PIXELS, palette: FIRE_ELEMENTAL_PALETTE },

@@ -25,7 +25,7 @@ export function floorItemView(textureKey?: string): FloorItemView {
   if (textureKey === 'antidote' || textureKey?.startsWith('potion-') || textureKey?.startsWith('glyph-stone-')) {
     return CENTRED_HALF_VIEW;
   }
-  if (equipmentDensity(textureKey) === 2) {
+  if (textureKey === 'chest-closed' || equipmentDensity(textureKey) === 2) {
     return { scale: 0.5, centred: false };
   }
   return FILLED_CELL_VIEW;

@@ -27,7 +27,7 @@ load('src/games/rogue0/potionTextures.ts', {
   }) },
 });
 for (const key of ['door-front', 'door-side']) {
-  assert.deepEqual(doorTextures.get(key), { width: 16, height: 21 }, 'both door orientations have real height rather than floating 16px art');
+  assert.deepEqual(doorTextures.get(key), { width: 32, height: 42 }, 'both door orientations have real height rather than floating 16px art');
 }
 for (const height of [16, 21, 22, 24, 32]) {
   const top = -rendering.actorOriginY(height) * height;

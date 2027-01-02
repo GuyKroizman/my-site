@@ -145,7 +145,7 @@ export function createDungeonLighting(scene: Phaser.Scene) {
       }
       for (const actor of context.entities) {
         const s = actor.sprite;
-        if (!s?.visible || !s.alpha || actor.type === 'item' || actor.x === undefined || actor.y === undefined) continue;
+        if (!s?.visible || !s.alpha || actor.type === 'item' || actor.isDormantMimic || actor.x === undefined || actor.y === undefined) continue;
         const key = `${actor.x},${actor.y}`;
         if (!visible.has(key)) continue;
         const x = s.x + 8, y = s.y + 14;

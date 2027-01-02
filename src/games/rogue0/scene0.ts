@@ -2929,7 +2929,7 @@ export class Scene0 extends Phaser.Scene {
       // is inset and the sprite origin must be shifted to match.
       const flatOrigin = state.feature === 'chasm' ? CHASM_MARGIN / CHASM_SIZE : 0;
       // Reconciliation reuses sprites when features change, so reset both axes.
-      sprite.scale = state.feature === 'grass' || state.feature === 'water' || state.feature === 'ice' ? 0.5 : 1;
+      sprite.scale = state.feature === 'door' || state.feature === 'grass' || state.feature === 'water' || state.feature === 'ice' ? 0.5 : 1;
       sprite.setOrigin(flatOrigin, upright ? actorOriginY(sprite.height * sprite.scale) : flatOrigin);
       sprite.setDepth(upright ? worldDepth(sprite.y, 'terrain')
         : state.feature === 'chasm' ? CHASM_SURFACE_DEPTH : 0);
