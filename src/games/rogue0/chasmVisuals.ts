@@ -7,24 +7,25 @@ import type Phaser from 'phaser';
 //
 // Cardinal edge bits: north, east, south, west (set = that neighbour is floor).
 export const CHASM_TEXTURE = 'chasm-depth';
+// The cell is measured in world units. Atlas sizes and margins are pixels.
 export const CHASM_CELL = 16;
-export const CHASM_MARGIN = 4;
-export const CHASM_SIZE = CHASM_CELL + CHASM_MARGIN * 2;
+export const CHASM_DENSITY = 2;
+export const CHASM_MARGIN = 8;
+export const CHASM_SIZE = CHASM_CELL * CHASM_DENSITY + CHASM_MARGIN * 2;
 export const CHASM_FRAMES = 16;
 
-// The floor far below is a separate masked layer so it can slide at a slower
-// rate than the world (parallax). The texture is 128px and POT so WebGL can
-// repeat it; the offset is kept positive to avoid negative UV wraps.
+// Each pit cell samples a window of the same repeating, power-of-two
+// texture. Phaser 4 WebGL does not clip a map-wide TileSprite with setMask.
 export const CHASM_DEEP_TEXTURE = 'chasm-deep';
-export const CHASM_DEEP_SIZE = 128;
+export const CHASM_DEEP_SIZE = 256;
 export const CHASM_PARALLAX = 0.35;
 export const CHASM_DEEP_DEPTH = 0.02;
 export const CHASM_SURFACE_DEPTH = 0.03;
 
-/** Texture offset for a camera scroll position: the deep layer moves at
+/** World-space offset for a camera scroll position: the deep layer moves at
  * CHASM_PARALLAX of the world's speed, so the texture advances the rest. */
 export function chasmParallaxOffset(scroll: number): number {
-  return CHASM_DEEP_SIZE * 64 - scroll * (1 - CHASM_PARALLAX);
+  return CHASM_DEEP_SIZE / CHASM_DENSITY * 64 - scroll * (1 - CHASM_PARALLAX);
 }
 
 /** Same convention as waterShoreMask: a set bit means the chasm ends there. */
@@ -42,24 +43,14 @@ type Rgba = [number, number, number, number];
 const M = CHASM_MARGIN;
 const S = CHASM_SIZE;
 const C0 = M;
-const C1 = M + CHASM_CELL - 1;
+const C1 = S - M - 1;
 
 // The far (north) rim shows a rock face descending into the pit. The top row
 // is the lit lip; each row below loses light until it reaches the void.
-const FACE_ROWS: Array<[number, number, number]> = [
-  [0x46, 0x49, 0x3d],
-  [0x39, 0x3c, 0x32],
-  [0x2e, 0x31, 0x29],
-  [0x24, 0x27, 0x21],
-  [0x1b, 0x1d, 0x19],
-  [0x13, 0x15, 0x12],
-  [0x0d, 0x0e, 0x0c],
-  [0x08, 0x09, 0x08],
-  [0x06, 0x06, 0x06]
-];
-
-// Shadow on the surrounding floor, sampled outward from the lip.
-const AO_ALPHA = [0.48, 0.34, 0.20, 0.09];
+const FACE_HEIGHT = 18;
+const WALL_WIDTH = 6;
+const NEAR_HEIGHT = 4;
+const AO_ALPHA = [0.5, 0.44, 0.37, 0.30, 0.23, 0.17, 0.12, 0.08];
 const LIP: Rgba = [0x7a, 0x78, 0x62, 62];
 
 function shade(rgb: [number, number, number], factor: number): [number, number, number] {
@@ -81,43 +72,33 @@ export function chasmPixels(mask: number): Rgba[] {
   const south = (mask & 4) !== 0;
   const west = (mask & 8) !== 0;
 
-  // The cell centre stays transparent: the masked deep-floor layer shows
+  // The cell centre stays transparent: the deep-floor windows shows
   // through it. Only the rim, walls and the shadow they cast are opaque.
 
-  // Side walls: only the first few pixels of the east/west rim are visible.
-  const sideWall = (fromX: number, toX: number, strength: number) => {
-    for (let y = C0; y <= C1; y++) {
-      const t = (y - C0) / (C1 - C0);
-      const flute = y % 5 === 0 ? 0.86 : 1;
-      for (let x = fromX; x <= toX; x++) {
-        const col = (x - fromX) / Math.max(1, toX - fromX);
-        const f = (0.92 - 0.82 * t) * strength * flute * (col === 0 ? 1 : 0.82);
-        put(x, y, shade([0x41, 0x44, 0x3a], f));
-      }
-    }
+  // Irregular seams between slate columns. Adjacent cells repeat at a
+  // mortar joint, with one bright bevel just below the walkable surface.
+  const rock = (along: number, depth: number, height: number, light: number) => {
+    const offset = Math.floor(depth / 6) * 3;
+    const joint = (along + offset) % 8;
+    const seam = joint === 0 || depth % 6 === 5;
+    const bevel = joint === 1 || depth % 6 === 0;
+    const grain = ((along * 13 + depth * 7) % 11) / 110;
+    const facet = seam ? 0.54 : bevel ? 1.14 : 0.86 + grain;
+    const fade = 0.08 + 0.92 * (1 - depth / height) ** 1.6;
+    return shade([87, 83, 105], light * facet * fade);
   };
-  if (west) sideWall(C0, C0 + 2, 1);
-  if (east) sideWall(C1 - 2, C1, 0.9);
-
-  // The near (south) rim: we look over this lip, so the wall below it is
-  // hidden. Only a dark cut edge and a hairline of shade remain.
-  if (south) {
-    for (let x = C0; x <= C1; x++) {
-      put(x, C1, [0x0b, 0x0c, 0x0b]);
-      put(x, C1 - 1, [0x13, 0x15, 0x12]);
+  for (let y = C0; y <= C1; y++) {
+    for (let d = 0; d < WALL_WIDTH; d++) {
+      if (west) put(C0 + d, y, rock(y - C0, d, WALL_WIDTH, 0.73));
+      if (east) put(C1 - d, y, rock(y - C0, d, WALL_WIDTH, 0.48));
     }
   }
-
-  // The far rim's face is drawn last so it covers the top of the side walls.
-  if (north) {
-    for (let i = 0; i < FACE_ROWS.length; i++) {
-      const y = C0 + i;
-      for (let x = C0; x <= C1; x++) {
-        const flute = (x - C0) % 6 === 0 ? 0.86 : 1;
-        const grain = (x * 7 + y * 13) % 17 === 0 ? 0.82 : 1;
-        const lip = i === 0 && (x + 2) % 7 === 0 ? 0.86 : 1;
-        put(x, y, shade(FACE_ROWS[i], flute * grain * lip));
-      }
+  for (let x = C0; x <= C1; x++) {
+    if (south) {
+      for (let d = 0; d < NEAR_HEIGHT; d++) put(x, C1 - d, rock(x - C0, d, NEAR_HEIGHT, 0.15));
+    }
+    if (north) {
+      for (let d = 0; d < FACE_HEIGHT; d++) put(x, C0 + d, rock(x - C0, d, FACE_HEIGHT, 1));
     }
   }
 
@@ -138,7 +119,7 @@ export function chasmPixels(mask: number): Rgba[] {
   // fades into black over the first few pixels inside the rim. The ramp is
   // capped by the distance to the cell edge so it never steps at a tile seam.
   const SHADOW_ALPHA = 0.62;
-  const SHADOW_WIDTH = 10;
+  const SHADOW_WIDTH = 20;
   const ramp = (distance: number, width: number) =>
     distance <= 0 ? 0 : Math.max(0, 1 - distance / Math.min(width, SHADOW_WIDTH)) * SHADOW_ALPHA;
   for (let y = C0; y <= C1; y++) {
@@ -147,12 +128,12 @@ export function chasmPixels(mask: number): Rgba[] {
       if (pixels[i][3] !== 0) continue;
       let alpha = 0;
       if (north) {
-        const faceBottom = C0 + FACE_ROWS.length - 1;
+        const faceBottom = C0 + FACE_HEIGHT - 1;
         alpha = Math.max(alpha, ramp(y - faceBottom, C1 - faceBottom));
       }
-      if (south) alpha = Math.max(alpha, ramp((C1 - 1) - y, (C1 - 1) - C0));
-      if (west) alpha = Math.max(alpha, ramp(x - (C0 + 2), C1 - (C0 + 2)));
-      if (east) alpha = Math.max(alpha, ramp((C1 - 2) - x, (C1 - 2) - C0));
+      if (south) alpha = Math.max(alpha, ramp((C1 - NEAR_HEIGHT + 1) - y, (C1 - NEAR_HEIGHT + 1) - C0));
+      if (west) alpha = Math.max(alpha, ramp(x - (C0 + WALL_WIDTH - 1), C1 - (C0 + WALL_WIDTH - 1)));
+      if (east) alpha = Math.max(alpha, ramp((C1 - WALL_WIDTH + 1) - x, (C1 - WALL_WIDTH + 1) - C0));
       if (alpha > 0) pixels[i] = [0, 0, 0, Math.round(alpha * 255)];
     }
   }
@@ -177,7 +158,7 @@ export function chasmDeepPixels(): Rgba[] {
   const size = CHASM_DEEP_SIZE;
   const pixels: Rgba[] = Array.from({ length: size * size }, () => [0, 0, 0, 255] as Rgba);
   // Small slabs read as a floor further away than the 16px surface tiles.
-  const slab = 8;
+  const slab = 16;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       // A plain grid reads as a floor of flagstones; the offset rows of a
@@ -192,12 +173,17 @@ export function chasmDeepPixels(): Rgba[] {
         const grain = (x * 11 + y * 5) % 17;
         v = 10 + (grain < 3 ? 2 : grain < 9 ? 1 : 0);
       }
+      // Chipped upper edges and a few collapsed, slightly darker slabs.
+      const block = ((x >> 4) * 29 + (y >> 4) * 53) % 19;
+      if (!joint && (sx === 1 || sy === 1)) v += 3;
+      if (block < 3 && !joint) v -= 3;
+      if (block === 9 && sx === 5 + Math.round(Math.sin(sy * 0.6) * 2)) v -= 4;
       // Sparse rubble and a hairline crack give the lower floor a readable
       // scale without becoming a bright pattern.
       if ((x * 5 + y * 3) % 97 === 0) v += 4;
       if ((x * 13 + y * 7) % 131 === 0) v += 6;
       if ((x * 3 + y * 5) % 53 < 3) v -= 2;
-      pixels[y * size + x] = [v, v + 1, v + 3, 255];
+      pixels[y * size + x] = [v, v + 1, v + 6, 255];
     }
   }
   return pixels;

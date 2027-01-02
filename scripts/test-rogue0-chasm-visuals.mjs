@@ -3,7 +3,7 @@ recordTestRun('chasm-visuals');
 import assert from 'node:assert/strict';
 import { createTerrainScene } from './lib/rogue0-terrain-scene.mjs';
 import {
-  CHASM_TEXTURE, CHASM_CELL, CHASM_MARGIN, CHASM_SIZE, CHASM_FRAMES,
+  CHASM_TEXTURE, CHASM_CELL, CHASM_DENSITY, CHASM_MARGIN, CHASM_SIZE, CHASM_FRAMES,
   CHASM_DEEP_TEXTURE, CHASM_DEEP_SIZE, CHASM_PARALLAX, CHASM_DEEP_DEPTH, CHASM_SURFACE_DEPTH,
   chasmMask, chasmFrame, chasmPixels, chasmDeepPixels, chasmParallaxOffset,
   generateChasmTexture, generateChasmDeepTexture
@@ -11,10 +11,10 @@ import {
 
 const S = CHASM_SIZE;
 assert.equal(CHASM_CELL, 16);
-assert.equal(CHASM_MARGIN, 4);
-assert.equal(S, 24);
+assert.equal(CHASM_MARGIN, 8);
+assert.equal(S, 48);
 assert.equal(CHASM_FRAMES, 16);
-assert.equal(CHASM_DEEP_SIZE, 128);
+assert.equal(CHASM_DEEP_SIZE, 256);
 assert.equal(CHASM_PARALLAX, 0.35);
 assert.ok(CHASM_DEEP_DEPTH < CHASM_SURFACE_DEPTH, 'the deep layer sits under the rim sprites');
 
@@ -34,12 +34,12 @@ for (let mask = 0; mask < CHASM_FRAMES; mask++) {
 assert.equal(chasmFrame(15 | 16), 15, 'the frame index is masked to the atlas');
 
 // --- pixel atlas -----------------------------------------------------------
-const inCell = (x, y) => x >= CHASM_MARGIN && x < CHASM_MARGIN + CHASM_CELL &&
-  y >= CHASM_MARGIN && y < CHASM_MARGIN + CHASM_CELL;
+const inCell = (x, y) => x >= CHASM_MARGIN && x < CHASM_MARGIN + CHASM_CELL * CHASM_DENSITY &&
+  y >= CHASM_MARGIN && y < CHASM_MARGIN + CHASM_CELL * CHASM_DENSITY;
 const at = (px, x, y) => px[y * S + x];
 for (let mask = 0; mask < CHASM_FRAMES; mask++) {
   const px = chasmPixels(mask);
-  assert.equal(px.length, S * S, 'every frame is a full 24x24 tile');
+  assert.equal(px.length, S * S, 'every frame is a full 48x48 tile');
   assert.deepEqual(px, chasmPixels(mask), 'frames are deterministic');
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
@@ -58,27 +58,27 @@ for (let mask = 0; mask < CHASM_FRAMES; mask++) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) max = Math.max(max, at(px, x, y)[3]);
     return max;
   };
-  assert.equal(bandAlpha(4, 19, 0, 3) > 0, (mask & 1) !== 0, 'north shadow follows the north edge');
-  assert.equal(bandAlpha(20, 23, 4, 19) > 0, (mask & 2) !== 0, 'east shadow follows the east edge');
-  assert.equal(bandAlpha(4, 19, 20, 23) > 0, (mask & 4) !== 0, 'south shadow follows the south edge');
-  assert.equal(bandAlpha(0, 3, 4, 19) > 0, (mask & 8) !== 0, 'west shadow follows the west edge');
+  assert.equal(bandAlpha(8, 39, 0, 7) > 0, (mask & 1) !== 0, 'north shadow follows the north edge');
+  assert.equal(bandAlpha(40, 47, 8, 39) > 0, (mask & 2) !== 0, 'east shadow follows the east edge');
+  assert.equal(bandAlpha(8, 39, 40, 47) > 0, (mask & 4) !== 0, 'south shadow follows the south edge');
+  assert.equal(bandAlpha(0, 7, 8, 39) > 0, (mask & 8) !== 0, 'west shadow follows the west edge');
 }
 
 // The far rim shows a lit face descending to black; the near rim only shows a
 // lit lip on the floor side of the cut.
 const north = chasmPixels(1);
-assert.ok(at(north, 10, 4)[0] > at(north, 10, 12)[0], 'the north face darkens with depth');
-assert.equal(at(north, 10, 20)[3], 0, 'a north-only rim casts no near lip');
-assert.ok(at(north, 10, 14)[3] > 0, 'the face casts a shadow onto the deep floor');
-assert.equal(at(north, 10, 19)[3], 0, 'the north shadow fades before the tile seam');
+assert.ok(at(north, 20, 8)[0] > at(north, 20, 24)[0], 'the north face darkens with depth');
+assert.equal(at(north, 20, 40)[3], 0, 'a north-only rim casts no near lip');
+assert.ok(at(north, 20, 28)[3] > 0, 'the face casts a shadow onto the deep floor');
+assert.equal(at(north, 20, 39)[3], 0, 'the north shadow fades before the tile seam');
 const south = chasmPixels(4);
-assert.deepEqual(at(south, 10, 20), [0x7a, 0x78, 0x62, 62], 'the near lip is a dim warm line');
-assert.ok(at(south, 10, 19)[0] < 20, 'the near cut edge is dark');
-assert.ok(at(south, 10, 16)[3] > 0, 'the near rim shades the deep floor');
+assert.deepEqual(at(south, 20, 40), [0x7a, 0x78, 0x62, 62], 'the near lip is a dim warm line');
+assert.ok(at(south, 20, 39)[0] < 20, 'the near cut edge is dark');
+assert.ok(at(south, 20, 32)[3] > 0, 'the near rim shades the deep floor');
 const all = chasmPixels(15);
-assert.ok(at(all, 10, 4)[0] > at(all, 10, 12)[0], 'the face is independent of the other edges');
-assert.deepEqual(at(all, 10, 20), [0x7a, 0x78, 0x62, 62], 'the near lip survives a fully edged frame');
-assert.ok(at(all, 11, 14)[3] > 0 && at(all, 11, 14)[3] < 255, 'the deep floor is shaded inside a one-tile pit');
+assert.ok(at(all, 20, 8)[0] > at(all, 20, 24)[0], 'the face is independent of the other edges');
+assert.deepEqual(at(all, 20, 40), [0x7a, 0x78, 0x62, 62], 'the near lip survives a fully edged frame');
+assert.ok(at(all, 22, 28)[3] > 0 && at(all, 22, 28)[3] < 255, 'the deep floor is shaded inside a one-tile pit');
 
 // --- deep floor ------------------------------------------------------------
 const deepPixels = chasmDeepPixels();
@@ -87,7 +87,7 @@ assert.deepEqual(deepPixels, chasmDeepPixels(), 'the deep floor is deterministic
 assert.ok(deepPixels.every(pixel => pixel[3] === 255), 'the deep floor is opaque');
 assert.ok(deepPixels.every(pixel => pixel[0] < 40 && pixel[1] < 40 && pixel[2] < 40),
   'the deep floor stays dark enough to read as a void');
-assert.equal(chasmParallaxOffset(0), CHASM_DEEP_SIZE * 64);
+assert.equal(chasmParallaxOffset(0), CHASM_DEEP_SIZE / CHASM_DENSITY * 64);
 assert.equal(chasmParallaxOffset(0) - chasmParallaxOffset(100), 65,
   'the texture advances 0.65px for every world pixel so the layer moves at 0.35x');
 assert.ok(chasmParallaxOffset(5000) > 0, 'the offset stays positive across a large map');
@@ -231,6 +231,7 @@ Object.assign(s, {
 
 s.syncFeatures();
 assert.equal(sprite.texture, CHASM_TEXTURE, 'the chasm uses the depth atlas, not the tinted placeholder tile');
+assert.equal(sprite.scale * (S - CHASM_MARGIN * 2), 16, 'the HD rim fits the original cell');
 assert.equal(sprite.frame, 15, 'an isolated chasm cell selects the fully edged frame');
 assert.equal(sprite.tint, 0xffffff, 'no tint is applied over the generated art');
 assert.equal(sprite.depth, CHASM_SURFACE_DEPTH, 'the rim draws above the deep layer');
@@ -245,21 +246,32 @@ const cell = deep[0];
 assert.equal(cell.texture, CHASM_DEEP_TEXTURE);
 assert.equal(cell.depth, CHASM_DEEP_DEPTH, 'the pit floor sits under the rim sprites');
 assert.equal(cell.visible, true);
-assert.deepEqual([cell.x, cell.y, cell.width, cell.height], [0, 0, 16, 16], 'the window covers exactly one cell');
+assert.deepEqual([cell.x, cell.y, cell.width * cell.scale, cell.height * cell.scale], [0, 0, 16, 16], 'the window covers exactly one cell');
 assert.deepEqual(cell.origins[0], [0], 'windows are top-left anchored');
-assert.equal(cell.tilePositionX, chasmParallaxOffset(0) + cell.x, 'the initial texture offset is deterministic');
+assert.equal(cell.tilePositionX / CHASM_DENSITY, chasmParallaxOffset(0) + cell.x, 'the initial texture offset is deterministic');
 assert.equal(maskGraphics.length, 0, 'no geometry mask is created: Phaser 4 only masks in Canvas mode');
 s.cameras.main.scrollX = 100;
 s.cameras.main.scrollY = 40;
 s.updateDeepParallax();
-assert.equal(cell.tilePositionX, chasmParallaxOffset(100) + cell.x);
-assert.equal(cell.tilePositionY, chasmParallaxOffset(40) + cell.y);
-assert.equal(chasmParallaxOffset(0) - (cell.tilePositionX - cell.x), 65, 'the deep layer lags the world');
+assert.equal(cell.tilePositionX / CHASM_DENSITY, chasmParallaxOffset(100) + cell.x);
+assert.equal(cell.tilePositionY / CHASM_DENSITY, chasmParallaxOffset(40) + cell.y);
+assert.equal(chasmParallaxOffset(0) - (cell.tilePositionX / CHASM_DENSITY - cell.x), 65, 'the deep layer lags the world');
+
+// The right edge of one window samples exactly where its neighbour begins.
+s.syncDeepLayer(new Set(['0,0', '1,0']));
+const next = deep[1];
+for (const scroll of [-30, 0, 120.5]) {
+  s.cameras.main.scrollX = scroll;
+  s.updateDeepParallax();
+  assert.equal(cell.tilePositionX + cell.width, next.tilePositionX);
+  assert.equal(next.x, cell.x + cell.width * cell.scale);
+}
 
 // Leaving the floor destroys the windows (the rim sprites are gone with it).
 state = null;
 s.syncFeatures();
-assert.equal(deep.length, 1, 'no new windows are created when the chasms are gone');
+assert.equal(next.destroyed, true);
+assert.equal(deep.length, 2, 'no new windows are created when the chasms are gone');
 assert.equal(cell.destroyed, true, 'a floor without chasms destroys the deep windows');
 assert.equal(s.deepCells.size, 0);
 

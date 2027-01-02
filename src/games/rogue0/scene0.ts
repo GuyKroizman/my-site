@@ -77,7 +77,7 @@ import { showLiquidFlameShatter, clearWandFusionVisuals } from './wandFusionVisu
 import { WATER_TEXTURE, generateWaterTexture, waterShoreMask, waterFrame } from './waterVisuals';
 import { ICE_TEXTURE, generateIceTexture, iceShoreMask, iceFrame } from './iceVisuals';
 import {
-  CHASM_TEXTURE, CHASM_CELL, CHASM_MARGIN, CHASM_SIZE, CHASM_DEEP_TEXTURE, CHASM_DEEP_DEPTH,
+  CHASM_TEXTURE, CHASM_CELL, CHASM_DENSITY, CHASM_MARGIN, CHASM_SIZE, CHASM_DEEP_TEXTURE, CHASM_DEEP_DEPTH,
   CHASM_SURFACE_DEPTH, chasmParallaxOffset, generateChasmTexture, generateChasmDeepTexture,
   chasmMask, chasmFrame
 } from './chasmVisuals';
@@ -2925,11 +2925,12 @@ export class Scene0 extends Phaser.Scene {
       // doors have transparent silhouettes that overlap the preceding row.
       // All upright artwork is feet/root anchored, including doors. Moving
       // a 16px panel up by 5px left its bottom floating above the threshold.
-      // The chasm atlas carries a 4px margin for its rim shadow, so its cell
+      // The chasm atlas carries a four-world-unit margin for its rim shadow, so its cell
       // is inset and the sprite origin must be shifted to match.
       const flatOrigin = state.feature === 'chasm' ? CHASM_MARGIN / CHASM_SIZE : 0;
       // Reconciliation reuses sprites when features change, so reset both axes.
-      sprite.scale = state.feature === 'trap' || state.feature === 'door' || state.feature === 'grass' || state.feature === 'water' || state.feature === 'ice' ? 0.5 : 1;
+      sprite.scale = state.feature === 'chasm' ? 1 / CHASM_DENSITY
+        : ['portal', 'trap', 'door', 'grass', 'water', 'ice'].includes(state.feature) ? 0.5 : 1;
       sprite.setOrigin(flatOrigin, upright ? actorOriginY(sprite.height * sprite.scale) : flatOrigin);
       sprite.setDepth(upright ? worldDepth(sprite.y, 'terrain')
         : state.feature === 'chasm' ? CHASM_SURFACE_DEPTH : 0);
@@ -2970,10 +2971,13 @@ export class Scene0 extends Phaser.Scene {
     for (const key of cells) {
       if (this.deepCells.has(key)) continue;
       const [x, y] = key.split(',').map(Number);
-      this.deepCells.set(key, this.add
-        .tileSprite(x * CHASM_CELL, y * CHASM_CELL, CHASM_CELL, CHASM_CELL, CHASM_DEEP_TEXTURE)
+      const pixels = CHASM_CELL * CHASM_DENSITY;
+      const deepCell = this.add
+        .tileSprite(x * CHASM_CELL, y * CHASM_CELL, pixels, pixels, CHASM_DEEP_TEXTURE)
         .setOrigin(0)
-        .setDepth(CHASM_DEEP_DEPTH));
+        .setDepth(CHASM_DEEP_DEPTH);
+      deepCell.scale = 1 / CHASM_DENSITY;
+      this.deepCells.set(key, deepCell);
     }
     this.updateDeepParallax();
   }
@@ -2989,8 +2993,8 @@ export class Scene0 extends Phaser.Scene {
     const offsetX = chasmParallaxOffset(camera.scrollX);
     const offsetY = chasmParallaxOffset(camera.scrollY);
     for (const sprite of this.deepCells.values()) {
-      sprite.tilePositionX = offsetX + sprite.x;
-      sprite.tilePositionY = offsetY + sprite.y;
+      sprite.tilePositionX = (offsetX + sprite.x) * CHASM_DENSITY;
+      sprite.tilePositionY = (offsetY + sprite.y) * CHASM_DENSITY;
     }
   }
 

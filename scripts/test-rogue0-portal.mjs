@@ -6,7 +6,7 @@ import { placeStorePortal } from '../src/games/rogue0/store/portal.ts';
 import { generateMap } from '../src/games/rogue0/mapgen.ts';
 import { createTerrain } from '../src/games/rogue0/terrain.ts';
 import { isModalOpen } from '../src/games/rogue0/context.ts';
-import { portalFrame } from '../src/games/rogue0/portalVisuals.ts';
+import { portalFrame, generatePortalTexture, PORTAL_TEXTURE } from '../src/games/rogue0/portalVisuals.ts';
 
 const blank = (w = 30, h = 24) => Array.from({ length: h }, (_, y) =>
   Array.from({ length: w }, (_, x) => x > 4 && x < 24 && y > 5 && y < 18 ? 0 : 1));
@@ -98,6 +98,39 @@ for (let floor = 1; floor <= 26; floor++) {
 }
 const generated7 = generateMap(7);
 assert.equal(placeStorePortal(7, generated7.map, generated7.features.slice(), { x: 20, y: 20 }), undefined);
+{
+  const frames = new Map();
+  let refreshes = 0;
+  const scene = { textures: {
+    exists: () => frames.size > 0,
+    createCanvas(key, width, height) {
+      assert.equal(key, PORTAL_TEXTURE);
+      assert.deepEqual([width, height], [18 * 32, 48]);
+      const pixels = Array.from({ length: 18 }, () => Array(32 * 48).fill(''));
+      return {
+        getContext: () => ({
+          fillRect(x, y, w, h) {
+            const frame = Math.floor(x / 32);
+            assert.ok(x >= 0 && x + w <= (frame + 1) * 32 && y >= 0 && y + h <= 48);
+            for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
+              pixels[frame][(y + dy) * 32 + (x % 32) + dx] = this.fillStyle;
+            }
+          }
+        }),
+        add(id, ...bounds) {
+          assert.deepEqual(bounds, [0, id * 32, 0, 32, 48]);
+          frames.set(id, pixels[id].join(','));
+        },
+        refresh() { refreshes++; }
+      };
+    }
+  } };
+  generatePortalTexture(scene);
+  generatePortalTexture(scene);
+  assert.equal(refreshes, 1);
+  assert.equal(new Set(frames.values()).size, 18, 'both faces and all vortex phases are distinct');
+}
+
 assert.equal(portalFrame(false, 99999), 0);
 assert.equal(portalFrame(false, 0, true), 9);
 assert.deepEqual([0, 1, 7, 8].map(n => portalFrame(true, n * 110)), [1, 2, 8, 1]);
