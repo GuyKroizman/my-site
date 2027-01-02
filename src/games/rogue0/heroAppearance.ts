@@ -190,31 +190,21 @@ export function heroPixels(
   swingingWeapon = false;
   if (!gripOnly) bevel(4 + stride, 30 - stride, 6, 5, shade, skin, light);
   if (layer !== 'body') bevel(hand || gripOnly ? 24 : 21 - stride, 30 + stride, 6, 5, shade, skin, light);
-  // Side and back views retain the same silhouette and equipment palette.
+  // Retain the complete weapon silhouette in every direction.
   if (direction === 'side') {
-    for (let y = 0; y < height; y++) {
-      const row = y * width;
-      pixels.fill(-1, row, row + 6);
-      pixels.fill(-1, row + 24, row + width);
-    }
-    box(10, 9, 8, 9, skin);
-    box(10, 11, 8, 2, ink);
-    box(10, 14, 8, 1, shade);
-    box(9, 7, 10, 3, armor >= 3 ? mid : 0x432134);
-    box(9, 6, 8, 2, armor >= 3 ? bright : 0x864034);
-    if (hand) {
-      box(20, 20, 2, 13, 0x743825);
-      box(19, 21, 1, 5, 0x89b6dc);
-    }
+    box(10, 10, 9, 8, armor >= 3 ? mid : 0x432134);
+    box(18, 11, 5, 6, skin);
+    box(21, 12, 2, 2, ink);
+    box(23, 14, 2, 2, light);
+    box(18, 14, 2, 3, shade);
   } else if (direction === 'back') {
-    box(10, 7, 13, 11, armor >= 3 ? mid : 0x432134);
-    box(11, 9, 11, 2, armor >= 3 ? bright : 0x864034);
-    box(12, 12, 9, 5, armor >= 2 ? bright : 0x5a2d32);
-    pixels.fill(-1, 11 * width + 12, 11 * width + 22);
-    if (hand) {
-      // The held weapon remains visible beside the far shoulder.
-      for (let y = 5; y < 27; y++) box(25, y, 2, 1, y < 25 ? 0x89b6dc : 0x743825);
-    }
+    bevel(7, 6, 17, 12, armor >= 3 ? dark : 0x432134,
+      armor >= 3 ? mid : 0x63333a, armor >= 3 ? bright : 0x975042);
+    box(11, 17, 10, 2, shade);
+    bevel(10, 20, 11, 8, dark, mid, bright);
+    box(15, 21, 1, 7, dark);
+    box(13, 28, 7, 3, 0x472531);
+    box(13, 31, 4, 4, mid);
   }
   // A one-pixel silhouette separates the sprite from lit and dark tiles.
   const result = pixels.slice();
