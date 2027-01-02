@@ -4,8 +4,9 @@ import type { GameContext } from './context';
 import { bodyDistance } from './actorBodies.ts';
 
 export function shouldFetch(context: GameContext) {
-  const hp = context.player?.healthPoints ?? 0;
-  return !context.dogsFetchedHero && context.floor > 0 && !isBossFloor(context.floor) && hp > 0 && hp < 15 &&
+  if (!context.player) return false;
+  const { healthPoints: hp, maxHealthPoints } = context.player;
+  return !context.dogsFetchedHero && context.floor > 0 && !isBossFloor(context.floor) && hp > 0 && hp < maxHealthPoints / 10 &&
     !context.pendingFall && !context.pendingTrapArrows && !context.entities.some(e => e.moving);
 }
 

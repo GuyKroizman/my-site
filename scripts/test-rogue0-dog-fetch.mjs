@@ -11,11 +11,14 @@ import { tickEffects } from '../src/games/rogue0/effectLifecycle.ts';
 import { TurnManager } from '../src/games/rogue0/turnManager.ts';
 
 recordTestRun('dog-fetch');
-const player = { type: 'player', x: 0, y: 0, healthPoints: 15 };
+const player = { type: 'player', x: 0, y: 0, healthPoints: 3, maxHealthPoints: 30 };
 const context = { player, floor: 1, entities: [player] };
 player.context = context;
 assert.equal(shouldFetch(context), false);
-player.healthPoints = 14;
+player.maxHealthPoints = 35;
+assert.equal(shouldFetch(context), true);
+player.maxHealthPoints = 30;
+player.healthPoints = 2;
 assert.equal(shouldFetch(context), true);
 for (let floor = 0; floor <= 25; floor++) {
   context.floor = floor;
@@ -201,7 +204,7 @@ const sprite = (x, y, key) => Object.assign(new EventEmitter(), {
   setOrigin() { return this; }, setAngle() { return this; }, setDepth() { return this; },
   setVisible() { return this; }, setFlipX() { return this; }, setPosition(x, y) { Object.assign(this, { x, y }); return this; }, destroy() { this.emit("destroy"); },
 });
-const hero = { x: 2, y: 0, healthPoints: 9, sprite: sprite() };
+const hero = { x: 2, y: 0, healthPoints: 9, maxHealthPoints: 100, sprite: sprite() };
 // No attacker is recorded. A non-combat trigger scatters the whole group.
 const crowd = [3, 4, 1, 11, 13, 15, 22].map(x => ({ ...enemy(x), sprite: sprite() }));
 crowd[3].terrorImmune = true;
@@ -242,7 +245,7 @@ while (timers.length || run.dialog) {
   assert.deepEqual(saves, [checkpoint]);
   // Reloading at any stage completes the same return before the first turn.
   const saved = saves[0];
-  const resumedHero = { x: saved.x, y: 0, healthPoints: saved.hp };
+  const resumedHero = { x: saved.x, y: 0, healthPoints: saved.hp, maxHealthPoints: hero.maxHealthPoints };
   const resumed = Object.assign(Object.create(Scene0.prototype), {
     dogReturnPending: saved.pending,
     context: { floor: saved.floor, player: resumedHero, dogsFetchedHero: saved.done,
